@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#LOGISTICIEN — Test étape 1c</title>
+<style>
+  :root { --fond:#E8EDF1; --nuit:#173653; --sport:#2878B8; --glacier:#B9DDF0; --champagne:#B7A98A; --ok:#2e8b57; --ko:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--fond); color:var(--nuit); padding:12px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.15rem; margin:4px 0 2px; } .sous { font-size:.85rem; opacity:.75; margin-bottom:10px; }
+  section { background:#fff; border-radius:12px; padding:12px; margin:10px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size:1rem; margin:0 0 6px; border-left:4px solid var(--champagne); padding-left:8px; }
+  button { background:var(--sport); color:#fff; border:0; border-radius:8px; padding:10px 12px; font-size:.95rem; margin:4px 4px 4px 0; }
+  button.sec { background:var(--glacier); color:var(--nuit); } button.danger { background:#fff; color:var(--ko); border:1px solid var(--ko); }
+  button:disabled { opacity:.45; }
+  pre { background:#f4f7f9; padding:8px; border-radius:8px; white-space:pre-wrap; word-break:break-word; font-size:.8rem; max-height:260px; overflow:auto; margin:6px 0 0; }
+  .ok { color:var(--ok); font-weight:600; } .ko { color:var(--ko); font-weight:600; }
+  textarea { width:100%; min-height:70px; font-size:.8rem; } select, input[type=file] { width:100%; margin:4px 0; font-size:.95rem; }
+  .note { font-size:.8rem; opacity:.8; }
+</style>
+</head>
+<body>
+<h1>#LOGISTICIEN — Test de l'étape 1c</h1>
+<div class="sous">Base de données du téléphone, sauvegarde / restauration, partage de modèle. Base utilisée : <b>logisticien-v1-test</b> (données de test uniquement). Version <span id="ver"></span>.</div>
+
+<section>
+  <h2>0. Stockage du navigateur</h2>
+  <button id="b-stock">Vérifier le stockage</button> <button id="b-persist" class="sec">Demander le stockage persistant</button>
+  <pre id="o-stock">—</pre>
+</section>
+
+<section>
+  <h2>1. Tests automatiques (logique + base IndexedDB + sauvegarde + partage)</h2>
+  <button id="b-tests">Lancer les tests</button>
+  <div id="r-tests"></div><pre id="o-tests">—</pre>
+</section>
+
+<section>
+  <h2>2. Scénario sur la vraie base</h2>
+  <p class="note">Étape A : crée un profil, des stocks, un événement, compose un modèle, coche, clôture. Étape B (après avoir <b>fermé complètement Chrome</b> puis rouvert cette page) : relit la base et compare à l'empreinte enregistrée.</p>
+  <button id="b-scen-a">A. Lancer le scénario</button> <button id="b-scen-b" class="sec">B. Vérifier après redémarrage</button>
+  <button id="b-raz" class="danger">Effacer la base de test</button>
+  <div id="r-scen"></div><pre id="o-scen">—</pre>
+</section>
+
+<section>
+  <h2>3. Sauvegarde et restauration (profils de la base de test)</h2>
+  <p class="note">Le rappel discret apparaît ici quand la dernière sauvegarde date de plus de 30 jours.</p>
+  <div id="rappel" class="note">—</div>
+  <button id="b-sauv-un">Sauvegarder le profil actif (.json)</button> <button id="b-sauv-tous" class="sec">Sauvegarder tous les profils (.json)</button>
+  <p class="note">Restaurer un fichier :</p>
+  <input type="file" id="f-resto" accept="*/*">
+  <button id="b-resto-ok" disabled>Confirmer la restauration</button>
+  <button id="b-copies" class="sec">Voir / télécharger les copies automatiques</button>
+  <pre id="o-sauv">—</pre>
+</section>
+
+<section>
+  <h2>4. Partage de modèle (.txt contenant du JSON)</h2>
+  <select id="s-modele"></select>
+  <button id="b-export">Envoyer via Partager (.txt)</button> <button id="b-export-dl" class="sec">Télécharger le .txt</button>
+  <p class="note">Importer : choisir un fichier, ou coller le texte.</p>
+  <input type="file" id="f-import" accept="*/*">
+  <textarea id="t-import" placeholder="…ou colle ici le contenu reçu"></textarea>
+  <button id="b-import-an" class="sec">Analyser</button> <button id="b-import-ok" disabled>Confirmer l'import</button>
+  <pre id="o-part">—</pre>
+</section>
+
+<script type="module" src="./app-1c.js"></script>
+</body>
+</html>

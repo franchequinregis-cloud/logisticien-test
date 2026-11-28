@@ -1,0 +1,54 @@
+{
+ "sports": [
+  {
+   "id": "velo-route",
+   "nom": "Vélo de route",
+   "famille": "sport"
+  },
+  {
+   "id": "ski-fond-skate",
+   "nom": "Ski de fond Skate",
+   "famille": "sport"
+  },
+  {
+   "id": "ski-fond-classic",
+   "nom": "Ski de fond Classic",
+   "famille": "sport"
+  },
+  {
+   "id": "biathlon",
+   "nom": "Biathlon",
+   "famille": "sport"
+  },
+  {
+   "id": "ski-roues-skate",
+   "nom": "Ski roues Skate",
+   "famille": "sport"
+  },
+  {
+   "id": "ski-roues-classic",
+   "nom": "Ski roues Classic",
+   "famille": "sport"
+  },
+  {
+   "id": "football",
+   "nom": "Football",
+   "famille": "sport"
+  },
+  {
+   "id": "trail",
+   "nom": "Trail",
+   "famille": "sport"
+  },
+  {
+   "id": "multisports",
+   "nom": "Autre / multisports",
+   "famille": "sport"
+  },
+  {
+   "id": "sejour",
+   "nom": "Vacances, séjours et week-ends",
+   "famille": "sejour"
+  }
+ ]
+}

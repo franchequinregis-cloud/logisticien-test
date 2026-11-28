@@ -1,0 +1,6231 @@
+{
+ "version": "2026-11-26.1",
+ "articles": [
+  {
+   "id": "ACC-001",
+   "nom": "Chambre à air de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-002",
+   "nom": "Chambre à air TPU de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-003",
+   "nom": "Rustines autocollantes ou colle et rustines",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-004",
+   "nom": "Démonte-pneus",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-005",
+   "nom": "Pneu de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-006",
+   "nom": "Cartouches de CO2 et gonfleur",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-007",
+   "nom": "Manomètre de pression",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-008",
+   "nom": "Adaptateurs de valve (Presta / Schrader)",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-009",
+   "nom": "Obus de valve et démonte-obus",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-010",
+   "nom": "Valves tubeless de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-011",
+   "nom": "Bouchons de valve tubeless",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-012",
+   "nom": "Fond de jante ou ruban tubeless",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-013",
+   "nom": "Liquide préventif tubeless",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "ml",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-014",
+   "nom": "Seringue d'injection de liquide préventif",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-015",
+   "nom": "Mèches de réparation tubeless et outil",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-016",
+   "nom": "Pince coupante pour mèches tubeless",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-017",
+   "nom": "Adaptateur de gonflage tubeless",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-018",
+   "nom": "Protection anti-crevaison pour pneu",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-019",
+   "nom": "Chaîne de vélo de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-020",
+   "nom": "Maillon rapide de chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-021",
+   "nom": "Pince pour maillon rapide",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-022",
+   "nom": "Dérive-chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-023",
+   "nom": "Support de maintien de chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-024",
+   "nom": "Guide-chaîne de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-025",
+   "nom": "Cassette de transmission de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-026",
+   "nom": "Patte de dérailleur de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-027",
+   "nom": "Câble de dérailleur de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-028",
+   "nom": "Câble et gaine de frein de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-029",
+   "nom": "Embouts de gaine et serre-câbles",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-030",
+   "nom": "Plaquettes ou patins de frein de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-031",
+   "nom": "Disque de frein de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-032",
+   "nom": "Protège-disque de frein",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-033",
+   "nom": "Entretoise de plaquettes de frein",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-034",
+   "nom": "Huile minérale ou liquide DOT de frein",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "ml",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-035",
+   "nom": "Kit et clé de purge de frein",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-036",
+   "nom": "Nettoyant pour disques de frein",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-037",
+   "nom": "Chiffon non pelucheux pour freinage",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-038",
+   "nom": "Axe traversant de roue de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-039",
+   "nom": "Adaptateurs d'axe pour home trainer",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-040",
+   "nom": "Rayons de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-041",
+   "nom": "Clé à rayons",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-042",
+   "nom": "Dévoileur de roue",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-043",
+   "nom": "Tensiomètre pour rayons",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-044",
+   "nom": "Outil d'alignement de patte de dérailleur",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-045",
+   "nom": "Pince coupe-câbles et gaines",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-046",
+   "nom": "Pince de maintien de câbles",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-047",
+   "nom": "Extracteur de manivelle",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-048",
+   "nom": "Démonte-cassette et fouet à chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-049",
+   "nom": "Clé dynamométrique",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-050",
+   "nom": "Clés Allen / Torx ou clé à molette",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-051",
+   "nom": "Multi-outil",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-052",
+   "nom": "Clé à pédales vélo",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-053",
+   "nom": "Pédales de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-054",
+   "nom": "Cales et vis de cales de pédales",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-055",
+   "nom": "Protège-cales pour marche",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-056",
+   "nom": "Coussin de selle vélo",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-057",
+   "nom": "Selle de vélo de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-058",
+   "nom": "Poignées de guidon de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-059",
+   "nom": "Prolongateurs de cintre vélo",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-060",
+   "nom": "Support de compteur GPS",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-061",
+   "nom": "Support d'éclairage de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-062",
+   "nom": "Sangles de fixation",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-063",
+   "nom": "Protection de cadre pour transport",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-064",
+   "nom": "Antivol",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-065",
+   "nom": "Lubrifiant chaîne ou mécanique",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-066",
+   "nom": "Dégraissant chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-067",
+   "nom": "Brosse de nettoyage de chaîne",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-068",
+   "nom": "Chiffon de nettoyage",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski de fond",
+    "Ski-roues",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-069",
+   "nom": "Écran ou verre de rechange pour lunettes",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski alpin",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-070",
+   "nom": "Lacets de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-071",
+   "nom": "Attaches ou velcro",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-072",
+   "nom": "Épingles à nourrice",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-073",
+   "nom": "Fixations et plaques de ski de fond",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-074",
+   "nom": "Dragonnes et paniers de bâtons",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski-roues",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-075",
+   "nom": "Embouts, rondelles et pointes de bâtons",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski-roues",
+    "Ski de fond",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-076",
+   "nom": "Roues et roulements de ski-roues",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-077",
+   "nom": "Clés et outils pour ski-roues",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-078",
+   "nom": "Fart de glisse",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-079",
+   "nom": "Fart de retenue",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-080",
+   "nom": "Nettoyant pour semelles de skis",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "ml",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-081",
+   "nom": "Racloir à fart et grattoir à rainures",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-082",
+   "nom": "Brosse pour skis",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-083",
+   "nom": "Liège de fartage",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-084",
+   "nom": "Papier de fartage",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-085",
+   "nom": "Outils de réglage de carabine",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-086",
+   "nom": "Munitions ou plombs",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-087",
+   "nom": "Entretien de carabine (huile, écouvillons, tissus)",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-088",
+   "nom": "Piles de rechange",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-089",
+   "nom": "Batterie de rechange pour lampe frontale",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-090",
+   "nom": "Peaux de phoque",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-091",
+   "nom": "Couteaux à neige",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-092",
+   "nom": "Cartouche pour sac airbag avalanche",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-093",
+   "nom": "Longe de sécurité",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-094",
+   "nom": "Couteau multifonction",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-095",
+   "nom": "Cordelette et mousquetons",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-096",
+   "nom": "Ruban adhésif ou colliers Rilsan",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-097",
+   "nom": "Kit de couture",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-098",
+   "nom": "Kit de réparation camping ou matelas",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-099",
+   "nom": "Lessive ou savon de Marseille",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "g",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-100",
+   "nom": "Produit imperméabilisant ou déperlant",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-101",
+   "nom": "Déodorant chaussures ou absorbeur d'humidité",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-102",
+   "nom": "Chauffe-mains ou chauffe-pieds",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-103",
+   "nom": "Bouchons d'oreilles de natation",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "paire",
+   "disciplines": [
+    "Natation"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-104",
+   "nom": "Pompe à ballon",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-105",
+   "nom": "Aiguilles de gonflage pour ballon",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-106",
+   "nom": "Protège-lames de patins à glace",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-107",
+   "nom": "Affûteur de lames de patins à glace",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-108",
+   "nom": "Sacs poubelle ou sacs congélation",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-109",
+   "nom": "Cordon de sécurité pour clés",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-110",
+   "nom": "Sifflet d'entraînement",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-111",
+   "nom": "Sangle d'étirement",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ACC-112",
+   "nom": "Bâton de massage",
+   "categorie": "Accessoires, pièces de rechange et consommables",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-001",
+   "nom": "T-shirt ou polo civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-002",
+   "nom": "Chemise ou blouse civile",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-003",
+   "nom": "Haut civil manches longues",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-004",
+   "nom": "Pull, sweat-shirt ou gilet civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-005",
+   "nom": "Polaire civile",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-006",
+   "nom": "Pantalon civil (jean, chino, etc.)",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-007",
+   "nom": "Pantalon confortable ou jogging",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-008",
+   "nom": "Short ou bermuda civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-009",
+   "nom": "Robe ou jupe",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-010",
+   "nom": "Tenue habillée ou de soirée",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-011",
+   "nom": "Pyjama ou tenue de nuit",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-012",
+   "nom": "Veste civile ou manteau",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-013",
+   "nom": "Veste de pluie civile",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-014",
+   "nom": "Pantalon de pluie civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-015",
+   "nom": "Poncho imperméable",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-016",
+   "nom": "Parapluie",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-017",
+   "nom": "Sous-vêtements civils",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-018",
+   "nom": "Soutien-gorge ou brassière de ville",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-019",
+   "nom": "Chaussettes civiles",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-020",
+   "nom": "Chaussures de ville ou baskets",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-021",
+   "nom": "Chaussures de récupération, sandales ou claquettes",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-022",
+   "nom": "Chaussons ou après-ski",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-023",
+   "nom": "Maillot ou short de bain civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-024",
+   "nom": "Serviette de plage ou paréo",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-025",
+   "nom": "Bonnet, écharpe ou gants civils",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-026",
+   "nom": "Casquette ou chapeau civil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-027",
+   "nom": "Ceinture",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-028",
+   "nom": "Bijoux et accessoires",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-029",
+   "nom": "Lunettes de soleil",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "CIV-030",
+   "nom": "Lunettes de vue ou de lecture",
+   "categorie": "Vêtements civils",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-001",
+   "nom": "Pièce d'identité ou passeport",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-002",
+   "nom": "Autorisation de sortie du territoire (AST)",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-003",
+   "nom": "Permis de conduire",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-004",
+   "nom": "Certificat d'immatriculation ou contrat de location",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-005",
+   "nom": "Carte Vitale",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-006",
+   "nom": "Carte européenne d'assurance maladie (CEAM)",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-007",
+   "nom": "Carte de mutuelle ou attestation d'assurance",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-008",
+   "nom": "Assurance rapatriement et assistance",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-009",
+   "nom": "Assurance annulation",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-010",
+   "nom": "Licence sportive",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-011",
+   "nom": "Certificat médical ou attestation de santé",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-012",
+   "nom": "Pass'Sport ou carte de membre de club",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-013",
+   "nom": "Justificatif d'inscription à l'épreuve",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-014",
+   "nom": "Dossard",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-015",
+   "nom": "Règlement officiel de la course",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-016",
+   "nom": "Liste de contrôle du matériel obligatoire",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ultra-trail",
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-017",
+   "nom": "Liste des horaires et barrières horaires",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-018",
+   "nom": "Fiche de secours ICE",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-019",
+   "nom": "Coordonnées des organisateurs et secours",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-020",
+   "nom": "Coordonnées des personnes à prévenir",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-021",
+   "nom": "Billets de transport et réservations",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-022",
+   "nom": "Forfait ou carte d'accès",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski alpin",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-023",
+   "nom": "Document SIA",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-024",
+   "nom": "Carte européenne d'armes à feu",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-025",
+   "nom": "Justificatif de détention d'arme",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-026",
+   "nom": "Justificatif de déplacement d'arme",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-027",
+   "nom": "Visa ou autorisation de voyage",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-028",
+   "nom": "Carte bancaire",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-029",
+   "nom": "Espèces et monnaie locale",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-030",
+   "nom": "Badge ou accréditif",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-031",
+   "nom": "Carte carburant, badge télépéage ou vignette",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-032",
+   "nom": "Carte topographique ou IGN papier",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-033",
+   "nom": "Trace GPX du parcours",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-034",
+   "nom": "Plan d'accès au départ et à l'arrivée",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-035",
+   "nom": "Informations sur la destination ou l'événement",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-036",
+   "nom": "Permis bateau ou carte de pêche",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-037",
+   "nom": "Copies des documents importants",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-038",
+   "nom": "Carnet de santé ou dossier médical",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-039",
+   "nom": "Ordonnances et prescriptions médicales",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-040",
+   "nom": "Plan d'entraînement imprimé",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-041",
+   "nom": "Fiche de suivi de nutrition et hydratation",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-042",
+   "nom": "Carnet et stylo",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "DOC-043",
+   "nom": "Bracelet ou étiquette d'identification",
+   "categorie": "Documents et papiers",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-001",
+   "nom": "Téléphone portable",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-002",
+   "nom": "Chargeur de téléphone",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-003",
+   "nom": "Support de téléphone",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-004",
+   "nom": "Batterie externe (Powerbank)",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-005",
+   "nom": "Câbles de recharge USB",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-006",
+   "nom": "Chargeur secteur USB multiports",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-007",
+   "nom": "Adaptateur de prise électrique",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-008",
+   "nom": "Multiprise",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-009",
+   "nom": "Chargeur solaire portable",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-010",
+   "nom": "Montre GPS",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-011",
+   "nom": "Chargeur de montre GPS",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-012",
+   "nom": "Compteur GPS vélo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-013",
+   "nom": "Chargeur de compteur GPS vélo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-014",
+   "nom": "Capteur de fréquence cardiaque",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-015",
+   "nom": "Capteur de cadence",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-016",
+   "nom": "Capteur de vitesse",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-017",
+   "nom": "Capteur de puissance",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-018",
+   "nom": "Câble de recharge de capteur électronique",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-019",
+   "nom": "Chargeur transmission électronique vélo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-020",
+   "nom": "Écouteurs ou casque audio",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-021",
+   "nom": "Caméra d'action ou appareil photo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-022",
+   "nom": "Carte mémoire (SD / microSD)",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-023",
+   "nom": "Adaptateur de carte mémoire",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-024",
+   "nom": "Transpondeur ou puce de chronométrage",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-025",
+   "nom": "Cartographie hors ligne téléchargée",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de fond",
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-026",
+   "nom": "Lampe frontale",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-027",
+   "nom": "Éclairage avant vélo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-028",
+   "nom": "Éclairage arrière vélo",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-029",
+   "nom": "Éclairage clignotant de sécurité",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-030",
+   "nom": "Lampe de poche ou lanterne",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-031",
+   "nom": "Sifflet de sécurité",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-032",
+   "nom": "Balise de détresse ou traceur GPS",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-033",
+   "nom": "Tablette ou ordinateur portable",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-034",
+   "nom": "Chargeur de tablette ou ordinateur",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-035",
+   "nom": "Sèche-chaussures",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée",
+    "Ski-roues",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-036",
+   "nom": "Chronomètre",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "ELE-037",
+   "nom": "Lecteur DVD portable",
+   "categorie": "Logistique et électronique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-001",
+   "nom": "Vélo",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-002",
+   "nom": "Roue de vélo",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-003",
+   "nom": "Home trainer ou rouleaux",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-004",
+   "nom": "Pied d'atelier pliable",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-005",
+   "nom": "Support de réparation de vélo",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-006",
+   "nom": "Casque de protection",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues",
+    "Ski alpin",
+    "Ski de randonnée",
+    "Randonnée",
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-007",
+   "nom": "Protection dorsale",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski alpin",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-008",
+   "nom": "Protège-genoux",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Patinage sur glace",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-009",
+   "nom": "Protège-poignets",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Patinage sur glace",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-010",
+   "nom": "Gants de gardien",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-011",
+   "nom": "Protège-tibias",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-012",
+   "nom": "Ballon d'entraînement ou de match",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-013",
+   "nom": "Skis de fond Skate",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-014",
+   "nom": "Skis de fond Classic",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-015",
+   "nom": "Skis cailloux Skate",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-016",
+   "nom": "Skis cailloux Classic",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-017",
+   "nom": "Bâtons de ski de fond Skate",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Ski-roues",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-018",
+   "nom": "Bâtons de ski de fond Classic",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-019",
+   "nom": "Ski-roues Skate",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski-roues",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-020",
+   "nom": "Ski-roues Classic",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-021",
+   "nom": "Bâtons de ski-roues Skate",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski-roues",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-022",
+   "nom": "Bâtons de ski-roues Classic",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-023",
+   "nom": "Skis de randonnée",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-024",
+   "nom": "Fixations de ski de randonnée",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-025",
+   "nom": "Bâtons de ski de randonnée",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-026",
+   "nom": "Raquettes à neige",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-027",
+   "nom": "Bâtons de raquettes à neige",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-028",
+   "nom": "Bâtons de trail",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-029",
+   "nom": "Bâtons de randonnée",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-030",
+   "nom": "Crampons ou chaînettes antidérapantes",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-031",
+   "nom": "Piolet",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-032",
+   "nom": "Baudrier",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-033",
+   "nom": "DVA (détecteur de victimes d'avalanche)",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-034",
+   "nom": "Pelle à neige",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-035",
+   "nom": "Sonde à avalanche",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-036",
+   "nom": "Sac à dos airbag avalanche",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "MAT-037",
+   "nom": "Boussole",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-038",
+   "nom": "Gilet d'hydratation ou de trail",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "MAT-039",
+   "nom": "Patins à glace",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-040",
+   "nom": "Lunettes de natation",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Natation"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-041",
+   "nom": "Carabine de biathlon",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-042",
+   "nom": "Cadenas de culasse",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-043",
+   "nom": "Marqueur de sécurité personnel",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-044",
+   "nom": "Marqueur de sécurité FFS",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-045",
+   "nom": "Harnais de portage de carabine",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-046",
+   "nom": "Bretelle de tir",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-047",
+   "nom": "Chargeurs de carabine",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-048",
+   "nom": "Repose-carabine",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-049",
+   "nom": "Cache-canon",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-050",
+   "nom": "Cibles d'entraînement",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-051",
+   "nom": "Mat ou tapis de tir",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-052",
+   "nom": "Carnet de tir",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-053",
+   "nom": "Fer à farter électrique",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-054",
+   "nom": "Table de fartage ou support de ski",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-055",
+   "nom": "Pompe à pied",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-056",
+   "nom": "Pompe à main ou mini-pompe",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-057",
+   "nom": "Réchaud de bivouac ou camping",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-058",
+   "nom": "Tente, abri ou tonnelle",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-059",
+   "nom": "Chaise pliante",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-060",
+   "nom": "Matelas gonflable",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-061",
+   "nom": "Oreiller",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-062",
+   "nom": "Couverture",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-063",
+   "nom": "Masque et tuba (snorkeling)",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-064",
+   "nom": "Tapis de sol ou tapis de yoga",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-065",
+   "nom": "Élastiques de résistance musculaire",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-066",
+   "nom": "Rouleau de massage",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-067",
+   "nom": "Balle de massage",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-068",
+   "nom": "Corde à sauter",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-069",
+   "nom": "Coussin d'équilibre",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-070",
+   "nom": "Balance corporelle",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-071",
+   "nom": "Brassard de tir",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-072",
+   "nom": "Skis de ski alpin",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "MAT-073",
+   "nom": "Bâtons de ski alpin",
+   "categorie": "Matériel principal et équipement spécifique",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-001",
+   "nom": "Gourde",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Ski de fond",
+    "Randonnée",
+    "Ski de randonnée",
+    "Biathlon",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-002",
+   "nom": "Bidon",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-003",
+   "nom": "Flasque souple",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Course à pied",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-004",
+   "nom": "Poche à eau",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-005",
+   "nom": "Thermos",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-006",
+   "nom": "Ceinture d'hydratation ou thermobag",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon",
+    "Trail",
+    "Ultra-trail",
+    "Course à pied",
+    "Football"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "NUT-007",
+   "nom": "Shaker",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-008",
+   "nom": "Gobelet pliable réutilisable",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-009",
+   "nom": "Boisson de l'effort ou isotonique",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "g",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski-roues",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-010",
+   "nom": "Électrolytes ou sels minéraux",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski-roues",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-011",
+   "nom": "Gels énergétiques",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski-roues",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-012",
+   "nom": "Barres énergétiques ou aliments solides",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski-roues",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-013",
+   "nom": "Compote énergétique",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-014",
+   "nom": "Purée énergétique salée",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-015",
+   "nom": "Pâte de fruits énergétique",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-016",
+   "nom": "Fruits secs, oléagineux ou fruits frais",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "g",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-017",
+   "nom": "Gâteau énergétique maison",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-018",
+   "nom": "Boisson ou comprimés de récupération",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "g",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-019",
+   "nom": "Petit-déjeuner",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-020",
+   "nom": "Repas et snacks de trajet / avant-course",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-021",
+   "nom": "Repas lyophilisés",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-022",
+   "nom": "Café, thé, infusions et sucre",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "g",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-023",
+   "nom": "Eau de trajet ou réserve d'eau",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "L",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-024",
+   "nom": "Comprimés ou filtre de purification d'eau",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-025",
+   "nom": "Compléments alimentaires habituels",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-026",
+   "nom": "Produits sans allergènes ou régime spécifique",
+   "categorie": "Nutrition et hydratation",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-027",
+   "nom": "Glacière et pains de glace",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "NUT-028",
+   "nom": "Couverts et boîte hermétique",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-029",
+   "nom": "Plan de nutrition et ravitaillement",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "NUT-030",
+   "nom": "Gourde isotherme",
+   "categorie": "Nutrition et hydratation",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-001",
+   "nom": "Valise",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-002",
+   "nom": "Sac de voyage ou sac de sport",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-003",
+   "nom": "Gros sac à dos ou sac de randonnée",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-004",
+   "nom": "Sac à dos de ski de randonnée",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-005",
+   "nom": "Sac de transition ou de course",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-006",
+   "nom": "Sac de piscine",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Natation"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-007",
+   "nom": "Housse à skis",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski alpin",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-008",
+   "nom": "Tube à bâtons",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski-roues",
+    "Biathlon",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-009",
+   "nom": "Housse de transport pour chaussures",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski alpin",
+    "Ski de fond",
+    "Cyclisme",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-010",
+   "nom": "Sac de transport pour patins à glace",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-011",
+   "nom": "Housse de protection pour vélo",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-012",
+   "nom": "Housse de transport pour roues de vélo",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-013",
+   "nom": "Housse de protection sur porte-vélos",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-014",
+   "nom": "Housse carabine homologuée",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-015",
+   "nom": "Caisse ou valise pour carabine",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-016",
+   "nom": "Sac ou caisse de fartage",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-017",
+   "nom": "Housse pour peaux de phoque",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-018",
+   "nom": "Housse de rangement pour casque",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-019",
+   "nom": "Sacoche dépannage",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-020",
+   "nom": "Sacoche de vélo (selle, cadre, guidon)",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-021",
+   "nom": "Ceinture ou carquois porte-bâtons",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-022",
+   "nom": "Ceinture ou brassard porte-téléphone",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-023",
+   "nom": "Ceinture porte-bidon de running",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-024",
+   "nom": "Pochette de ravitaillement",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-025",
+   "nom": "Sac à linge sale",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-026",
+   "nom": "Sac filet pour linge sale",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-027",
+   "nom": "Sac pour vêtements mouillés",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-028",
+   "nom": "Pochette ou sac étanche",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-029",
+   "nom": "Sac de protection pour électronique",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-030",
+   "nom": "Étui de téléphone",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-031",
+   "nom": "Pochette pour documents administratifs",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-032",
+   "nom": "Pochette pour objets de valeur",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-033",
+   "nom": "Trousse de rangement polyvalente",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-034",
+   "nom": "Étui à lunettes",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-035",
+   "nom": "Sac de couchage",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-036",
+   "nom": "Housse de couette, draps et taie d'oreiller",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-037",
+   "nom": "Étiquette d'identification pour bagages",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-038",
+   "nom": "Cadenas pour bagages",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-039",
+   "nom": "Balance de pesée des bagages",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SAC-040",
+   "nom": "Sac isotherme ou sac de courses réutilisable",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SAC-041",
+   "nom": "Boîte ou sac de conservation alimentaire",
+   "categorie": "Sacs et contenants",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": true,
+   "retire": false
+  },
+  {
+   "id": "SOI-001",
+   "nom": "Crème solaire",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de fond",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-002",
+   "nom": "Stick à lèvres avec protection solaire",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Ski de fond",
+    "Ski alpin",
+    "Ski de randonnée",
+    "Randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-003",
+   "nom": "Après-soleil ou baume apaisant",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-004",
+   "nom": "Crème anti-frottements ou anti-irritations",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-005",
+   "nom": "Talc ou poudre anti-humidité pieds",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-006",
+   "nom": "Crème ou gel de massage / récupération",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-007",
+   "nom": "Baume ou crème chauffante",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-008",
+   "nom": "Gel froid ou poche de froid",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-009",
+   "nom": "Crème anti-inflammatoire",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-010",
+   "nom": "Crème hydratante ou baume réparateur",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-011",
+   "nom": "Pansements anti-ampoules",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-012",
+   "nom": "Pansements adhésifs",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-013",
+   "nom": "Compresses stériles",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-014",
+   "nom": "Bande de strapping ou contention",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-015",
+   "nom": "Désinfectant cutané",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-016",
+   "nom": "Sérum physiologique",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-017",
+   "nom": "Pince à épiler",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-018",
+   "nom": "Pince à tiques",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-019",
+   "nom": "Ciseaux à bouts ronds",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-020",
+   "nom": "Coupe-ongles ou lime à ongles",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-021",
+   "nom": "Gants médicaux jetables",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "paire",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-022",
+   "nom": "Couverture de survie",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée",
+    "Ski de fond",
+    "Biathlon",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-023",
+   "nom": "Couverture thermique de bivouac",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-024",
+   "nom": "Thermomètre",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-025",
+   "nom": "Médicaments habituels",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-026",
+   "nom": "Antalgiques, anti-inflammatoires ou antihistaminiques",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-027",
+   "nom": "Pastilles pour la gorge ou spray nasal",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-028",
+   "nom": "Collyre",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-029",
+   "nom": "Répulsif insectes et après-piqûres",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-030",
+   "nom": "Masque de protection respiratoire ou hygiène",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-031",
+   "nom": "Désinfectant pour les mains ou gel hydroalcoolique",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-032",
+   "nom": "Gel douche",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-033",
+   "nom": "Shampoing et après-shampoing",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-034",
+   "nom": "Savon solide",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-035",
+   "nom": "Brosse à dents",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-036",
+   "nom": "Dentifrice",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-037",
+   "nom": "Déodorant",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-038",
+   "nom": "Rasoir, mousse/gel à raser ou tondeuse",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-039",
+   "nom": "Brosse à cheveux ou peigne",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-040",
+   "nom": "Élastiques à cheveux",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-041",
+   "nom": "Lingettes nettoyantes ou humides",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Cyclisme",
+    "Trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-042",
+   "nom": "Papier toilette et mouchoirs",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-043",
+   "nom": "Serviette de toilette",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-044",
+   "nom": "Serviette microfibre",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports",
+    "Natation",
+    "Trail",
+    "Ultra-trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-045",
+   "nom": "Protections périodiques",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-046",
+   "nom": "Maquillage et soins du visage",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-047",
+   "nom": "Lentilles de contact et solution",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-048",
+   "nom": "Bouchons d'oreilles et masque de sommeil",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-049",
+   "nom": "Batterie pour appareil auditif",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-050",
+   "nom": "Tapis d'acupression",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-051",
+   "nom": "Ceinture lombaire",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-052",
+   "nom": "Paillettes",
+   "categorie": "Soins et hygiène",
+   "type": "Consommable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "SOI-053",
+   "nom": "Trousse de premiers secours",
+   "categorie": "Soins et hygiène",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-001",
+   "nom": "Sous-vêtement thermique haut",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin",
+    "Randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-002",
+   "nom": "Sous-vêtement thermique bas",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin",
+    "Randonnée",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-003",
+   "nom": "T-shirt ou maillot technique",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Ski-roues",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-004",
+   "nom": "Couche intermédiaire isolante",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-005",
+   "nom": "Doudoune légère compressible",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de randonnée",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-006",
+   "nom": "Veste imperméable",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de fond",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-007",
+   "nom": "Pantalon ou surpantalon imperméable",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de fond",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-008",
+   "nom": "Veste ou gilet coupe-vent",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski-roues",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-009",
+   "nom": "Veste de ski de fond ou softshell",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-010",
+   "nom": "Combinaison de ski de fond / biathlon",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-011",
+   "nom": "Veste et pantalon de ski alpin",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-012",
+   "nom": "Veste et pantalon de patinage",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Patinage sur glace"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-013",
+   "nom": "Pantalon ou collant de randonnée / ski",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée",
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-014",
+   "nom": "Short ou collant de course / trail",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-015",
+   "nom": "Cuissard ou collant de cyclisme",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-016",
+   "nom": "Maillot ou tenue d'équipe / club",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-017",
+   "nom": "Veste de survêtement",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-018",
+   "nom": "Maillot de bain de natation",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Natation"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-019",
+   "nom": "Bonnet de bain",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Natation"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-020",
+   "nom": "Vêtement ou gilet haute visibilité",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-021",
+   "nom": "Vêtement chaud d'attente avant départ",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-022",
+   "nom": "Vêtements de récupération",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-023",
+   "nom": "Manchettes",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues",
+    "Trail",
+    "Course à pied",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-024",
+   "nom": "Jambières",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-025",
+   "nom": "Chaussettes techniques",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin",
+    "Ski-roues",
+    "Patinage"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-026",
+   "nom": "Chaussettes anti-ampoules",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-027",
+   "nom": "Chaussettes de compression",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-028",
+   "nom": "Manchons de compression",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-029",
+   "nom": "Chaussettes de football",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-030",
+   "nom": "Chaussures de cyclisme",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-031",
+   "nom": "Chaussures de running",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Course à pied",
+    "Trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-032",
+   "nom": "Chaussures de trail",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-033",
+   "nom": "Chaussures de randonnée ou montagne",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-034",
+   "nom": "Chaussures de ski de fond Skate",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-035",
+   "nom": "Chaussures de ski de fond Classic",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-036",
+   "nom": "Chaussures de ski-roues",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-037",
+   "nom": "Chaussures de ski de randonnée",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-038",
+   "nom": "Chaussures de football (crampons)",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Football"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-039",
+   "nom": "Chaussures de sport en salle",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Football",
+    "Gymnastique",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-040",
+   "nom": "Surchaussures ou couvre-chaussures",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Cyclisme",
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-041",
+   "nom": "Guêtres",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Ski de randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-042",
+   "nom": "Gants fins ou sous-gants",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Cyclisme",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-043",
+   "nom": "Gants chauds ou imperméables",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin",
+    "Randonnée",
+    "Trail",
+    "Ultra-trail",
+    "Patinage",
+    "Cyclisme",
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-044",
+   "nom": "Moufles",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski alpin",
+    "Ski de fond",
+    "Ski de randonnée",
+    "Trail",
+    "Ultra-trail",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-045",
+   "nom": "Bonnet",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée",
+    "Trail",
+    "Ultra-trail",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-046",
+   "nom": "Sous-casque ou calot",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski-roues"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-047",
+   "nom": "Bandeau",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski-roues",
+    "Randonnée",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-048",
+   "nom": "Tour de cou",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Ski de fond",
+    "Ski de randonnée",
+    "Ski alpin",
+    "Ski-roues",
+    "Trail",
+    "Ultra-trail",
+    "Randonnée",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-049",
+   "nom": "Masque de protection contre le froid",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski de fond",
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-050",
+   "nom": "Casquette ou visière",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Course à pied",
+    "Trail",
+    "Cyclisme",
+    "Ski-roues",
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-051",
+   "nom": "Chapeau de randonnée",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-052",
+   "nom": "Protection solaire pour la nuque",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-053",
+   "nom": "Lunettes de sport (soleil, trail, ski, glacier)",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Course à pied",
+    "Trail",
+    "Ultra-trail",
+    "Ski de fond",
+    "Ski alpin",
+    "Ski de randonnée",
+    "Randonnée"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-054",
+   "nom": "Masque de ski",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-055",
+   "nom": "Lunettes et accessoires de tir",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Biathlon"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-056",
+   "nom": "Porte-dossard ou ceinture porte-dossard",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Cyclisme",
+    "Trail",
+    "Course à pied",
+    "Ultra-trail"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-057",
+   "nom": "Pantalon de survêtement",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Football",
+    "Général / Multisports"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-058",
+   "nom": "Chaussures de ski alpin",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "paire",
+   "disciplines": [
+    "Ski alpin"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  },
+  {
+   "id": "TEX-059",
+   "nom": "Haut technique manches longues",
+   "categorie": "Tenues et textiles techniques",
+   "type": "Réutilisable",
+   "unite": "unité",
+   "disciplines": [
+    "Trail",
+    "Ultra-trail",
+    "Course à pied"
+   ],
+   "peut_etre_contenant": false,
+   "retire": false
+  }
+ ]
+}
