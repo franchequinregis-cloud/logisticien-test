@@ -7,7 +7,8 @@ import * as Sauv from './src/sauvegarde.js';
 import * as Part from './src/partage.js';
 import { reinitialiserIds } from './src/ids.js';
 
-const VERSION = '1c-0.1 (28/11/2026)';
+const VERSION = '1c-0.2 (29/11/2026)';
+const CLE_ATTENDU = 'logisticien-1c-attendu-sauvegarde';
 const NOM_BASE_TEST = 'logisticien-v1-test';
 const $ = (id) => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -24,6 +25,18 @@ async function chargerDonnees() {
 let dbCache = null;
 async function db() { if (!dbCache) dbCache = await new DbIndexedDB(NOM_BASE_TEST).ouvrir(); return dbCache; }
 const message = (e) => (e && e.message) ? e.message : String(e);
+function lireAttendu() { try { return JSON.parse(localStorage.getItem(CLE_ATTENDU) || 'null'); } catch (_) { return null; } }
+function noterAttendu(o) { try { localStorage.setItem(CLE_ATTENDU, JSON.stringify(o)); return true; } catch (_) { return false; } }
+// Compare l'état actuel d'un profil à l'empreinte notée au moment de la sauvegarde.
+async function comparerAttendu() {
+  const att = lireAttendu();
+  if (!att) return { ok: null, texte: 'Pas d\'empreinte de référence : refais d\'abord une sauvegarde avec cette version de la page (1c-0.2).' };
+  const d = await chargerDonnees(); const base = await db();
+  if (!(await base.listerProfils()).some((p) => p.id === att.profil)) return { ok: false, texte: 'Le profil sauvegardé est introuvable dans la base.' };
+  const now = empreinte(await chargerEtat(base, d.bib.articles, att.profil));
+  const ok = now.hash === att.hash && JSON.stringify(now.compteurs) === JSON.stringify(att.compteurs);
+  return { ok, texte: `Référence (sauvegarde du ${att.le}) : ${att.hash}\nÉtat actuel : ${now.hash}\n${JSON.stringify(now.compteurs)}` };
+}
 
 // Profil actif de la base de test : le premier ; créé s'il n'existe pas.
 async function profilActif() {
@@ -104,8 +117,14 @@ $('b-scen-a').onclick = async () => {
 $('b-scen-b').onclick = async () => {
   try {
     const d = await chargerDonnees(); const base = await db();
+    sortie('o-scen', '');
     const att = await base.lireMeta('scenario_attendu');
-    if (!att) return verdict('r-scen', false, 'Aucun scénario enregistré : lance d\'abord A.');
+    if (!att) {
+      const c = await comparerAttendu();
+      if (c.ok === null) return verdict('r-scen', false, 'Aucun scénario enregistré : lance d\'abord A.');
+      verdict('r-scen', c.ok, c.ok ? 'Le profil restauré est identique à celui qui a été sauvegardé.' : 'DIFFÉRENCE entre le profil restauré et celui qui a été sauvegardé.');
+      return sortie('o-scen', c.texte);
+    }
     const etat = await chargerEtat(base, d.bib.articles, att.profil);
     const now = empreinte(etat);
     const ok = now.hash === att.hash && JSON.stringify(now.compteurs) === JSON.stringify(att.compteurs);
@@ -132,8 +151,10 @@ async function sauvegarder(tous) {
     const etat = await profilActif();
     const { objet } = await Sauv.exporterSauvegarde(base, { profilIds: tous ? null : [etat.profilId], bibliothequeVersion: d.bib.version });
     const texte = Sauv.versTexte(objet);
+    const apres = empreinte(await chargerEtat(base, d.bib.articles, etat.profilId)); // état APRÈS la mise à jour de la date de sauvegarde
+    const note = noterAttendu({ profil: etat.profilId, ...apres, le: new Date().toISOString() });
     telecharger(`LOGISTICIEN_sauvegarde_${dateCourte()}.json`, texte);
-    sortie('o-sauv', `Sauvegarde créée : ${objet.profils.length} profil(s), ${Math.round(texte.length / 1024)} Ko.\nRetrouve le fichier dans les Téléchargements du téléphone.`);
+    sortie('o-sauv', `Sauvegarde créée : ${objet.profils.length} profil(s), ${Math.round(texte.length / 1024)} Ko.\nRetrouve le fichier dans les Téléchargements du téléphone.\nEmpreinte de référence ${note ? 'notée' : 'NON notée (stockage local refusé)'} : ${apres.hash}`);
     majRappel();
   } catch (e) { sortie('o-sauv', 'Erreur : ' + message(e)); }
 }
@@ -157,7 +178,9 @@ $('b-resto-ok').onclick = async () => {
   try {
     const base = await db(); const r = await Sauv.restaurer(base, analyseResto);
     analyseResto = null; $('b-resto-ok').disabled = true;
-    sortie('o-sauv', 'Restauration terminée.' + (r.copie_auto ? `\nCopie automatique conservée : ${r.copie_auto} (voir « copies automatiques »).` : ''));
+    let ctrl = '';
+    try { const c = await comparerAttendu(); ctrl = c.ok === null ? '\n' + c.texte : `\n${c.ok ? '✔ Contrôle : le profil restauré est identique à celui qui a été sauvegardé.' : '✘ Contrôle : DIFFÉRENCE avec le profil sauvegardé.'}\n${c.texte}`; } catch (e) { ctrl = '\nContrôle impossible : ' + message(e); }
+    sortie('o-sauv', 'Restauration terminée.' + (r.copie_auto ? `\nCopie automatique conservée : ${r.copie_auto} (voir « copies automatiques »).` : '') + ctrl);
     majRappel();
   } catch (e) { sortie('o-sauv', 'Échec (rien n\'a été modifié) : ' + message(e)); }
 };
