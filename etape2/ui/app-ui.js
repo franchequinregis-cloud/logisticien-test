@@ -1,0 +1,126 @@
+// Écrans de l'étape 2b : profils, navigation à cinq entrées, accueil. Les autres onglets sont des pages d'attente honnêtes.
+import { chargerEtat, executer } from '../src/session.js';
+import * as Ops from '../src/operations.js';
+import { profilAOuvrir, profilsTries } from '../src/profils.js';
+import { h } from './dom.js';
+
+export const ROUTES = [
+  { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
+  { id: 'evenements', libelle: 'Événements', icone: '📅' },
+  { id: 'inventaire', libelle: 'Inventaire', icone: '🎒' },
+  { id: 'modeles', libelle: 'Modèles', icone: '📋' },
+  { id: 'menu', libelle: 'Menu', icone: '☰' }];
+const ATTENTE = {
+  evenements: 'Les événements et leurs check-lists arrivent à l\'étape 4.',
+  inventaire: 'L\'inventaire arrive à la prochaine sous-étape (2c).',
+  modeles: 'Les modèles arrivent à l\'étape 3.' };
+export const CLE_PROFIL_ACTIF = 'profil_actif';
+
+// db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
+export function monter(racine, doc, { db, donnees, version, nomBase }) {
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente' };
+  const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
+  const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
+  const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
+  const echec = (e) => { S.erreur = (e && e.message) ? e.message : String(e); rendre(); };
+
+  async function demarrer() {
+    try {
+      const profils = await db.listerProfils();
+      const d = profilAOuvrir(profils, await db.lireMeta(CLE_PROFIL_ACTIF));
+      if (d.mode === 'ouvrir') return await activer(d.id);
+      S.ecran = d.mode; rendre();
+    } catch (e) { echec(e); }
+  }
+  async function activer(id) {
+    S.etat = await chargerEtat(db, donnees.bib.articles, id);
+    await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; rendre();
+  }
+  async function creer(nom) {
+    try {
+      const e0 = await chargerEtat(db, donnees.bib.articles, null);
+      const r = await executer(db, e0, Ops.creerProfil(e0, { nom }));
+      if (!r.ok) { S.erreur = r.message; return rendre(); }
+      await activer(r.id);
+    } catch (e) { echec(e); }
+  }
+  const choisir = (id) => activer(id).catch(echec);
+  function aller(route) {
+    S.route = route; S.erreur = null; rendre();
+    if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
+  }
+
+  function formCreation(titre, intro) {
+    const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Prénom ou nom du profil', 'data-id': 'nom-profil', autocomplete: 'off' });
+    const valider = () => creer(champ.value);
+    return el('section', { class: 'carte' },
+      el('h2', {}, titre), intro ? el('p', { class: 'note' }, intro) : null, champ,
+      el('button', { 'data-id': 'creer-profil', onclick: valider }, 'Créer le profil'));
+  }
+
+  function ecranSansProfil() {
+    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(),
+      formCreation('Bienvenue', 'Crée ton profil. Il garde ton inventaire, tes modèles et tes préparations sur ce téléphone, séparés de ceux des autres profils.')));
+  }
+  async function ecranChoix() {
+    const profils = profilsTries(await db.listerProfils());
+    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(),
+      el('section', { class: 'carte' }, el('h2', {}, 'Qui utilise l\'application ?'),
+        ...profils.map((p) => el('button', { class: 'ligne', 'data-id': 'choix-' + p.nom, onclick: () => choisir(p.id) }, p.nom))),
+      formCreation('Nouveau profil')));
+  }
+
+  function pageAccueil() {
+    const nom = S.etat.lire('profils', S.etat.profilId).nom;
+    return el('div', {}, el('h1', {}, 'Bonjour ' + nom),
+      el('section', { class: 'carte' }, el('h2', {}, 'Aucun événement programmé'),
+        el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'),
+        el('button', { disabled: true, 'data-id': 'creer-evenement' }, 'Créer un événement (étape 4)')),
+      el('p', { class: 'note' }, el('button', { class: 'lien', 'data-id': 'vers-inventaire', onclick: () => aller('inventaire') }, 'Voir mon inventaire')));
+  }
+  function pageAttente(route) {
+    const r = ROUTES.find((x) => x.id === route);
+    return el('div', {}, el('h1', {}, r.libelle), el('section', { class: 'carte' }, el('p', {}, ATTENTE[route])));
+  }
+  function pageMenu() {
+    const profils = profilsTries([...S.etat.stores.profils.values()]);
+    const actif = S.etat.profilId;
+    const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
+    return el('div', {}, el('h1', {}, 'Menu'),
+      el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
+        ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => choisir(p.id) },
+          p.nom + (p.id === actif ? ' (actif)' : ''))),
+        champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
+      el('section', { class: 'carte' }, el('h2', {}, 'À venir'),
+        el('p', { class: 'note' }, 'Sauvegarde et articles à acheter : sous-étape 2e.')),
+      el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
+        el('div', {}, 'Version ' + version),
+        el('div', {}, 'Base : ' + nomBase + ' (données de test)'),
+        el('div', {}, 'Bibliothèque : ' + donnees.bib.articles.length + ' articles, version ' + donnees.bib.version)));
+  }
+  function barre() {
+    return el('nav', { class: 'barre', 'aria-label': 'Navigation principale' },
+      ROUTES.map((r) => el('button', { class: 'onglet' + (S.route === r.id ? ' actif' : ''), 'data-id': 'nav-' + r.id, 'aria-current': S.route === r.id ? 'page' : null, onclick: () => aller(r.id) },
+        el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
+  }
+  function ecranApp() {
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : pageAttente(S.route);
+    dessiner(el('main', {}, bandeau(), page), barre());
+  }
+  function rendre() {
+    if (S.ecran === 'creer') return ecranSansProfil();
+    if (S.ecran === 'choisir') return ecranChoix().catch(echec);
+    if (S.ecran === 'app') return ecranApp();
+    dessiner(el('main', { class: 'plein' }, bandeau(), el('p', { class: 'note' }, S.erreur ? '' : 'Chargement…')));
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('hashchange', () => {
+      const r = (location.hash || '').slice(1);
+      if (S.ecran === 'app' && ROUTES.some((x) => x.id === r) && r !== S.route) { S.route = r; rendre(); }
+    });
+  }
+  rendre();
+  return { demarrer, S, aller };
+}

@@ -1,0 +1,161 @@
+// Calculs : rien n'est stocké, tout est recalculé à partir des quantités.
+import { cleRef } from './ids.js';
+
+export const STATUT_CHECKLIST = { A_PREPARER: 'A_PREPARER', EN_COURS: 'EN_COURS', PRET: 'PRET' };
+
+export function trouverInventaire(vue, ref) {
+  const k = cleRef(ref);
+  return vue.lister('inventaire_articles', (i) => cleRef(i.ref) === k)[0] || null;
+}
+export function stockReel(vue, ref) {
+  const i = trouverInventaire(vue, ref);
+  return i ? i.stock_reel : null;
+}
+export function evenementDeChecklist(vue, checklistId) {
+  const cl = vue.lister('checklists', (c) => c.id === checklistId)[0];
+  return cl ? vue.lire('evenements', cl.evenement_id) : null;
+}
+function checklistsActives(vue) {
+  const actifs = new Set(vue.lister('evenements', (e) => e.statut === 'actif').map((e) => e.id));
+  return vue.lister('checklists', (c) => actifs.has(c.evenement_id));
+}
+export function placementsDeBesoin(vue, besoinId) {
+  return vue.lister('checklist_placements', (p) => p.besoin_id === besoinId);
+}
+export function besoinsDeChecklist(vue, checklistId) {
+  return vue.lister('checklist_besoins', (b) => b.checklist_id === checklistId);
+}
+
+// Quantité cochée d'un article, par événement actif.
+export function cocheesParEvenement(vue, ref) {
+  const k = cleRef(ref);
+  const res = new Map();
+  for (const cl of checklistsActives(vue)) {
+    for (const b of besoinsDeChecklist(vue, cl.id)) {
+      if (cleRef(b.ref) !== k) continue;
+      for (const p of placementsDeBesoin(vue, b.id)) {
+        res.set(cl.evenement_id, (res.get(cl.evenement_id) || 0) + p.quantite_cochee);
+      }
+    }
+  }
+  return res;
+}
+export function cocheesAilleurs(vue, ref, evenementId) {
+  const evenements = [];
+  let total = 0;
+  for (const [id, q] of cocheesParEvenement(vue, ref)) {
+    if (id === evenementId || q === 0) continue;
+    total += q;
+    const e = vue.lire('evenements', id);
+    evenements.push({ id, nom: e ? e.nom : '', quantite: q });
+  }
+  return { total, evenements };
+}
+// Disponible pour cocher dans cet événement ; null si le stock n'est pas renseigné.
+export function disponiblePourEvenement(vue, ref, evenementId) {
+  const s = stockReel(vue, ref);
+  if (s === null) return null;
+  return Math.max(0, s - cocheesAilleurs(vue, ref, evenementId).total);
+}
+
+export function progression(vue, checklistId) {
+  let requis = 0; let coche = 0;
+  for (const b of besoinsDeChecklist(vue, checklistId)) {
+    requis += b.quantite_requise;
+    for (const p of placementsDeBesoin(vue, b.id)) coche += p.quantite_cochee;
+  }
+  const statut = coche === 0 ? STATUT_CHECKLIST.A_PREPARER
+    : (coche >= requis ? STATUT_CHECKLIST.PRET : STATUT_CHECKLIST.EN_COURS);
+  return { requis, coche, pourcentage: requis ? Math.round((coche / requis) * 100) : 0, statut };
+}
+
+// Un contenant est mobilisé s'il contient au moins un article coché ou un sous-contenant mobilisé,
+// dans un événement actif. Sinon il est disponible.
+export function contenantMobilise(vue, contenantId) {
+  const actifs = new Set(checklistsActives(vue).map((c) => c.id));
+  const lignes = vue.lister('checklist_contenants', (x) => actifs.has(x.checklist_id));
+  const mobilise = (ligne, vus = new Set()) => {
+    if (vus.has(ligne.id)) return false;
+    vus.add(ligne.id);
+    if (vue.lister('checklist_placements', (p) => p.checklist_contenant_id === ligne.id && p.quantite_cochee > 0).length) return true;
+    return lignes.filter((x) => x.parent_id === ligne.id).some((x) => mobilise(x, vus));
+  };
+  return lignes.filter((x) => x.contenant_id === contenantId).some((x) => mobilise(x));
+}
+
+// Alerte de stock : stock réel < stock souhaité, les deux étant renseignés.
+export function articlesAAcheter(vue) {
+  const items = [];
+  for (const i of vue.lister('inventaire_articles')) {
+    if (i.stock_reel === null || i.stock_souhaite === null) continue;
+    if (i.stock_reel >= i.stock_souhaite) continue;
+    const a = vue.article(i.ref);
+    items.push({
+      ref: i.ref, nom: a ? a.nom : '?', categorie: a ? a.categorie : '', unite: a ? a.unite : '',
+      stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: i.stock_souhaite - i.stock_reel });
+  }
+  items.sort((x, y) => x.categorie.localeCompare(y.categorie, 'fr') || x.nom.localeCompare(y.nom, 'fr'));
+  const groupes = [];
+  for (const it of items) {
+    let g = groupes[groupes.length - 1];
+    if (!g || g.categorie !== it.categorie) { g = { categorie: it.categorie, articles: [] }; groupes.push(g); }
+    g.articles.push(it);
+  }
+  return { compteur: items.length, groupes };
+}
+
+// Manque prévisionnel : événements actifs classés par date, heure, puis priorité choisie.
+export function manquePrevisionnel(vue) {
+  const evs = vue.lister('evenements', (e) => e.statut === 'actif');
+  const cle = (e) => [e.date_debut, e.heure_debut || '00:00', e.priorite === null || e.priorite === undefined ? Infinity : e.priorite];
+  const cmp = (a, b) => { const x = cle(a); const y = cle(b); return x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]) || (x[2] === y[2] ? 0 : (x[2] < y[2] ? -1 : 1)); };
+  evs.sort(cmp);
+  const besoinsParRef = new Map(); // cle -> {ref, parEvenement: Map}
+  for (const e of evs) {
+    const cl = vue.lister('checklists', (c) => c.evenement_id === e.id)[0];
+    if (!cl) continue;
+    for (const b of besoinsDeChecklist(vue, cl.id)) {
+      const a = vue.article(b.ref);
+      if (!a || a.peut_etre_contenant) continue;
+      const k = cleRef(b.ref);
+      if (!besoinsParRef.has(k)) besoinsParRef.set(k, { ref: b.ref, parEvenement: new Map() });
+      const m = besoinsParRef.get(k).parEvenement;
+      m.set(e.id, (m.get(e.id) || 0) + b.quantite_requise);
+    }
+  }
+  const alertes = [];
+  for (const { ref, parEvenement } of besoinsParRef.values()) {
+    const stock = stockReel(vue, ref);
+    if (stock === null) continue;
+    let reste = stock;
+    for (const e of evs) {
+      if (!parEvenement.has(e.id)) continue;
+      const requis = parEvenement.get(e.id);
+      const manque = Math.max(0, requis - Math.max(0, reste));
+      if (manque > 0) {
+        const egaux = evs.filter((x) => x.id !== e.id && cmp(x, e) === 0 && parEvenement.has(x.id));
+        alertes.push({ evenement_id: e.id, ref, requis, disponible: Math.max(0, reste), manque, ex_aequo: egaux.length > 0 });
+      }
+      reste -= requis;
+    }
+  }
+  return alertes;
+}
+
+// Propose les quantités consommées à la clôture : quantités cochées des consommables.
+export function proposerConsommations(vue, evenementId) {
+  const cl = vue.lister('checklists', (c) => c.evenement_id === evenementId)[0];
+  const parRef = new Map();
+  if (!cl) return [];
+  for (const b of besoinsDeChecklist(vue, cl.id)) {
+    const a = vue.article(b.ref);
+    if (!a || a.type !== 'Consommable') continue;
+    let q = 0;
+    for (const p of placementsDeBesoin(vue, b.id)) q += p.quantite_cochee;
+    if (q === 0) continue;
+    const k = cleRef(b.ref);
+    if (!parRef.has(k)) parRef.set(k, { ref: b.ref, nom: a.nom, unite: a.unite, quantite: 0 });
+    parRef.get(k).quantite += q;
+  }
+  return [...parRef.values()];
+}

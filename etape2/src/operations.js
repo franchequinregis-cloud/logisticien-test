@@ -1,0 +1,531 @@
+// Opérations : chacune lit l'état, vérifie les règles et renvoie { ok, changements } ou { ok:false, code, message }.
+// Rien n'est écrit tant que l'appelant n'applique pas les changements (jouer) puis ne les enregistre pas en base.
+import { Tx } from './etat.js';
+import { nouvelId, maintenant, cleRef, refPerso } from './ids.js';
+import * as C from './calculs.js';
+
+const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
+const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
+const entier = (n) => Number.isInteger(n);
+const nomNorm = (s) => String(s).trim().toLocaleLowerCase('fr');
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Applique le résultat d'une opération à l'état en mémoire (si elle a réussi).
+export function jouer(etat, resultat) {
+  if (resultat.ok) etat.appliquer(resultat.changements);
+  return resultat;
+}
+function exigerProfil(etat) {
+  if (!etat.profilId) throw new Error('Aucun profil actif');
+  return etat.profilId;
+}
+function nombreOuNull(v) { return v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0); }
+
+// ---------- Profils, inventaire, contenants ----------
+export function creerProfil(etat, { nom }) {
+  const n = String(nom || '').trim();
+  if (!n) return refus('NOM_VIDE', 'Le nom du profil est obligatoire.');
+  const tx = new Tx(etat);
+  if (tx.lister('profils', (p) => nomNorm(p.nom) === nomNorm(n)).length) return refus('NOM_EXISTANT', 'Ce profil existe déjà.');
+  const p = tx.put('profils', { id: nouvelId(), nom: n, cree_le: maintenant() });
+  return termine(tx, { id: p.id });
+}
+
+// Crée ou met à jour la ligne d'inventaire. undefined = inchangé ; null = non renseigné.
+export function definirStock(etat, { ref, stock_reel, stock_souhaite }) {
+  const pid = exigerProfil(etat);
+  const tx = new Tx(etat);
+  const a = tx.article(ref);
+  if (!a) return refus('ARTICLE_INCONNU', 'Article introuvable.');
+  if (a.peut_etre_contenant) return refus('CONTENANT', 'Un contenant se gère comme une fiche individuelle, sans stock.');
+  for (const v of [stock_reel, stock_souhaite]) if (v !== undefined && !nombreOuNull(v)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
+  const ex = C.trouverInventaire(tx, ref);
+  const rec = ex ? { ...ex } : { id: nouvelId(), profil_id: pid, ref, stock_reel: null, stock_souhaite: null };
+  if (stock_reel !== undefined) rec.stock_reel = stock_reel;
+  if (stock_souhaite !== undefined) rec.stock_souhaite = stock_souhaite;
+  tx.put('inventaire_articles', rec);
+  return termine(tx, { id: rec.id });
+}
+
+// « J'ai acheté » : la quantité achetée s'ajoute au stock réel.
+export function jAiAchete(etat, { ref, quantite }) {
+  const tx = new Tx(etat);
+  if (typeof quantite !== 'number' || !(quantite > 0)) return refus('QUANTITE_INVALIDE', 'La quantité achetée doit être positive.');
+  const inv = C.trouverInventaire(tx, ref);
+  if (!inv) return refus('ABSENT_INVENTAIRE', 'Cet article n\'est pas dans l\'inventaire.');
+  if (inv.stock_reel === null) return refus('STOCK_NON_RENSEIGNE', 'Renseigne d\'abord le stock réel.');
+  tx.put('inventaire_articles', { ...inv, stock_reel: inv.stock_reel + quantite });
+  return termine(tx);
+}
+
+export function creerContenant(etat, { nom, ref_type = null }) {
+  const pid = exigerProfil(etat);
+  const n = String(nom || '').trim();
+  if (!n) return refus('NOM_VIDE', 'Le nom du contenant est obligatoire.');
+  const tx = new Tx(etat);
+  if (tx.lister('contenants', (c) => nomNorm(c.nom) === nomNorm(n)).length) return refus('NOM_EXISTANT', 'Un contenant porte déjà ce nom.');
+  const t = verifierTypeContenant(tx, ref_type);
+  if (!t.ok) return t;
+  const c = tx.put('contenants', { id: nouvelId(), profil_id: pid, nom: n, ref_type: t.ref });
+  return termine(tx, { id: c.id });
+}
+
+// ---------- Événements et check-lists ----------
+export function creerEvenement(etat, { nom, date_debut, heure_debut = null }) {
+  const pid = exigerProfil(etat);
+  const n = String(nom || '').trim();
+  if (!n) return refus('NOM_VIDE', 'Le nom de l\'événement est obligatoire.');
+  if (!DATE.test(date_debut || '')) return refus('DATE_INVALIDE', 'Date de début invalide.');
+  if (heure_debut !== null && !HEURE.test(heure_debut)) return refus('HEURE_INVALIDE', 'Heure de début invalide.');
+  const tx = new Tx(etat);
+  const e = tx.put('evenements', { id: nouvelId(), profil_id: pid, nom: n, date_debut, heure_debut, statut: 'actif', priorite: null, cloture_le: null, consommations: [] });
+  const cl = tx.put('checklists', { id: nouvelId(), profil_id: pid, evenement_id: e.id });
+  return termine(tx, { evenement_id: e.id, checklist_id: cl.id });
+}
+
+// Choix de priorité de l'utilisateur en cas d'égalité exacte de date et d'heure (0 = prioritaire).
+export function choisirPriorite(etat, { evenement_id, priorite }) {
+  const tx = new Tx(etat);
+  const e = tx.lire('evenements', evenement_id);
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (priorite !== null && !(entier(priorite) && priorite >= 0)) return refus('PRIORITE_INVALIDE', 'Priorité invalide.');
+  tx.put('evenements', { ...e, priorite });
+  return termine(tx);
+}
+
+export function ajouterContenantChecklist(etat, { checklist_id, contenant_id, parent_id = null }) {
+  const tx = new Tx(etat);
+  return ajouterContenantTx(tx, checklist_id, contenant_id, parent_id);
+}
+function ajouterContenantTx(tx, checklist_id, contenant_id, parent_id) {
+  if (!tx.lister('checklists', (c) => c.id === checklist_id).length) return refus('INTROUVABLE', 'Check-list introuvable.');
+  if (!tx.lire('contenants', contenant_id)) return refus('CONTENANT_INCONNU', 'Contenant introuvable dans l\'inventaire.');
+  const deja = tx.lister('checklist_contenants', (x) => x.checklist_id === checklist_id);
+  const existant = deja.find((x) => x.contenant_id === contenant_id);
+  if (existant) return termine(tx, { id: existant.id, deja: true });
+  if (parent_id !== null) {
+    const p = tx.lire('checklist_contenants', parent_id);
+    if (!p || p.checklist_id !== checklist_id) return refus('PARENT_INVALIDE', 'Contenant parent introuvable dans cette check-list.');
+  }
+  const ordre = deja.reduce((m, x) => Math.max(m, x.ordre), 0) + 1;
+  const r = tx.put('checklist_contenants', { id: nouvelId(), checklist_id, contenant_id, parent_id, ordre });
+  return termine(tx, { id: r.id });
+}
+
+// Imbrication : placer un contenant de la check-list dans un autre (sous-contenant) ou à la racine.
+export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) {
+  const tx = new Tx(etat);
+  const x = tx.lire('checklist_contenants', checklist_contenant_id);
+  if (!x) return refus('INTROUVABLE', 'Contenant introuvable.');
+  if (parent_id !== null) {
+    const p = tx.lire('checklist_contenants', parent_id);
+    if (!p || p.checklist_id !== x.checklist_id) return refus('PARENT_INVALIDE', 'Contenant parent invalide.');
+    for (let c = p; c; c = c.parent_id ? tx.lire('checklist_contenants', c.parent_id) : null) {
+      if (c.id === x.id) return refus('CYCLE', 'Un contenant ne peut pas être placé dans lui-même.');
+    }
+  }
+  tx.put('checklist_contenants', { ...x, parent_id });
+  return termine(tx);
+}
+
+function creerBesoinTx(tx, { checklist_id, ref, quantite, groupe_id = null, provenance = { type: 'perso' }, note = null }) {
+  if (!entier(quantite) || quantite < 1) return refus('QUANTITE_INVALIDE', 'La quantité doit être un nombre entier d\'au moins 1.');
+  const a = tx.article(ref);
+  if (!a) return refus('ARTICLE_INCONNU', 'Article introuvable : ' + cleRef(ref));
+  if (groupe_id !== null) {
+    const g = tx.lire('checklist_groupes', groupe_id);
+    if (!g || g.checklist_id !== checklist_id) return refus('GROUPE_INVALIDE', 'Groupe introuvable dans cette check-list.');
+  }
+  const ordre = C.besoinsDeChecklist(tx, checklist_id).reduce((m, b) => Math.max(m, b.ordre), 0) + 1;
+  const b = tx.put('checklist_besoins', { id: nouvelId(), checklist_id, ref, quantite_requise: quantite, groupe_id, provenance, note, ordre,
+    ...(a.peut_etre_contenant ? { contenant_associe_id: null } : {}) });
+  const p = tx.put('checklist_placements', { id: nouvelId(), besoin_id: b.id, checklist_contenant_id: null, quantite, quantite_cochee: 0, ordre: 1 });
+  return { ok: true, besoin_id: b.id, placement_id: p.id };
+}
+
+// Ajouter un article à la check-list : ajouter ne coche rien et ne réserve rien.
+export function ajouterBesoin(etat, args) {
+  const tx = new Tx(etat);
+  if (!tx.lister('checklists', (c) => c.id === args.checklist_id).length) return refus('INTROUVABLE', 'Check-list introuvable.');
+  const e = C.evenementDeChecklist(tx, args.checklist_id);
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const r = creerBesoinTx(tx, args);
+  return r.ok ? termine(tx, { besoin_id: r.besoin_id, placement_id: r.placement_id }) : r;
+}
+
+// Articles du modèle déjà présents dans la check-list (pour l'avertissement Ajouter / Annuler).
+export function doublonsAvecModele(etat, { checklist_id, modele }) {
+  const presents = new Set(C.besoinsDeChecklist(etat, checklist_id).map((b) => cleRef(b.ref)));
+  const res = [];
+  for (const g of modele.groupes) for (const l of g.lignes) {
+    const ref = l.ref || { source: 'bibliotheque', id: l.article_id };
+    if (presents.has(cleRef(ref))) res.push(ref);
+  }
+  return res;
+}
+
+// Ajouter un modèle enrichit la check-list : rien n'est remplacé, coché ni réservé.
+export function composerDepuisModele(etat, { checklist_id, modele }) {
+  const tx = new Tx(etat);
+  if (!tx.lister('checklists', (c) => c.id === checklist_id).length) return refus('INTROUVABLE', 'Check-list introuvable.');
+  const e = C.evenementDeChecklist(tx, checklist_id);
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  let ajoutes = 0;
+  for (const g of modele.groupes) {
+    let groupe = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id && nomNorm(x.nom) === nomNorm(g.nom))[0];
+    if (!groupe) {
+      const ordre = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id).reduce((m, x) => Math.max(m, x.ordre), 0) + 1;
+      groupe = tx.put('checklist_groupes', { id: nouvelId(), checklist_id, nom: g.nom, ordre });
+    }
+    for (const l of g.lignes) {
+      const ref = l.ref || { source: 'bibliotheque', id: l.article_id };
+      const r = creerBesoinTx(tx, { checklist_id, ref, quantite: l.quantite, groupe_id: groupe.id, provenance: { type: 'modele', modele_id: modele.id }, note: l.note || null });
+      if (!r.ok) return r;
+      ajoutes++;
+    }
+  }
+  return termine(tx, { ajoutes });
+}
+
+export function associerContenant(etat, { besoin_id, contenant_id }) {
+  const tx = new Tx(etat);
+  const b = tx.lire('checklist_besoins', besoin_id);
+  if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  const a = tx.article(b.ref);
+  if (!a || !a.peut_etre_contenant) return refus('PAS_UN_CONTENANT', 'Cette ligne n\'est pas un contenant.');
+  const r = ajouterContenantTx(tx, b.checklist_id, contenant_id, null);
+  if (!r.ok) return r;
+  tx.put('checklist_besoins', { ...b, contenant_associe_id: contenant_id });
+  return termine(tx, { checklist_contenant_id: r.id });
+}
+
+// ---------- Placements : déplacer, cocher ----------
+function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre) {
+  const existant = tx.lister('checklist_placements', (p) => p.besoin_id === besoin_id && p.checklist_contenant_id === cibleId)[0];
+  if (existant) {
+    tx.put('checklist_placements', { ...existant, quantite: existant.quantite + quantite, quantite_cochee: existant.quantite_cochee + cochees });
+    return existant.id;
+  }
+  const o = ordre || (tx.lister('checklist_placements', (p) => p.checklist_contenant_id === cibleId).reduce((m, p) => Math.max(m, p.ordre), 0) + 1);
+  return tx.put('checklist_placements', { id: nouvelId(), besoin_id, checklist_contenant_id: cibleId, quantite, quantite_cochee: cochees, ordre: o }).id;
+}
+
+// Déplacer tout ou partie d'un placement vers un contenant (null = Hors contenant).
+// La coche est conservée. Si seule une partie est déplacée, le placement est scindé.
+// `cochees` : combien d'exemplaires cochés sont déplacés (par défaut : les cochés d'abord).
+export function deplacerPlacement(etat, { placement_id, vers, quantite, cochees }) {
+  const tx = new Tx(etat);
+  const p = tx.lire('checklist_placements', placement_id);
+  if (!p) return refus('INTROUVABLE', 'Placement introuvable.');
+  const b = tx.lire('checklist_besoins', p.besoin_id);
+  const e = C.evenementDeChecklist(tx, b.checklist_id);
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const q = quantite === undefined ? p.quantite : quantite;
+  if (!entier(q) || q < 1 || q > p.quantite) return refus('QUANTITE_INVALIDE', 'Quantité à déplacer invalide.');
+  if (vers !== null) {
+    const cible = tx.lire('checklist_contenants', vers);
+    if (!cible || cible.checklist_id !== b.checklist_id) return refus('CONTENANT_INVALIDE', 'Contenant introuvable dans cette check-list.');
+  }
+  if (vers === p.checklist_contenant_id) return termine(tx, { aucun_changement: true });
+  const c = cochees === undefined ? Math.min(p.quantite_cochee, q) : cochees;
+  if (!entier(c) || c < 0 || c > Math.min(p.quantite_cochee, q) || (q - c) > (p.quantite - p.quantite_cochee)) {
+    return refus('COCHEES_INVALIDES', 'Répartition des exemplaires cochés impossible.');
+  }
+  if (q === p.quantite) {
+    tx.delete('checklist_placements', p.id);
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, p.ordre);
+  } else {
+    tx.put('checklist_placements', { ...p, quantite: p.quantite - q, quantite_cochee: p.quantite_cochee - c });
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c);
+  }
+  return termine(tx);
+}
+
+// Cocher / décocher : fixe le nombre d'exemplaires cochés d'un placement.
+// Un article réservé par un autre événement reste dans la check-list mais n'est pas cochable.
+export function cocher(etat, { placement_id, quantite_cochee }) {
+  const tx = new Tx(etat);
+  const p = tx.lire('checklist_placements', placement_id);
+  if (!p) return refus('INTROUVABLE', 'Placement introuvable.');
+  const q = quantite_cochee;
+  if (!entier(q) || q < 0 || q > p.quantite) return refus('QUANTITE_INVALIDE', 'Nombre d\'exemplaires coché invalide.');
+  const b = tx.lire('checklist_besoins', p.besoin_id);
+  const cl = tx.lister('checklists', (c) => c.id === b.checklist_id)[0];
+  const e = tx.lire('evenements', cl.evenement_id);
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const a = tx.article(b.ref);
+  let inventaireAjoute = false;
+  if (q > p.quantite_cochee && a && !a.peut_etre_contenant) {
+    let inv = C.trouverInventaire(tx, b.ref);
+    if (!inv) { // règle A : l'article est ajouté à l'inventaire, stock « non renseigné », sans blocage
+      inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
+      inventaireAjoute = true;
+    }
+    if (inv.stock_reel !== null) {
+      const ailleurs = C.cocheesAilleurs(tx, b.ref, e.id);
+      const dejaIci = C.cocheesParEvenement(tx, b.ref).get(e.id) || 0;
+      const total = dejaIci - p.quantite_cochee + q;
+      if (total > inv.stock_reel) return refus('STOCK_INSUFFISANT', 'Le stock réel ne permet pas de cocher cette quantité.', { disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
+      if (total > inv.stock_reel - ailleurs.total) {
+        return refus('RESERVE_AUTRE_EVENEMENT', 'Article déjà réservé pour un autre événement.', { evenements: ailleurs.evenements, disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
+      }
+    }
+  }
+  tx.put('checklist_placements', { ...p, quantite_cochee: q });
+  return termine(tx, { inventaire_ajoute: inventaireAjoute });
+}
+
+// ---------- Quantités, retrait, contenants de la check-list ----------
+// Hausse : les nouveaux exemplaires restent à préparer (Hors contenant).
+// Baisse : on retire d'abord les exemplaires non cochés ; retirer des cochés demande `confirmer: true`.
+export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = false }) {
+  const tx = new Tx(etat);
+  const b = tx.lire('checklist_besoins', besoin_id);
+  if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  if (!entier(quantite) || quantite < 1) return refus('QUANTITE_INVALIDE', 'La quantité doit être un nombre entier d\'au moins 1.');
+  const delta = quantite - b.quantite_requise;
+  if (delta === 0) return termine(tx, { aucun_changement: true });
+  if (delta > 0) {
+    fusionnerOuCreer(tx, b.id, null, delta, 0);
+  } else {
+    let reste = -delta;
+    const ps = C.placementsDeBesoin(tx, b.id).map((p) => ({ ...p })).sort((x, y) => (x.checklist_contenant_id === null ? 0 : 1) - (y.checklist_contenant_id === null ? 0 : 1));
+    const nonCochees = ps.reduce((s, p) => s + (p.quantite - p.quantite_cochee), 0);
+    const cocheesARetirer = Math.max(0, reste - nonCochees);
+    if (cocheesARetirer > 0 && !confirmer) return refus('CONFIRMATION_REQUISE', 'Des exemplaires déjà cochés seraient retirés.', { cochees_a_retirer: cocheesARetirer });
+    for (const p of ps) { // d'abord les non cochés
+      if (reste === 0) break;
+      const r = Math.min(reste, p.quantite - p.quantite_cochee);
+      if (r > 0) { p.quantite -= r; reste -= r; }
+    }
+    for (const p of ps) { // puis, avec confirmation, les cochés
+      if (reste === 0) break;
+      const r = Math.min(reste, p.quantite_cochee);
+      if (r > 0) { p.quantite -= r; p.quantite_cochee -= r; reste -= r; }
+    }
+    for (const p of ps) {
+      if (p.quantite === 0) tx.delete('checklist_placements', p.id); else tx.put('checklist_placements', p);
+    }
+  }
+  tx.put('checklist_besoins', { ...b, quantite_requise: quantite });
+  return termine(tx);
+}
+
+export function retirerBesoin(etat, { besoin_id }) {
+  const tx = new Tx(etat);
+  const b = tx.lire('checklist_besoins', besoin_id);
+  if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  for (const p of C.placementsDeBesoin(tx, b.id)) tx.delete('checklist_placements', p.id);
+  tx.delete('checklist_besoins', b.id);
+  return termine(tx);
+}
+
+// Retirer un contenant de la préparation : ses articles passent dans « Hors contenant »
+// (quantités et coches conservées, affectation à l'événement conservée). Le contenant reste dans l'inventaire.
+export function supprimerContenantChecklist(etat, { checklist_contenant_id }) {
+  const tx = new Tx(etat);
+  const x = tx.lire('checklist_contenants', checklist_contenant_id);
+  if (!x) return refus('INTROUVABLE', 'Contenant introuvable.');
+  if (C.evenementDeChecklist(tx, x.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const contenus = tx.lister('checklist_placements', (p) => p.checklist_contenant_id === x.id);
+  for (const p of contenus) {
+    tx.delete('checklist_placements', p.id);
+    fusionnerOuCreer(tx, p.besoin_id, null, p.quantite, p.quantite_cochee);
+  }
+  for (const f of tx.lister('checklist_contenants', (y) => y.parent_id === x.id)) tx.put('checklist_contenants', { ...f, parent_id: x.parent_id });
+  for (const b of tx.lister('checklist_besoins', (y) => y.contenant_associe_id === x.contenant_id && y.checklist_id === x.checklist_id)) {
+    tx.put('checklist_besoins', { ...b, contenant_associe_id: null });
+  }
+  tx.delete('checklist_contenants', x.id);
+  return termine(tx, { etait_vide: contenus.length === 0 });
+}
+
+// ---------- Clôture et annulation ----------
+// Clôture simple : consommations confirmées (par défaut : quantités cochées des consommables),
+// déduites du stock réel (jamais sous 0 ; aucune déduction si le stock n'est pas renseigné).
+export function cloturerEvenement(etat, { evenement_id, consommations }) {
+  const tx = new Tx(etat);
+  const e = tx.lire('evenements', evenement_id);
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement est déjà terminé ou annulé.');
+  const liste = consommations === undefined
+    ? C.proposerConsommations(tx, evenement_id).map((x) => ({ ref: x.ref, quantite: x.quantite }))
+    : consommations;
+  for (const x of liste) {
+    if (typeof x.quantite !== 'number' || !(x.quantite >= 0)) return refus('QUANTITE_INVALIDE', 'Quantité consommée invalide.');
+  }
+  const deduites = [];
+  for (const x of liste) {
+    const inv = C.trouverInventaire(tx, x.ref);
+    if (!inv || inv.stock_reel === null || x.quantite === 0) continue;
+    const nouveau = Math.max(0, inv.stock_reel - x.quantite);
+    tx.put('inventaire_articles', { ...inv, stock_reel: nouveau });
+    deduites.push({ ref: x.ref, quantite: inv.stock_reel - nouveau });
+  }
+  tx.put('evenements', { ...e, statut: 'termine', cloture_le: maintenant(), consommations: liste.map((x) => ({ ref: x.ref, quantite: x.quantite })) });
+  return termine(tx, { deduites });
+}
+
+export function annulerEvenement(etat, { evenement_id }) {
+  const tx = new Tx(etat);
+  const e = tx.lire('evenements', evenement_id);
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement est déjà terminé ou annulé.');
+  tx.put('evenements', { ...e, statut: 'annule' });
+  return termine(tx);
+}
+
+// ---------- Étape 2a : articles personnels, lignes d'inventaire, fiches de contenants ----------
+const TYPES_ARTICLE = ['Réutilisable', 'Consommable'];
+const LIMITES = { nom: 200, categorie: 200, unite: 50, description: 2000 };
+const cle = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('fr');
+const texte = (v, max) => typeof v === 'string' && v.trim() !== '' && v.trim().length <= max;
+
+// Catégories connues : les catégories communes de la bibliothèque, puis celles que le profil a créées.
+export function categoriesConnues(vue) {
+  const communes = [...new Set([...vue.bib.values()].map((a) => a.categorie))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const vues = new Set(communes.map(cle));
+  const perso = [];
+  for (const a of vue.lister('articles_perso')) {
+    if (!vues.has(cle(a.categorie))) { vues.add(cle(a.categorie)); perso.push(a.categorie); }
+  }
+  perso.sort((a, b) => a.localeCompare(b, 'fr'));
+  return { communes, perso };
+}
+// Une catégorie saisie à la main reprend l'orthographe d'une catégorie existante (sans accent ni casse).
+function categorieCanonique(vue, saisie) {
+  const { communes, perso } = categoriesConnues(vue);
+  return [...communes, ...perso].find((c) => cle(c) === cle(saisie)) || saisie.trim();
+}
+// Un article déjà en bibliothèque (même nom, type, unité) ne se recrée pas : on l'utilise.
+function doublon(tx, { nom, type, unite }, sauf = null) {
+  const k = (a) => cle(a.nom) === cle(nom) && a.type === type && cle(a.unite) === cle(unite);
+  if (tx.lister('articles_perso', (a) => a.id !== sauf && k(a)).length) return refus('DOUBLON_PERSO', 'Tu as déjà un article personnel identique (même nom, type et unité).');
+  const b = [...tx.base.bib.values()].find((a) => !a.retire && k(a));
+  if (b) return refus('DOUBLON_BIBLIOTHEQUE', 'Cet article existe déjà dans la bibliothèque : « ' + b.nom + ' ».', { id_bibliotheque: b.id });
+  return null;
+}
+function verifierTypeContenant(tx, ref_type) {
+  if (ref_type === null || ref_type === undefined) return { ok: true, ref: null };
+  const ref = typeof ref_type === 'string' ? { source: 'bibliotheque', id: ref_type } : ref_type;
+  const a = ref && ref.source === 'bibliotheque' ? tx.base.bib.get(ref.id) : null;
+  if (!a || !a.peut_etre_contenant) return refus('TYPE_CONTENANT_INVALIDE', 'Ce type n\'est pas un type de contenant de la bibliothèque.');
+  return { ok: true, ref: { source: 'bibliotheque', id: ref.id } };
+}
+function articleUtilise(tx, ref) {
+  const k = cleRef(ref);
+  if (tx.lister('checklist_besoins', (b) => cleRef(b.ref) === k).length) return true;
+  return tx.lister('modeles_perso').some((m) => (m.groupes || []).some((g) => (g.lignes || []).some((l) => l.ref && cleRef(l.ref) === k)));
+}
+function reserve(tx, ref) {
+  let total = 0;
+  for (const q of C.cocheesParEvenement(tx, ref).values()) total += q;
+  return total;
+}
+
+// Crée un article personnel ET sa ligne d'inventaire (stock « non renseigné » par défaut).
+export function creerArticlePerso(etat, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null }) {
+  const pid = exigerProfil(etat);
+  if (!texte(nom, LIMITES.nom)) return refus('NOM_VIDE', 'Le nom de l\'article est obligatoire.');
+  if (!texte(categorie, LIMITES.categorie)) return refus('CATEGORIE_VIDE', 'Choisis une catégorie.');
+  if (!TYPES_ARTICLE.includes(type)) return refus('TYPE_INVALIDE', 'Le type est Réutilisable ou Consommable.');
+  if (!texte(unite, LIMITES.unite)) return refus('UNITE_VIDE', 'L\'unité est obligatoire.');
+  if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
+  if (!nombreOuNull(stock_reel) || !nombreOuNull(stock_souhaite)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
+  const tx = new Tx(etat);
+  const d = doublon(tx, { nom, type, unite });
+  if (d) return d;
+  const id = nouvelId();
+  tx.put('articles_perso', { id, profil_id: pid, nom: nom.trim(), categorie: categorieCanonique(tx.base, categorie), type, unite: unite.trim(), description: description && description.trim() ? description.trim() : null });
+  tx.put('inventaire_articles', { id: nouvelId(), profil_id: pid, ref: refPerso(id), stock_reel, stock_souhaite });
+  return termine(tx, { id, ref: refPerso(id) });
+}
+
+// Modifie un article personnel (undefined = inchangé). Le type et l'unité ne changent plus dès que l'article sert quelque part.
+export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, description }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  const a = tx.lire('articles_perso', id);
+  if (!a) return refus('ARTICLE_INCONNU', 'Article personnel introuvable.');
+  const n = { ...a };
+  if (nom !== undefined) { if (!texte(nom, LIMITES.nom)) return refus('NOM_VIDE', 'Le nom de l\'article est obligatoire.'); n.nom = nom.trim(); }
+  if (categorie !== undefined) { if (!texte(categorie, LIMITES.categorie)) return refus('CATEGORIE_VIDE', 'Choisis une catégorie.'); n.categorie = categorieCanonique(tx.base, categorie); }
+  if (type !== undefined) { if (!TYPES_ARTICLE.includes(type)) return refus('TYPE_INVALIDE', 'Le type est Réutilisable ou Consommable.'); n.type = type; }
+  if (unite !== undefined) { if (!texte(unite, LIMITES.unite)) return refus('UNITE_VIDE', 'L\'unité est obligatoire.'); n.unite = unite.trim(); }
+  if (description !== undefined) {
+    if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
+    n.description = description && description.trim() ? description.trim() : null;
+  }
+  if ((n.type !== a.type || cle(n.unite) !== cle(a.unite)) && articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert déjà dans une check-list ou un modèle : son type et son unité ne peuvent plus changer.');
+  const d = doublon(tx, n, id);
+  if (d) return d;
+  tx.put('articles_perso', n);
+  return termine(tx, { id });
+}
+
+// Supprime un article personnel (et sa ligne d'inventaire) s'il ne sert nulle part.
+export function supprimerArticlePerso(etat, { id }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  if (!tx.lire('articles_perso', id)) return refus('ARTICLE_INCONNU', 'Article personnel introuvable.');
+  if (articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert dans une check-list ou un modèle : retire-le d\'abord de ces endroits.');
+  const inv = C.trouverInventaire(tx, refPerso(id));
+  if (inv) tx.delete('inventaire_articles', inv.id);
+  tx.delete('articles_perso', id);
+  return termine(tx);
+}
+
+// Retire un article de l'inventaire (je ne le possède plus). Refusé tant qu'il est coché pour un événement actif.
+export function retirerDeInventaire(etat, { ref }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  const inv = C.trouverInventaire(tx, ref);
+  if (!inv) return refus('ABSENT_INVENTAIRE', 'Cet article n\'est pas dans l\'inventaire.');
+  if (reserve(tx, ref) > 0) return refus('RESERVE', 'Cet article est coché pour un événement actif : décoche-le d\'abord.');
+  tx.delete('inventaire_articles', inv.id);
+  return termine(tx);
+}
+
+// Renomme un contenant ou change son type : identité, contenu et associations ne bougent pas (maître §7.1).
+export function modifierContenant(etat, { id, nom, ref_type }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  const c = tx.lire('contenants', id);
+  if (!c) return refus('CONTENANT_INCONNU', 'Contenant introuvable.');
+  const n = { ...c };
+  if (nom !== undefined) {
+    const v = String(nom || '').trim();
+    if (!v) return refus('NOM_VIDE', 'Le nom du contenant est obligatoire.');
+    if (tx.lister('contenants', (x) => x.id !== id && nomNorm(x.nom) === nomNorm(v)).length) return refus('NOM_EXISTANT', 'Un contenant porte déjà ce nom.');
+    n.nom = v;
+  }
+  if (ref_type !== undefined) {
+    const t = verifierTypeContenant(tx, ref_type);
+    if (!t.ok) return t;
+    n.ref_type = t.ref;
+  }
+  tx.put('contenants', n);
+  return termine(tx, { id });
+}
+
+// Supprime un contenant de l'inventaire : seulement s'il n'apparaît dans aucune check-list.
+// (Un événement terminé garde des liens vers lui : les supprimer casserait l'historique et la sauvegarde.)
+export function supprimerContenant(etat, { id }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  if (!tx.lire('contenants', id)) return refus('CONTENANT_INCONNU', 'Contenant introuvable.');
+  const lignes = tx.lister('checklist_contenants', (x) => x.contenant_id === id);
+  const assoc = tx.lister('checklist_besoins', (b) => b.contenant_associe_id === id);
+  if (lignes.length || assoc.length) {
+    const checklists = new Set([...lignes.map((x) => x.checklist_id), ...assoc.map((b) => b.checklist_id)]);
+    const actif = [...checklists].some((cid) => { const ev = C.evenementDeChecklist(tx, cid); return ev && ev.statut === 'actif'; });
+    return actif
+      ? refus('CONTENANT_ACTIF', 'Ce contenant est utilisé dans un événement actif.')
+      : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : il ne peut plus être supprimé.');
+  }
+  tx.delete('contenants', id);
+  return termine(tx);
+}

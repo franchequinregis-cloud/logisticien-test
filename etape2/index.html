@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>#LOGISTICIEN</title>
+<style>
+  :root { --fond:#E8EDF1; --nuit:#173653; --sport:#2878B8; --glacier:#B9DDF0; --champagne:#B7A98A; --ko:#c0392b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--fond); color:var(--nuit); font-family: system-ui, sans-serif; }
+  #racine { max-width:720px; margin-inline:auto; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px)); }
+  main { padding:calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
+  main.plein { padding-top:calc(40px + env(safe-area-inset-top, 0px)); }
+  .marque { font-size:1.4rem; font-weight:700; text-align:center; margin-bottom:18px; color:var(--nuit); letter-spacing:.5px; }
+  h1 { font-size:1.3rem; margin:6px 0 10px; }
+  h2 { font-size:1rem; margin:0 0 8px; border-left:4px solid var(--champagne); padding-left:8px; }
+  .carte { background:#fff; border-radius:12px; padding:14px; margin:10px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .note { font-size:.85rem; opacity:.8; }
+  input[type=text] { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; margin:6px 0; color:var(--nuit); }
+  button { background:var(--sport); color:#fff; border:0; border-radius:10px; padding:12px 14px; font-size:1rem; min-height:44px; margin:4px 0; }
+  button.sec { background:var(--glacier); color:var(--nuit); }
+  button.ligne { display:block; width:100%; text-align:left; background:var(--fond); color:var(--nuit); }
+  button.ligne.actif { border:2px solid var(--champagne); }
+  button.lien { background:none; color:var(--sport); text-decoration:underline; padding:8px 0; min-height:0; }
+  button:disabled { opacity:.5; }
+  .erreur { background:#fdecea; color:var(--ko); border:1px solid var(--ko); border-radius:8px; padding:10px; margin:8px 12px; }
+  .barre { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--nuit); padding-bottom:env(safe-area-inset-bottom, 0px); max-width:720px; margin-inline:auto; }
+  .onglet { flex:1; background:none; color:var(--glacier); border-radius:0; margin:0; padding:8px 2px; display:flex; flex-direction:column; align-items:center; font-size:.7rem; min-height:56px; }
+  .onglet .ico { font-size:1.3rem; line-height:1.2; }
+  .onglet.actif { color:#fff; border-top:3px solid var(--champagne); }
+</style>
+</head>
+<body>
+<div id="racine">Chargement…</div>
+<script type="module" src="./app.js?v=1"></script>
+</body>
+</html>
