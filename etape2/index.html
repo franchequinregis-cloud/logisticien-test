@@ -24,6 +24,22 @@
   button.lien { background:none; color:var(--sport); text-decoration:underline; padding:8px 0; min-height:0; }
   button:disabled { opacity:.5; }
   .erreur { background:#fdecea; color:var(--ko); border:1px solid var(--ko); border-radius:8px; padding:10px; margin:8px 12px; }
+  .article { border-top:1px solid var(--fond); padding:10px 0; }
+  .article-nom { font-weight:600; margin-bottom:4px; }
+  .alerte { font-size:.8rem; background:#f4efe3; border-left:3px solid var(--champagne); padding:4px 8px; border-radius:4px; margin:4px 0; }
+  .stocks { display:flex; flex-wrap:wrap; gap:12px; }
+  .stock { flex:1 1 150px; }
+  .stock-titre { font-size:.8rem; opacity:.8; }
+  .stepper { display:flex; align-items:center; gap:6px; }
+  .stepper input { width:auto; flex:1; min-width:0; text-align:center; margin:0; padding:10px 4px; }
+  button.pm { width:44px; padding:0; margin:0; font-size:1.4rem; flex:none; }
+  .legende { font-size:.8rem; opacity:.85; margin-top:2px; }
+  details.categorie { margin:8px 0; }
+  details.categorie > summary { font-weight:600; padding:10px 0; min-height:44px; cursor:pointer; }
+  .ligne-ajout { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--fond); }
+  .ligne-actions { margin:6px 0; }
+  .confirm { margin-top:6px; font-size:.9rem; }
+  button.danger { background:var(--ko); }
   .barre { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--nuit); padding-bottom:env(safe-area-inset-bottom, 0px); max-width:720px; margin-inline:auto; }
   .onglet { flex:1; background:none; color:var(--glacier); border-radius:0; margin:0; padding:8px 2px; display:flex; flex-direction:column; align-items:center; font-size:.7rem; min-height:56px; }
   .onglet .ico { font-size:1.3rem; line-height:1.2; }
@@ -32,6 +48,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=1"></script>
+<script type="module" src="./app.js?v=2"></script>
 </body>
 </html>

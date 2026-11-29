@@ -1,0 +1,78 @@
+// Étape 2c : ce que l'écran « Inventaire » affiche, calculé à partir de l'état. Logique pure, sans écran ni base.
+import { cleRef } from './ids.js';
+import { articlesAAcheter } from './calculs.js';
+import { uniteEntiere } from './unites.js';
+
+// Ordre officiel des 9 catégories (maître §6.5) ; les catégories personnelles viennent ensuite, par ordre alphabétique.
+export const ORDRE_CATEGORIES = [
+  'Documents et papiers', 'Logistique et électronique', 'Vêtements civils', 'Tenues et textiles techniques',
+  'Matériel principal et équipement spécifique', 'Accessoires, pièces de rechange et consommables',
+  'Nutrition et hydratation', 'Soins et hygiène', 'Sacs et contenants'];
+
+export const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const rang = (c) => { const i = ORDRE_CATEGORIES.indexOf(c); return i < 0 ? 99 : i; };
+const parNom = (a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' });
+const parCategorie = (a, b) => rang(a.categorie) - rang(b.categorie) || a.categorie.localeCompare(b.categorie, 'fr', { sensitivity: 'base' });
+
+// Recherche partielle, sans accents ni casse ; plusieurs mots = tous doivent apparaître.
+export function correspond(nom, requete) {
+  const mots = norm(requete).split(/\s+/).filter(Boolean);
+  const n = norm(nom);
+  return mots.every((m) => n.includes(m));
+}
+function grouper(lignes) {
+  const m = new Map();
+  for (const l of lignes) { if (!m.has(l.categorie)) m.set(l.categorie, []); m.get(l.categorie).push(l); }
+  return [...m.entries()].map(([categorie, ls]) => ({ categorie, lignes: ls.sort(parNom) })).sort(parCategorie);
+}
+
+// Articles de l'inventaire du profil, groupés par catégorie. Les contenants n'y figurent pas (fiches séparées, 2d).
+export function groupesInventaire(etat, requete = '') {
+  const manques = new Map(articlesAAcheter(etat).groupes.flatMap((g) => g.articles).map((x) => [cleRef(x.ref), x.manque]));
+  const lignes = [];
+  for (const i of etat.lister('inventaire_articles')) {
+    const a = etat.article(i.ref);
+    if (!a || !correspond(a.nom, requete)) continue;
+    lignes.push({ ref: i.ref, cle: cleRef(i.ref), nom: a.nom, categorie: a.categorie, unite: a.unite, perso: i.ref.source === 'perso',
+      stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: manques.get(cleRef(i.ref)) || 0 });
+  }
+  return grouper(lignes);
+}
+// Articles de la bibliothèque que le profil n'a pas encore dans son inventaire (hors articles retirés et hors contenants).
+export function groupesBibliotheque(etat, requete = '') {
+  const deja = new Set(etat.lister('inventaire_articles').map((i) => cleRef(i.ref)));
+  const lignes = [];
+  for (const a of etat.bib.values()) {
+    if (a.retire || a.peut_etre_contenant) continue;
+    const ref = { source: 'bibliotheque', id: a.id };
+    if (deja.has(cleRef(ref)) || !correspond(a.nom, requete)) continue;
+    lignes.push({ ref, cle: cleRef(ref), nom: a.nom, categorie: a.categorie, unite: a.unite });
+  }
+  return grouper(lignes);
+}
+
+// Boutons − / + (validé le 29/11) : + depuis « Non renseigné » donne 1 ; − depuis « Non renseigné » ne fait rien ; jamais sous 0.
+export function appliquerBouton(valeur, sens) {
+  if (valeur === null || valeur === undefined) return sens > 0 ? 1 : null;
+  const v = Math.round((valeur + (sens > 0 ? 1 : -1)) * 1e6) / 1e6;
+  return v < 0 ? 0 : v;
+}
+// Saisie dans le champ : vide = Non renseigné ; virgule ou point acceptés ; entier obligatoire pour unité et paire.
+export function lireSaisie(texte, unite) {
+  const t = String(texte ?? '').trim().replace(',', '.');
+  if (t === '') return { ok: true, valeur: null };
+  if (!/^\d+(\.\d+)?$/.test(t)) return { ok: false, message: 'Saisis un nombre positif (par exemple 3 ou 1,5), ou laisse vide pour « Non renseigné ».' };
+  const n = Number(t);
+  if (n > 1000000) return { ok: false, message: 'Ce nombre est trop grand.' };
+  if (uniteEntiere(unite) && !Number.isInteger(n)) return { ok: false, message: 'Cet article se compte en nombre entier.' };
+  return { ok: true, valeur: n };
+}
+// Texte lisible d'une quantité : « Non renseigné », « 0 paire », « 3 unités », « 250 g ».
+export function formaterQuantite(valeur, unite) {
+  if (valeur === null || valeur === undefined) return 'Non renseigné';
+  const nb = String(valeur).replace('.', ',');
+  const u = norm(unite);
+  if (u === 'unite') return nb + (valeur > 1 ? ' unités' : ' unité');
+  if (u === 'paire') return nb + (valeur > 1 ? ' paires' : ' paire');
+  return nb + ' ' + unite;
+}

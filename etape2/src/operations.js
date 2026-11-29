@@ -1,6 +1,7 @@
 // Opérations : chacune lit l'état, vérifie les règles et renvoie { ok, changements } ou { ok:false, code, message }.
 // Rien n'est écrit tant que l'appelant n'applique pas les changements (jouer) puis ne les enregistre pas en base.
 import { Tx } from './etat.js';
+import { uniteEntiere } from './unites.js';
 import { nouvelId, maintenant, cleRef, refPerso } from './ids.js';
 import * as C from './calculs.js';
 
@@ -40,6 +41,7 @@ export function definirStock(etat, { ref, stock_reel, stock_souhaite }) {
   if (!a) return refus('ARTICLE_INCONNU', 'Article introuvable.');
   if (a.peut_etre_contenant) return refus('CONTENANT', 'Un contenant se gère comme une fiche individuelle, sans stock.');
   for (const v of [stock_reel, stock_souhaite]) if (v !== undefined && !nombreOuNull(v)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
+  for (const v of [stock_reel, stock_souhaite]) if (typeof v === 'number' && uniteEntiere(a.unite) && !Number.isInteger(v)) return refus('STOCK_ENTIER', 'Cet article se compte en nombre entier.');
   const ex = C.trouverInventaire(tx, ref);
   const rec = ex ? { ...ex } : { id: nouvelId(), profil_id: pid, ref, stock_reel: null, stock_souhaite: null };
   if (stock_reel !== undefined) rec.stock_reel = stock_reel;

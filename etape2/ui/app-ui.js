@@ -3,6 +3,7 @@ import { chargerEtat, executer } from '../src/session.js';
 import * as Ops from '../src/operations.js';
 import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
+import { pageInventaire, etatInventaireInitial } from './inventaire-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -12,13 +13,15 @@ export const ROUTES = [
   { id: 'menu', libelle: 'Menu', icone: '☰' }];
 const ATTENTE = {
   evenements: 'Les événements et leurs check-lists arrivent à l\'étape 4.',
-  inventaire: 'L\'inventaire arrive à la prochaine sous-étape (2c).',
   modeles: 'Les modèles arrivent à l\'étape 3.' };
 export const CLE_PROFIL_ACTIF = 'profil_actif';
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
 export function monter(racine, doc, { db, donnees, version, nomBase }) {
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente' };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial() };
+  // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
+  let file = Promise.resolve();
+  const ecrire = (fabrique) => { const t = file.then(async () => executer(db, S.etat, fabrique(S.etat))); file = t.catch(() => {}); return t.catch((e) => ({ ok: false, message: (e && e.message) || String(e) })); };
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -35,7 +38,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); rendre();
   }
   async function creer(nom) {
     try {
@@ -105,7 +108,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : pageAttente(S.route);
     dessiner(el('main', {}, bandeau(), page), barre());
   }
   function rendre() {
