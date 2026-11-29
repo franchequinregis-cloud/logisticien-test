@@ -1,7 +1,7 @@
 // Écran Contenants (étape 2d) : fiches individuelles (nom unique, type), sans stock. Modification en brouillon, validée par « Valider ».
 import * as Ops from '../src/operations.js';
 import { listeContenants, typesContenants } from '../src/inventaire-vue.js';
-import { champTexte, champSelect } from './champs.js';
+import { champTexte, champSelectFiltrable } from './champs.js';
 
 export const etatContenantsInitial = () => ({ mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
 export function reinitContenants(C) { C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
@@ -38,7 +38,7 @@ export function pageContenants(ctx) {
     const b = C.edition.get(c.id);
     return el('div', { class: 'article en-edition', 'data-id': 'contenant-' + c.id },
       champTexte(el, b, 'nom', { libelle: 'Nom du contenant', id: 'nom-contenant-' + c.id, maxlength: 100, surChangement: () => montrer(null) }),
-      champSelect(el, b, 'type', optionsType(false), { libelle: 'Type', id: 'type-contenant-' + c.id, surChangement: () => montrer(null) }),
+      champSelectFiltrable(el, b, 'type', optionsType(false), { libelle: 'Type', id: 'type-contenant-' + c.id, fixes: ['AUCUN'], surChangement: () => montrer(null) }),
       erreurNode,
       el('div', { class: 'actions' },
         el('button', { 'data-id': 'valider-contenant-' + c.id, onclick: async () => {
@@ -60,7 +60,7 @@ export function pageContenants(ctx) {
     const montrer = (m) => { erreurNode.textContent = m || ''; };
     return el('div', {}, el('section', { class: 'carte' }, el('h2', {}, 'Nouveau contenant'),
       champTexte(el, f, 'nom', { libelle: 'Nom (unique dans ton profil)', id: 'nom-nouveau-contenant', maxlength: 100, surChangement: () => montrer(null) }),
-      champSelect(el, f, 'type', optionsType(true), { libelle: 'Type', id: 'type-nouveau-contenant', surChangement: () => montrer(null) }),
+      champSelectFiltrable(el, f, 'type', optionsType(true), { libelle: 'Type', id: 'type-nouveau-contenant', fixes: ['AUCUN'], surChangement: () => montrer(null) }),
       erreurNode,
       el('div', { class: 'actions' },
         el('button', { 'data-id': 'creer-contenant', onclick: async () => {
