@@ -50,7 +50,9 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
   }
   const choisir = (id) => activer(id).catch(echec);
   function aller(route) {
-    S.route = route; S.erreur = null; rendre();
+    S.route = route; S.erreur = null;
+    S.inv.edition.clear(); S.inv.brouillons.clear(); S.inv.erreurCarte = null; S.inv.confirmer = null; // un brouillon non validé est abandonné en quittant l'écran
+    rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
   }
 

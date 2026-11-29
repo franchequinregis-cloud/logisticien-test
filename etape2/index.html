@@ -27,6 +27,11 @@
   .article { border-top:1px solid var(--fond); padding:10px 0; }
   .article-nom { font-weight:600; margin-bottom:4px; }
   .alerte { font-size:.8rem; background:#f4efe3; border-left:3px solid var(--champagne); padding:4px 8px; border-radius:4px; margin:4px 0; }
+  .erreur-champ { color:var(--ko); font-size:.85rem; margin:6px 0; }
+  .erreur-champ:empty { display:none; }
+  .stock-info { margin:2px 0; }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+  .article.en-edition { background:#f6fafd; border-left:3px solid var(--sport); padding-left:8px; }
   .stocks { display:flex; flex-wrap:wrap; gap:12px; }
   .stock { flex:1 1 150px; }
   .stock-titre { font-size:.8rem; opacity:.8; }
@@ -48,6 +53,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body>
 </html>
