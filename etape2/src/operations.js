@@ -417,6 +417,25 @@ function verifierTypeContenant(tx, ref_type) {
   if (!a || !a.peut_etre_contenant) return refus('TYPE_CONTENANT_INVALIDE', 'Ce type n\'est pas un type de contenant de la bibliothèque.');
   return { ok: true, ref: { source: 'bibliotheque', id: ref.id } };
 }
+// Modifie la fiche d'un article perso ET ses stocks en une seule opération (tout ou rien). Le contrôle « entier » des stocks
+// s'applique à l'unité APRÈS modification (sinon changer d'unité et de stock en même temps serait jugé sur l'ancienne unité).
+export function modifierArticlePersoEtStock(etat, { id, nom, categorie, type, unite, description, stock_reel, stock_souhaite }) {
+  const o1 = modifierArticlePerso(etat, { id, nom, categorie, type, unite, description });
+  if (!o1.ok) return o1;
+  const a = etat.lire('articles_perso', id);
+  const inv = C.trouverInventaire(etat, refPerso(id));
+  if (!inv) return refus('ABSENT_INVENTAIRE', 'Cet article n\'est pas dans l\'inventaire.');
+  const u = unite !== undefined ? unite : a.unite;
+  for (const v of [stock_reel, stock_souhaite]) {
+    if (!nombreOuNull(v)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
+    if (typeof v === 'number' && uniteEntiere(u) && !Number.isInteger(v)) return refus('STOCK_ENTIER', 'Cet article se compte en nombre entier.');
+  }
+  const tx = new Tx(etat);
+  tx.put('inventaire_articles', { ...inv, stock_reel, stock_souhaite });
+  const o2 = termine(tx);
+  return { ok: true, changements: [...o1.changements, ...o2.changements] };
+}
+export function articleUtiliseDansEtat(etat, ref) { return articleUtilise(new Tx(etat), ref); }
 function articleUtilise(tx, ref) {
   const k = cleRef(ref);
   if (tx.lister('checklist_besoins', (b) => cleRef(b.ref) === k).length) return true;
@@ -462,6 +481,10 @@ export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, de
     n.description = description && description.trim() ? description.trim() : null;
   }
   if ((n.type !== a.type || cle(n.unite) !== cle(a.unite)) && articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert déjà dans une check-list ou un modèle : son type et son unité ne peuvent plus changer.');
+  if (uniteEntiere(n.unite) && cle(n.unite) !== cle(a.unite)) {
+    const inv = C.trouverInventaire(tx, refPerso(id));
+    if (inv && [inv.stock_reel, inv.stock_souhaite].some((v) => typeof v === 'number' && !Number.isInteger(v))) return refus('STOCK_DECIMAL', 'Cet article a un stock décimal : corrige-le avant de passer en unité ou en paire.');
+  }
   const d = doublon(tx, n, id);
   if (d) return d;
   tx.put('articles_perso', n);

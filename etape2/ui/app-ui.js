@@ -3,7 +3,7 @@ import { chargerEtat, executer } from '../src/session.js';
 import * as Ops from '../src/operations.js';
 import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
-import { pageInventaire, etatInventaireInitial } from './inventaire-ui.js';
+import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -51,7 +51,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
   const choisir = (id) => activer(id).catch(echec);
   function aller(route) {
     S.route = route; S.erreur = null;
-    S.inv.edition.clear(); S.inv.brouillons.clear(); S.inv.erreurCarte = null; S.inv.confirmer = null; // un brouillon non validé est abandonné en quittant l'écran
+    reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
   }

@@ -45,6 +45,17 @@
   .ligne-actions { margin:6px 0; }
   .confirm { margin-top:6px; font-size:.9rem; }
   button.danger { background:var(--ko); }
+  .segment { display:flex; gap:6px; margin:6px 0 10px; }
+  button.seg { flex:1; background:var(--glacier); color:var(--nuit); margin:0; }
+  button.seg.actif { background:var(--sport); color:#fff; }
+  .champ { margin:8px 0; }
+  .champ-lib { display:block; font-size:.8rem; opacity:.8; margin-bottom:2px; }
+  select, textarea { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; background:#fff; color:var(--nuit); font-family:inherit; }
+  select:disabled { opacity:.6; }
+  .badge { display:inline-block; font-size:.7rem; font-weight:500; background:var(--glacier); color:var(--nuit); border-radius:10px; padding:1px 8px; margin-left:8px; vertical-align:middle; }
+  .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
+  .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
+  .fiche { border-bottom:1px solid var(--fond); margin-bottom:8px; padding-bottom:4px; }
   .barre { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--nuit); padding-bottom:env(safe-area-inset-bottom, 0px); max-width:720px; margin-inline:auto; }
   .onglet { flex:1; background:none; color:var(--glacier); border-radius:0; margin:0; padding:8px 2px; display:flex; flex-direction:column; align-items:center; font-size:.7rem; min-height:56px; }
   .onglet .ico { font-size:1.3rem; line-height:1.2; }
@@ -53,6 +64,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=3"></script>
+<script type="module" src="./app.js?v=4"></script>
 </body>
 </html>

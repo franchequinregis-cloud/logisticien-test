@@ -2,6 +2,8 @@
 import { cleRef } from './ids.js';
 import { articlesAAcheter } from './calculs.js';
 import { uniteEntiere } from './unites.js';
+import { categoriesConnues, articleUtiliseDansEtat } from './operations.js';
+import { contenantMobilise } from './calculs.js';
 
 // Ordre officiel des 9 catégories (maître §6.5) ; les catégories personnelles viennent ensuite, par ordre alphabétique.
 export const ORDRE_CATEGORIES = [
@@ -33,7 +35,8 @@ export function groupesInventaire(etat, requete = '') {
   for (const i of etat.lister('inventaire_articles')) {
     const a = etat.article(i.ref);
     if (!a || !correspond(a.nom, requete)) continue;
-    lignes.push({ ref: i.ref, cle: cleRef(i.ref), nom: a.nom, categorie: a.categorie, unite: a.unite, perso: i.ref.source === 'perso',
+    lignes.push({ ref: i.ref, cle: cleRef(i.ref), nom: a.nom, categorie: a.categorie, unite: a.unite, perso: i.ref.source === 'perso', id: i.ref.id, type: a.type, description: i.ref.source === 'perso' ? (etat.lire('articles_perso', i.ref.id) || {}).description || '' : '',
+      fige: i.ref.source === 'perso' && articleUtiliseDansEtat(etat, i.ref),
       stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: manques.get(cleRef(i.ref)) || 0 });
   }
   return grouper(lignes);
@@ -75,4 +78,21 @@ export function formaterQuantite(valeur, unite) {
   if (u === 'unite') return nb + (valeur > 1 ? ' unités' : ' unité');
   if (u === 'paire') return nb + (valeur > 1 ? ' paires' : ' paire');
   return nb + ' ' + unite;
+}
+
+// Catégories proposées dans un formulaire : les 9 officielles dans leur ordre, puis celles que le profil a créées.
+export function categoriesFormulaire(etat) {
+  const { communes, perso } = categoriesConnues(etat);
+  return [...ORDRE_CATEGORIES.filter((c) => communes.includes(c)), ...communes.filter((c) => !ORDRE_CATEGORIES.includes(c)), ...perso];
+}
+// Types de contenants proposés : les articles de la bibliothèque marqués « peut être contenant ».
+export function typesContenants(etat) {
+  return [...etat.bib.values()].filter((a) => a.peut_etre_contenant && !a.retire).sort(parNom).map((a) => ({ id: a.id, nom: a.nom }));
+}
+// Contenants du profil, par ordre alphabétique, avec leur type lisible et leur état calculé (jamais stocké).
+export function listeContenants(etat) {
+  return etat.lister('contenants').map((c) => {
+    const t = c.ref_type ? etat.article(c.ref_type) : null;
+    return { id: c.id, nom: c.nom, ref_type: c.ref_type, typeNom: t ? t.nom : 'Type non précisé', mobilise: contenantMobilise(etat, c.id) };
+  }).sort(parNom);
 }

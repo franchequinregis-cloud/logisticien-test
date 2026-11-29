@@ -1,11 +1,21 @@
 // Écran Inventaire (étape 2c, v0.2) : affichage informatif par défaut ; bouton « Modifier » pour changer les stocks
 // (brouillon, enregistré seulement par « Valider », abandonné par « Annuler »). Erreurs affichées dans la carte de l'article.
 import * as Ops from '../src/operations.js';
+import { UNITES } from '../src/unites.js';
+import { champTexte, champSelect, champCategorie, categorieFinale } from './champs.js';
+import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
+import { cleRef } from '../src/ids.js';
 import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite } from '../src/inventaire-vue.js';
 
+const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', stock_reel: '', stock_souhaite: '' });
+export function reinitialiserBrouillons(V) {
+  V.edition.clear(); V.brouillons.clear(); V.erreurCarte = null; V.confirmer = null; V.ajoutesCles = []; V.formArticle = nouveauFormArticle(); reinitContenants(V.cont);
+  if (V.mode === 'creation') V.mode = 'liste';
+}
 export const etatInventaireInitial = () => ({
   mode: 'liste', q: '', qa: '', fermees: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
-  edition: new Set(), brouillons: new Map(), erreurCarte: null });
+  edition: new Set(), brouillons: new Map(), erreurCarte: null, ajoutesCles: [],
+  vue: 'articles', formArticle: nouveauFormArticle(), message: null, cont: etatContenantsInitial() });
 
 const texteStock = (v) => (v === null ? '' : String(v).replace('.', ','));
 
@@ -26,40 +36,43 @@ export function pageInventaire(ctx) {
     const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-' + k });
     const montrer = (m) => { V.erreurCarte = m ? { cle: k, message: m } : null; erreurNode.textContent = m || ''; };
     if (V.erreurCarte && V.erreurCarte.cle === k) erreurNode.textContent = V.erreurCarte.message;
-    const nom = el('div', { class: 'article-nom' }, ligne.nom);
+    const nom = el('div', { class: 'article-nom' }, ligne.nom, ligne.perso ? el('span', { class: 'badge' }, 'Personnel') : null);
 
     if (!enEdition) {
       const confirmation = V.confirmer === k;
       return el('div', { class: 'article', 'data-id': 'article-' + k }, nom,
+        ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
         ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
         erreurNode,
         confirmation
-          ? el('div', { class: 'confirm' }, 'Retirer cet article de ton inventaire ? ',
+          ? el('div', { class: 'confirm' }, (ligne.perso ? 'Supprimer cet article personnel ? Il disparaît de ton inventaire. ' : 'Retirer cet article de ton inventaire ? '),
               el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + k, onclick: async () => {
                 V.confirmer = null;
-                const r = await ctx.ecrire((etat) => Ops.retirerDeInventaire(etat, { ref: ligne.ref }));
+                const r = await ctx.ecrire((etat) => (ligne.perso ? Ops.supprimerArticlePerso(etat, { id: ligne.id }) : Ops.retirerDeInventaire(etat, { ref: ligne.ref })));
                 if (!r.ok) V.erreurCarte = { cle: k, message: r.message };
-                majZone(); } }, 'Oui, retirer'),
+                majZone(); } }, ligne.perso ? 'Oui, supprimer' : 'Oui, retirer'),
               el('button', { class: 'sec', 'data-id': 'annuler-retrait-' + k, onclick: () => { V.confirmer = null; majZone(); } }, 'Annuler'))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = null; V.edition.add(k); majZone(); } }, 'Modifier'),
-              el('button', { class: 'lien', 'data-id': 'retirer-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = k; majZone(); } }, 'Retirer de l\'inventaire')));
+              el('button', { class: 'lien', 'data-id': 'retirer-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = k; majZone(); } }, ligne.perso ? 'Supprimer l\'article' : 'Retirer de l\'inventaire')));
     }
 
     // ----- mode modification : les valeurs vivent dans le brouillon, rien n'est enregistré avant « Valider » -----
-    if (!V.brouillons.has(k)) V.brouillons.set(k, { stock_reel: texteStock(ligne.stock_reel), stock_souhaite: texteStock(ligne.stock_souhaite) });
+    if (!V.brouillons.has(k)) V.brouillons.set(k, { stock_reel: texteStock(ligne.stock_reel), stock_souhaite: texteStock(ligne.stock_souhaite),
+      f: ligne.perso ? { nom: ligne.nom, categorie: ligne.categorie, categorieNouvelle: '', type: ligne.type, unite: ligne.unite, description: ligne.description } : null });
     const b = V.brouillons.get(k);
+    const uniteCourante = () => (ligne.perso ? b.f.unite : ligne.unite);
     const champEdition = (champ, libelle) => {
       const id = champ + '-' + k;
       const legende = el('div', { class: 'legende', 'data-id': 'legende-' + id });
       const input = el('input', { type: 'text', inputmode: 'decimal', value: b[champ], placeholder: 'Non renseigné', 'aria-label': libelle + ' : ' + ligne.nom, 'data-id': 'champ-' + id });
-      const maj = () => { const r = lireSaisie(b[champ], ligne.unite); legende.textContent = r.ok ? formaterQuantite(r.valeur, ligne.unite) : 'Valeur à corriger'; };
+      const maj = () => { const r = lireSaisie(b[champ], uniteCourante()); legende.textContent = r.ok ? formaterQuantite(r.valeur, uniteCourante()) : 'Valeur à corriger'; };
       const saisie = (e) => { b[champ] = e.target.value; montrer(null); maj(); };
       input.addEventListener('input', saisie); input.addEventListener('change', saisie);
       const pas = (sens) => {
         montrer(null);
-        const r = lireSaisie(b[champ], ligne.unite);
+        const r = lireSaisie(b[champ], uniteCourante());
         if (!r.ok) return montrer(libelle + ' : ' + r.message);
         b[champ] = texteStock(appliquerBouton(r.valeur, sens)); input.value = b[champ]; maj();
       };
@@ -72,17 +85,33 @@ export function pageInventaire(ctx) {
         legende,
         el('button', { class: 'lien', 'data-id': 'vider-' + id, onclick: () => { montrer(null); b[champ] = ''; input.value = ''; maj(); } }, 'Non renseigné'));
     };
+    const ficheChamps = () => {
+      const unites = UNITES.includes(b.f.unite) ? UNITES : [...UNITES, b.f.unite];
+      const eff = () => montrer(null);
+      return el('div', { class: 'fiche' },
+        champTexte(el, b.f, 'nom', { libelle: 'Nom', id: 'fiche-nom-' + k, surChangement: eff }),
+        champCategorie(el, S.etat, b.f, { id: 'fiche-' + k, surChangement: eff, redessiner: majZone }),
+        champSelect(el, b.f, 'type', [{ v: 'Réutilisable', l: 'Réutilisable' }, { v: 'Consommable', l: 'Consommable' }], { libelle: 'Type', id: 'fiche-type-' + k, desactive: ligne.fige, surChangement: eff }),
+        champSelect(el, b.f, 'unite', unites.map((u) => ({ v: u, l: u })), { libelle: 'Unité', id: 'fiche-unite-' + k, desactive: ligne.fige, surChangement: () => { eff(); majZone(); } }),
+        champTexte(el, b.f, 'description', { libelle: 'Description (facultative)', id: 'fiche-description-' + k, maxlength: 2000, multiligne: true, surChangement: eff }),
+        ligne.fige ? el('p', { class: 'note' }, 'Type et unité figés : cet article sert déjà dans une check-list ou un modèle.') : null);
+    };
     const valider = async () => {
-      const r1 = lireSaisie(b.stock_reel, ligne.unite), r2 = lireSaisie(b.stock_souhaite, ligne.unite);
+      const r1 = lireSaisie(b.stock_reel, uniteCourante()), r2 = lireSaisie(b.stock_souhaite, uniteCourante());
       if (!r1.ok) return montrer('Stock réel : ' + r1.message);
       if (!r2.ok) return montrer('Stock souhaité : ' + r2.message);
-      if (r1.valeur !== ligne.stock_reel || r2.valeur !== ligne.stock_souhaite) {
-        const r = await ctx.ecrire((etat) => Ops.definirStock(etat, { ref: ligne.ref, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
+      if (ligne.perso || r1.valeur !== ligne.stock_reel || r2.valeur !== ligne.stock_souhaite) {
+        const fabrique = ligne.perso
+          ? (etat) => Ops.modifierArticlePersoEtStock(etat, { id: ligne.id, nom: b.f.nom, categorie: categorieFinale(b.f), type: b.f.type, unite: b.f.unite,
+              description: b.f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur })
+          : (etat) => Ops.definirStock(etat, { ref: ligne.ref, stock_reel: r1.valeur, stock_souhaite: r2.valeur });
+        const r = await ctx.ecrire(fabrique);
         if (!r.ok) return montrer(r.message);
       }
       V.edition.delete(k); V.brouillons.delete(k); V.erreurCarte = null; majZone();
     };
     return el('div', { class: 'article en-edition', 'data-id': 'article-' + k }, nom,
+      ligne.perso ? ficheChamps() : null,
       el('div', { class: 'stocks' }, champEdition('stock_reel', 'Stock réel'), champEdition('stock_souhaite', 'Stock souhaité')),
       erreurNode,
       el('div', { class: 'actions' },
@@ -117,7 +146,7 @@ export function pageInventaire(ctx) {
             onclick: async () => {
               const r = await ctx.ecrire((etat) => Ops.definirStock(etat, { ref: l.ref }));
               if (!r.ok) { S.erreur = r.message; return ctx.rendre(); }
-              V.ajoutes += 1; majZone(); } }, 'Ajouter'))));
+              V.ajoutes += 1; V.ajoutesCles.push(l.cle); majZone(); } }, 'Ajouter'))));
       d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) V.ouvertesAjout.add(g.categorie); else V.ouvertesAjout.delete(g.categorie); });
       return d;
     }));
@@ -128,13 +157,51 @@ export function pageInventaire(ctx) {
     oninput: (e) => { if (V.mode === 'ajout') V.qa = e.target.value; else V.q = e.target.value; majZone(); } });
   majZone();
 
+  const onglets = el('div', { class: 'segment' },
+    el('button', { class: 'seg' + (V.vue === 'articles' ? ' actif' : ''), 'data-id': 'onglet-articles', onclick: () => { V.vue = 'articles'; V.mode = 'liste'; ctx.rendre(); } }, 'Articles'),
+    el('button', { class: 'seg' + (V.vue === 'contenants' ? ' actif' : ''), 'data-id': 'onglet-contenants', onclick: () => { V.vue = 'contenants'; ctx.rendre(); } }, 'Contenants'));
+
+  function pageCreation() {
+    const f = V.formArticle;
+    const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire' });
+    const montrer = (m) => { erreurNode.textContent = m || ''; };
+    const choix = (liste) => [{ v: '', l: 'Choisir…' }, ...liste.map((x) => ({ v: x, l: x }))];
+    return el('section', { class: 'carte' }, el('h2', {}, 'Nouvel article personnel'),
+      el('p', { class: 'note' }, 'Pour un article absent de la bibliothèque. Il n\'existe que dans ton profil.'),
+      champTexte(el, f, 'nom', { libelle: 'Nom', id: 'creation-nom', surChangement: () => montrer(null) }),
+      champCategorie(el, S.etat, f, { id: 'creation', surChangement: () => montrer(null), redessiner: () => ctx.rendre() }),
+      champSelect(el, f, 'type', choix(['Réutilisable', 'Consommable']), { libelle: 'Type', id: 'creation-type', surChangement: () => montrer(null) }),
+      champSelect(el, f, 'unite', choix(UNITES), { libelle: 'Unité', id: 'creation-unite', surChangement: () => montrer(null) }),
+      champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true, surChangement: () => montrer(null) }),
+      champTexte(el, f, 'stock_reel', { libelle: 'Stock réel (facultatif, vide = Non renseigné)', id: 'creation-stock_reel', maxlength: 12, surChangement: () => montrer(null) }),
+      champTexte(el, f, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'creation-stock_souhaite', maxlength: 12, surChangement: () => montrer(null) }),
+      erreurNode,
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'creer-article', onclick: async () => {
+          if (!f.type) return montrer('Choisis le type : Réutilisable ou Consommable.');
+          if (!f.unite) return montrer('Choisis une unité.');
+          const r1 = lireSaisie(f.stock_reel, f.unite), r2 = lireSaisie(f.stock_souhaite, f.unite);
+          if (!r1.ok) return montrer('Stock réel : ' + r1.message);
+          if (!r2.ok) return montrer('Stock souhaité : ' + r2.message);
+          const r = await ctx.ecrire((etat) => Ops.creerArticlePerso(etat, { nom: f.nom, categorie: categorieFinale(f), type: f.type, unite: f.unite,
+            description: f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
+          if (!r.ok) return montrer(r.message);
+          V.message = 'Article « ' + f.nom.trim() + ' » créé.'; V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Créer l\'article'),
+        el('button', { class: 'sec', 'data-id': 'annuler-creation', onclick: () => { V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Annuler')));
+  }
+
+  if (V.vue === 'contenants') return el('div', {}, el('h1', {}, 'Inventaire'), onglets, pageContenants(ctx));
+  if (V.mode === 'creation') return el('div', {}, el('h1', {}, 'Nouvel article'), pageCreation());
   if (V.mode === 'ajout') {
     return el('div', {}, el('h1', {}, 'Ajouter à mon inventaire'),
-      el('p', { class: 'note' }, 'Appuie sur « Ajouter » : l\'article rejoint ton inventaire avec un stock « Non renseigné ». Tu le compléteras ensuite avec le bouton « Modifier ». Les sacs, valises et autres contenants se gèrent à part (sous-étape 2d).'),
-      el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'terminer-ajout', onclick: () => { V.mode = 'liste'; V.qa = ''; ctx.rendre(); } }, 'Terminé' + (V.ajoutes ? ' (' + V.ajoutes + ' ajouté' + (V.ajoutes > 1 ? 's' : '') + ')' : ''))),
+      el('p', { class: 'note' }, 'Appuie sur « Ajouter » : l\'article rejoint ton inventaire avec un stock « Non renseigné ». En appuyant sur « Terminé », les articles ajoutés s\'ouvrent en modification pour saisir tes quantités (« Annuler » les laisse en « Non renseigné »). Les sacs, valises et autres contenants se gèrent à part (sous-étape 2d).'),
+      el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'terminer-ajout', onclick: () => { V.mode = 'liste'; V.qa = ''; for (const c of V.ajoutesCles) if (S.etat.lister('inventaire_articles').some((i) => cleRef(i.ref) === c)) V.edition.add(c); V.ajoutesCles = []; ctx.rendre(); } }, 'Terminé' + (V.ajoutes ? ' (' + V.ajoutes + ' ajouté' + (V.ajoutes > 1 ? 's' : '') + ')' : ''))),
       champRecherche, zone);
   }
-  return el('div', {}, el('h1', {}, 'Inventaire'),
-    el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.qa = ''; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque')),
+  const msg = V.message; V.message = null;
+  return el('div', {}, el('h1', {}, 'Inventaire'), onglets, msg ? el('p', { class: 'ok', 'data-id': 'message-article' }, msg) : null,
+    el('div', { class: 'ligne-actions actions' },
+      el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.ajoutesCles = []; V.qa = ''; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque'),
+      el('button', { class: 'sec', 'data-id': 'ouvrir-creation', onclick: () => { V.mode = 'creation'; ctx.rendre(); } }, 'Créer un article perso')),
     champRecherche, zone);
 }
