@@ -6,7 +6,7 @@ export function h(doc, tag, attrs = {}, ...enfants) {
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? '' : String(v));
   }
-  for (const e of enfants.flat()) {
+  for (const e of enfants.flat(Infinity)) { // à plat sur tous les niveaux : un navigateur refuse un tableau comme enfant
     if (e === null || e === undefined || e === false) continue;
     el.appendChild(typeof e === 'string' ? doc.createTextNode(e) : e);
   }
