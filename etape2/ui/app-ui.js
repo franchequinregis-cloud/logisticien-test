@@ -3,6 +3,9 @@ import { chargerEtat, executer } from '../src/session.js';
 import * as Ops from '../src/operations.js';
 import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
+import { pageAchats, etatAchatsInitial } from './achats-ui.js';
+import { sectionSauvegarde, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
+import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
 
 export const ROUTES = [
@@ -17,11 +20,19 @@ const ATTENTE = {
 export const CLE_PROFIL_ACTIF = 'profil_actif';
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
-export function monter(racine, doc, { db, donnees, version, nomBase }) {
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial() };
+export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
+  const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); }, ...outils };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal' };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
-  const ecrire = (fabrique) => { const t = file.then(async () => executer(db, S.etat, fabrique(S.etat))); file = t.catch(() => {}); return t.catch((e) => ({ ok: false, message: (e && e.message) || String(e) })); };
+  const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
+  const ecrire = (fabrique) => enFile(async () => executer(db, S.etat, fabrique(S.etat))).catch((e) => ({ ok: false, message: (e && e.message) || String(e) }));
+  // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
+  async function recharger({ reinit = false } = {}) {
+    S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
+    if (reinit) { S.inv = etatInventaireInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+  }
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -38,7 +49,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; rendre();
   }
   async function creer(nom) {
     try {
@@ -52,6 +63,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
   function aller(route) {
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
+    S.menuVue = 'principal'; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
   }
@@ -78,7 +90,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
 
   function pageAccueil() {
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
-    return el('div', {}, el('h1', {}, 'Bonjour ' + nom),
+    const msg = S.sauv.message; S.sauv.message = null;
+    return el('div', {}, el('h1', {}, 'Bonjour ' + nom), bandeauRappel(ctx()), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
       el('section', { class: 'carte' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'),
         el('button', { disabled: true, 'data-id': 'creer-evenement' }, 'Créer un événement (étape 4)')),
@@ -89,16 +102,19 @@ export function monter(racine, doc, { db, donnees, version, nomBase }) {
     return el('div', {}, el('h1', {}, r.libelle), el('section', { class: 'carte' }, el('p', {}, ATTENTE[route])));
   }
   function pageMenu() {
+    if (S.menuVue === 'achats') return pageAchats(ctx());
+    const nbAchats = articlesAAcheter(S.etat).compteur;
     const profils = profilsTries([...S.etat.stores.profils.values()]);
     const actif = S.etat.profilId;
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
-    return el('div', {}, el('h1', {}, 'Menu'),
+    return el('div', {}, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
         ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => choisir(p.id) },
           p.nom + (p.id === actif ? ' (actif)' : ''))),
         champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
-      el('section', { class: 'carte' }, el('h2', {}, 'À venir'),
-        el('p', { class: 'note' }, 'Sauvegarde et articles à acheter : sous-étape 2e.')),
+      el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
+        el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
+      sectionSauvegarde(ctx()),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),

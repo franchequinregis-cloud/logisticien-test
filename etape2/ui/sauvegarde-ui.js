@@ -1,0 +1,82 @@
+// Sauvegarde, restauration et rappel (étape 2e). La sauvegarde ne contient QUE le profil actif (choix de Régis, 30/11).
+import { exporterSauvegarde, versTexte, analyserSauvegarde, restaurer } from '../src/sauvegarde.js';
+import { rappelSauvegarde, lirePrefs } from '../src/prefs.js';
+
+export const etatSauvegardeInitial = () => ({ apercu: null, message: null, erreur: null });
+
+const dateFr = (iso) => { const d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+export const nomFichier = (nomProfil, iso) => 'logisticien-sauvegarde-' + (String(nomProfil).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'profil') + '-' + String(iso).slice(0, 10) + '.json';
+
+// Crée le fichier du profil actif, le fait télécharger, puis relit l'état (la date de sauvegarde est inscrite dans les préférences).
+export async function faireSauvegarde(ctx) {
+  const { S, db, donnees, outils } = ctx;
+  const pid = S.etat.profilId; const nom = S.etat.lire('profils', pid).nom;
+  try {
+    await ctx.enFile(async () => {
+      const date = outils.maintenant();
+      const r = await exporterSauvegarde(db, { profilIds: [pid], bibliothequeVersion: donnees.bib.version, creeLe: date });
+      const fichier = nomFichier(nom, date);
+      outils.telecharger(fichier, versTexte(r.objet), 'application/json');
+      await ctx.recharger();
+      S.sauv.message = 'Sauvegarde créée : ' + fichier + '. Vérifie qu\'elle est bien dans tes téléchargements, puis garde-la hors du téléphone.';
+      S.sauv.erreur = null;
+    });
+  } catch (e) { S.sauv.erreur = 'La sauvegarde a échoué : ' + ((e && e.message) || e); }
+  ctx.rendre();
+}
+async function lireFichierChoisi(ctx, fichier) {
+  const { S, db } = ctx;
+  try {
+    const texte = await fichier.text();
+    const a = analyserSauvegarde(texte, { profilsExistants: await db.listerProfils() });
+    if (!a.ok) { S.sauv.apercu = null; S.sauv.erreur = a.message; } else { S.sauv.apercu = a; S.sauv.erreur = null; }
+  } catch (e) { S.sauv.apercu = null; S.sauv.erreur = 'Impossible de lire ce fichier : ' + ((e && e.message) || e); }
+  S.sauv.message = null; ctx.rendre();
+}
+async function confirmerRestauration(ctx) {
+  const { S, db, outils } = ctx;
+  try {
+    await ctx.enFile(async () => {
+      await restaurer(db, S.sauv.apercu, { creeLe: outils.maintenant() });
+      S.sauv.apercu = null; S.sauv.erreur = null; S.sauv.message = 'Restauration terminée.';
+      await ctx.recharger({ reinit: true });
+    });
+  } catch (e) { S.sauv.erreur = 'La restauration a échoué : ' + ((e && e.message) || e); }
+  ctx.rendre();
+}
+
+export function bandeauRappel(ctx) {
+  const { el, S, outils } = ctx;
+  const r = rappelSauvegarde(S.etat, { maintenantIso: outils.maintenant() });
+  if (!r.afficher) return null;
+  return el('div', { class: 'rappel', 'data-id': 'rappel-sauvegarde' },
+    el('span', {}, r.jamais ? 'Ce profil n\'a pas été sauvegardé depuis sa création (il y a ' + r.jours + ' jours).' : 'Dernière sauvegarde de ce profil : il y a ' + r.jours + ' jours.'),
+    el('button', { class: 'sec', 'data-id': 'rappel-sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder maintenant'));
+}
+
+export function sectionSauvegarde(ctx) {
+  const { el, S } = ctx;
+  const V = S.sauv;
+  const prefs = lirePrefs(S.etat);
+  const nom = S.etat.lire('profils', S.etat.profilId).nom;
+  const msg = V.message; V.message = null;
+  const apercu = V.apercu;
+  return el('section', { class: 'carte', 'data-id': 'section-sauvegarde' }, el('h2', {}, 'Sauvegarde'),
+    el('p', { 'data-id': 'date-sauvegarde' }, 'Dernière sauvegarde de « ' + nom + ' » : ' + (prefs.derniere_sauvegarde ? dateFr(prefs.derniere_sauvegarde) : 'jamais')),
+    el('button', { 'data-id': 'sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder ce profil'),
+    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
+    msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde' }, msg) : null,
+    V.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-sauvegarde' }, V.erreur) : null,
+    el('h2', {}, 'Restaurer une sauvegarde'),
+    apercu ? el('div', { 'data-id': 'apercu-restauration' },
+        el('p', {}, 'Sauvegarde créée le ' + (apercu.apercu.cree_le ? dateFr(apercu.apercu.cree_le) : '?') + '. Voici ce qui va se passer :'),
+        ...apercu.apercu.profils.map((p) => el('p', { class: 'ligne-apercu', 'data-id': 'apercu-' + p.nom },
+          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements).')),
+        el('p', { class: 'note' }, 'Une copie automatique des données remplacées est conservée juste avant, sur ce téléphone.'),
+        el('div', { class: 'actions' },
+          el('button', { class: 'danger', 'data-id': 'confirmer-restauration', onclick: () => confirmerRestauration(ctx) }, 'Confirmer la restauration'),
+          el('button', { class: 'sec', 'data-id': 'annuler-restauration', onclick: () => { V.apercu = null; ctx.rendre(); } }, 'Annuler')))
+      : el('div', {}, el('p', { class: 'note' }, 'Choisis un fichier de sauvegarde .json : rien n\'est modifié avant ta confirmation.'),
+          el('input', { type: 'file', accept: '.json,application/json,.txt', 'aria-label': 'Choisir un fichier de sauvegarde', 'data-id': 'fichier-sauvegarde',
+            onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierChoisi(ctx, f); } })));
+}

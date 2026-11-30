@@ -57,7 +57,9 @@ export function jAiAchete(etat, { ref, quantite }) {
   const inv = C.trouverInventaire(tx, ref);
   if (!inv) return refus('ABSENT_INVENTAIRE', 'Cet article n\'est pas dans l\'inventaire.');
   if (inv.stock_reel === null) return refus('STOCK_NON_RENSEIGNE', 'Renseigne d\'abord le stock réel.');
-  tx.put('inventaire_articles', { ...inv, stock_reel: inv.stock_reel + quantite });
+  const a = tx.article(ref);
+  if (a && uniteEntiere(a.unite) && !Number.isInteger(quantite)) return refus('QUANTITE_ENTIERE', 'Cet article s\'achète en nombre entier.');
+  tx.put('inventaire_articles', { ...inv, stock_reel: Math.round((inv.stock_reel + quantite) * 1e6) / 1e6 });
   return termine(tx);
 }
 
