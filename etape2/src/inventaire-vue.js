@@ -97,11 +97,10 @@ export function listeContenants(etat) {
   }).sort(parNom);
 }
 
-// Contenants affichés : filtrés par mots clés (cherchés dans le nom ET dans le type), classés par type (« Type non précisé » en dernier)
-// ou à plat par nom. mode : 'type' | 'nom'.
-export function groupesContenants(etat, requete = '', mode = 'type') {
+// Contenants affichés : filtrés par mots clés (cherchés dans le nom ET dans le type), rangés par type (ordre alphabétique,
+// « Type non précisé » en dernier), puis par nom dans chaque type.
+export function groupesContenants(etat, requete = '') {
   const l = listeContenants(etat).filter((c) => correspond(c.nom + ' ' + c.typeNom, requete));
-  if (mode === 'nom') return l.length ? [{ titre: null, lignes: l }] : [];
   const m = new Map();
   for (const c of l) { if (!m.has(c.typeNom)) m.set(c.typeNom, []); m.get(c.typeNom).push(c); }
   const sansType = 'Type non précisé';
