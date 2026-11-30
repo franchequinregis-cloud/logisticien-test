@@ -96,3 +96,15 @@ export function listeContenants(etat) {
     return { id: c.id, nom: c.nom, ref_type: c.ref_type, typeNom: t ? t.nom : 'Type non précisé', mobilise: contenantMobilise(etat, c.id) };
   }).sort(parNom);
 }
+
+// Contenants affichés : filtrés par mots clés (cherchés dans le nom ET dans le type), classés par type (« Type non précisé » en dernier)
+// ou à plat par nom. mode : 'type' | 'nom'.
+export function groupesContenants(etat, requete = '', mode = 'type') {
+  const l = listeContenants(etat).filter((c) => correspond(c.nom + ' ' + c.typeNom, requete));
+  if (mode === 'nom') return l.length ? [{ titre: null, lignes: l }] : [];
+  const m = new Map();
+  for (const c of l) { if (!m.has(c.typeNom)) m.set(c.typeNom, []); m.get(c.typeNom).push(c); }
+  const sansType = 'Type non précisé';
+  return [...m.entries()].map(([titre, lignes]) => ({ titre, lignes }))
+    .sort((a, b) => (a.titre === sansType) - (b.titre === sansType) || a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' }));
+}

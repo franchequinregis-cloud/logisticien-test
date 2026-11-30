@@ -1,10 +1,10 @@
 // Écran Contenants (étape 2d) : fiches individuelles (nom unique, type), sans stock. Modification en brouillon, validée par « Valider ».
 import * as Ops from '../src/operations.js';
-import { listeContenants, typesContenants } from '../src/inventaire-vue.js';
+import { listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champTexte, champSelectFiltrable } from './champs.js';
 
-export const etatContenantsInitial = () => ({ mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
-export function reinitContenants(C) { C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
+export const etatContenantsInitial = () => ({ q: '', tri: 'type', fermees: new Set(), mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
+export function reinitContenants(C) { C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
 const refType = (v) => (v === 'AUCUN' ? null : v);
 
 export function pageContenants(ctx) {
@@ -48,9 +48,20 @@ export function pageContenants(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-contenant-' + c.id, onclick: () => { C.edition.delete(c.id); C.erreur = null; majZone(); } }, 'Annuler')));
   }
   function majZone() {
-    const l = listeContenants(S.etat);
-    zone.replaceChildren(l.length ? el('div', {}, l.map(carte))
-      : el('p', { class: 'note', 'data-id': 'aucun-contenant' }, 'Aucun contenant. Ajoute ton premier sac, ta valise ou ta housse.'));
+    if (!listeContenants(S.etat).length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-contenant' }, 'Aucun contenant. Ajoute ton premier sac, ta valise ou ta housse.'));
+    const groupes = groupesContenants(S.etat, C.q, C.tri);
+    const total = groupes.reduce((n, g) => n + g.lignes.length, 0);
+    if (!total) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-resultat-contenants' }, 'Aucun contenant ne correspond à cette recherche.'));
+    const recherche = C.q.trim() !== '';
+    zone.replaceChildren(el('div', {},
+      el('p', { class: 'note', 'data-id': 'compte-contenants' }, total + ' contenant' + (total > 1 ? 's' : '') + (recherche ? (total > 1 ? ' trouvés' : ' trouvé') : '')),
+      groupes.map((g) => {
+        if (g.titre === null) return g.lignes.map(carte);
+        const d = el('details', { class: 'categorie', open: recherche || !C.fermees.has(g.titre), 'data-id': 'groupe-contenants-' + g.titre },
+          el('summary', {}, g.titre + ' (' + g.lignes.length + ')'), ...g.lignes.map(carte));
+        d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) C.fermees.delete(g.titre); else C.fermees.add(g.titre); });
+        return d;
+      })));
   }
   majZone();
 
@@ -71,7 +82,13 @@ export function pageContenants(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-creation-contenant', onclick: () => { C.mode = 'liste'; C.form = { nom: '', type: '' }; ctx.rendre(); } }, 'Annuler'))));
   }
   const msg = C.message; C.message = null;
+  const controles = listeContenants(S.etat).length ? el('div', {},
+    el('div', { class: 'segment' },
+      el('button', { class: 'seg' + (C.tri === 'type' ? ' actif' : ''), 'data-id': 'tri-type', onclick: () => { C.tri = 'type'; ctx.rendre(); } }, 'Par type'),
+      el('button', { class: 'seg' + (C.tri === 'nom' ? ' actif' : ''), 'data-id': 'tri-nom', onclick: () => { C.tri = 'nom'; ctx.rendre(); } }, 'Par nom')),
+    el('input', { type: 'text', value: C.q, placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'recherche-contenants',
+      oninput: (e) => { C.q = e.target.value; majZone(); } })) : null;
   return el('div', {}, msg ? el('p', { class: 'ok', 'data-id': 'message-contenant' }, msg) : null,
     el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'ouvrir-creation-contenant', onclick: () => { C.mode = 'creation'; ctx.rendre(); } }, 'Ajouter un contenant')),
-    zone);
+    controles, zone);
 }
