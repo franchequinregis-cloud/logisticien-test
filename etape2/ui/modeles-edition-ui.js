@@ -30,8 +30,9 @@ export function pageEdition(ctx) {
   const erreur = (cle, m) => { if (m) E.erreurs.set(cle, m); else E.erreurs.delete(cle); };
   const noeudErreur = (cle) => el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-edition-' + cle }, E.erreurs.get(cle) || '');
 
-  // ---------- Barre : erreur globale, confirmation d'abandon, Valider / Annuler ----------
-  const barre = el('div', { 'data-id': 'barre-edition' });
+  // ---------- Boutons du haut et du bas ; bannière FIXE pour la confirmation d'abandon et l'erreur de Valider ----------
+  // La bannière est collée au-dessus des onglets : elle reste visible où qu'on soit dans un long modèle (haut ou bas de page).
+  const bandeau = el('div', { 'data-id': 'bandeau-edition' });
   const effacerGlobal = () => { if (E.global) { E.global = null; majBarre(); } };
   async function valider() {
     const r = await ctx.ecrire((etat) => M.enregistrerModele(etat, { id: E.id, brouillon: b, sports }));
@@ -45,15 +46,15 @@ export function pageEdition(ctx) {
   }
   function majBarre() {
     const confirme = E.abandon || E.quitter;
-    barre.replaceChildren(...[
-      E.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-edition-globale' }, E.global) : null,
+    bandeau.setAttribute('class', E.global || confirme ? 'bandeau-fixe' : '');
+    bandeau.replaceChildren(...[
+      E.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-edition-globale' }, E.global,
+        el('button', { class: 'lien', 'data-id': 'fermer-erreur-edition', onclick: () => { E.global = null; majBarre(); } }, 'OK')) : null,
       confirme
-        ? el('div', { class: 'confirm', 'data-id': 'confirmation-abandon' }, 'Abandonner les changements non enregistrés ? ',
+        ? el('div', { class: 'confirm', 'data-id': 'confirmation-abandon', role: 'alert' }, 'Abandonner les changements non enregistrés ? ',
             el('button', { class: 'danger', 'data-id': 'confirmer-abandon', onclick: () => { const vers = E.quitter; V.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
             el('button', { class: 'sec', 'data-id': 'continuer-edition', onclick: () => { E.abandon = false; E.quitter = null; majBarre(); } }, 'Continuer à modifier'))
-        : el('div', { class: 'actions' },
-            el('button', { 'data-id': 'valider-modele', onclick: valider }, 'Valider'),
-            el('button', { class: 'sec', 'data-id': 'annuler-modele', onclick: annuler }, 'Annuler'))].filter(Boolean)); // replaceChildren n'accepte pas null (un navigateur écrirait « null »)
+        : null].filter(Boolean)); // replaceChildren n'accepte pas null (un navigateur écrirait « null »)
   }
 
   // ---------- Groupes et lignes ----------
@@ -73,20 +74,29 @@ export function pageEdition(ctx) {
           erreur('nouveau-groupe'); E.nomGroupe = ''; E.ouvertes.add(r.groupe_id); majZone(); } }, 'Ajouter le groupe'))));
   }
 
+  // Un groupe = un en-tête compact TOUJOURS visible (titre qui ouvre / ferme, boutons ↑ ↓) et un contenu qui n'apparaît que s'il est ouvert :
+  // on peut donc réordonner tous les groupes sans en ouvrir un seul.
   function carteGroupe(g) {
     const ord = ordinaires(); const pos = ord.indexOf(g);
-    const resume = el('summary', {}, g.nom + ' (' + g.lignes.length + ')');
-    const corpsLignes = el('div', { 'data-id': 'lignes-' + g.id });
-    const majLignes = () => { resume.textContent = g.nom + ' (' + g.lignes.length + ')'; corpsLignes.replaceChildren(...(g.lignes.length ? g.lignes.map((l, i) => carteLigne(g, l, i, majLignes)) : [el('p', { class: 'note' }, 'Ce groupe est vide.')])); };
-    majLignes();
+    const ouvert = E.ouvertes.has(g.id);
+    const texteTitre = () => (ouvert ? '▾ ' : '▸ ') + g.nom + ' (' + M.compterArticles(S.etat, g.lignes) + ')'; // nombre réel d'articles
+    const titre = el('button', { class: 'lien titre-groupe', 'data-id': 'groupe-titre-' + g.id, 'aria-expanded': ouvert ? 'true' : 'false',
+      onclick: () => { if (ouvert) E.ouvertes.delete(g.id); else E.ouvertes.add(g.id); majZone(); } }, texteTitre());
     const apres = (r, cle) => { erreur(cle, r.ok ? null : r.message); majZone(); };
+    const entete = el('div', { class: 'groupe-entete' }, titre,
+      g.hors_groupe ? null : el('div', { class: 'actions' },
+        el('button', { class: 'sec pm', 'data-id': 'groupe-haut-' + g.id, 'aria-label': 'Monter le groupe ' + g.nom, disabled: pos === 0, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos - 1 }), g.id) }, '↑'),
+        el('button', { class: 'sec pm', 'data-id': 'groupe-bas-' + g.id, 'aria-label': 'Descendre le groupe ' + g.nom, disabled: pos === ord.length - 1, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos + 1 }), g.id) }, '↓')));
+    if (!ouvert) return el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }, entete);
+
+    const corpsLignes = el('div', { 'data-id': 'lignes-' + g.id });
+    const majLignes = () => { titre.textContent = texteTitre(); corpsLignes.replaceChildren(...(g.lignes.length ? g.lignes.map((l, i) => carteLigne(g, l, i, majLignes)) : [el('p', { class: 'note' }, 'Ce groupe est vide.')])); };
+    majLignes();
 
     const outils = g.hors_groupe ? el('p', { class: 'note' }, 'Articles sans groupe. Déplace-les dans un groupe ou retire-les.') : el('div', {},
       el('input', { type: 'text', maxlength: 200, value: g.nom, 'aria-label': 'Nom du groupe', 'data-id': 'groupe-nom-' + g.id,
         onchange: (e) => { const r = M.renommerGroupe(b, { groupe_id: g.id, nom: e.target.value }); apres(r, g.id); } }),
       el('div', { class: 'actions' },
-        el('button', { class: 'sec pm', 'data-id': 'groupe-haut-' + g.id, 'aria-label': 'Monter le groupe', disabled: pos === 0, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos - 1 }), g.id) }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'groupe-bas-' + g.id, 'aria-label': 'Descendre le groupe', disabled: pos === ord.length - 1, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos + 1 }), g.id) }, '↓'),
         el('button', { class: 'sec', 'data-id': 'groupe-dupliquer-' + g.id, onclick: () => { const r = M.dupliquerGroupe(b, { groupe_id: g.id }); if (r.ok) E.ouvertes.add(r.groupe_id); apres(r, g.id); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: () => {
           if (!g.lignes.length) return apres(M.supprimerGroupe(b, { groupe_id: g.id }), g.id);
@@ -104,10 +114,8 @@ export function pageEdition(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-suppression-groupe-' + g.id, onclick: () => { E.confirmSuppr = null; majZone(); } }, 'Annuler'));
     })() : null;
 
-    const d = el('details', { class: 'categorie', open: E.ouvertes.has(g.id), 'data-id': 'groupe-edition-' + g.id }, resume, outils, noeudErreur(g.id), panneauSuppr, corpsLignes,
-      g.hors_groupe ? null : panneauAjout(g, majLignes));
-    d.addEventListener('toggle', (e) => { if (e.target.hasAttribute('open')) E.ouvertes.add(g.id); else E.ouvertes.delete(g.id); });
-    return d;
+    return el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }, entete,
+      el('div', { class: 'groupe-corps' }, outils, noeudErreur(g.id), panneauSuppr, corpsLignes, g.hors_groupe ? null : panneauAjout(g, majLignes)));
   }
 
   // Une ligne : résumé compact (nom, quantité, pastilles à droite) ; toucher le nom ouvre ses réglages.
@@ -121,7 +129,11 @@ export function pageEdition(ctx) {
         el('button', { class: 'lien nom-ligne', 'data-id': 'ligne-nom-' + l.id, 'aria-expanded': ouverte ? 'true' : 'false', onclick: () => { E.ligne = ouverte ? null : l.id; majZone(); } },
           nomArticle(l) + '  ' + quantiteTexte(l)),
         l.note ? el('div', { class: 'note' }, l.note) : null),
-      pastilles);
+      pastilles,
+      // ↑ ↓ visibles sans ouvrir les réglages de la ligne
+      el('div', { class: 'fleches' },
+        el('button', { class: 'sec pm', 'data-id': 'ligne-haut-' + l.id, 'aria-label': 'Monter ' + nomArticle(l), disabled: i === 0, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i - 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↑'),
+        el('button', { class: 'sec pm', 'data-id': 'ligne-bas-' + l.id, 'aria-label': 'Descendre ' + nomArticle(l), disabled: i === g.lignes.length - 1, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i + 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↓')));
     if (!ouverte) return el('div', { class: 'article', 'data-id': 'ligne-edition-' + l.id }, entete);
 
     const modifier = (champs) => { const r = M.modifierLigne(b, { ligne_id: l.id, ...champs }); erreur(l.id, r.ok ? null : r.message); majZone(); };
@@ -140,11 +152,10 @@ export function pageEdition(ctx) {
         if (!sel.vers) return;
         const tg = sel.vers === HORS ? b.groupes.find((x) => x.hors_groupe) : b.groupes.find((x) => x.id === sel.vers);
         const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: sel.vers === HORS ? null : sel.vers, vers: tg ? tg.lignes.length : 0 });
-        if (r.ok) E.ligne = null; erreur(l.id, r.ok ? null : r.message); majZone(); } }) : null,
+        if (r.ok) { E.ligne = null; E.ouvertes.add(sel.vers === HORS ? b.groupes.find((x) => x.hors_groupe).id : sel.vers); } // le groupe d'arrivée s'ouvre : on voit où la ligne est allée
+        erreur(l.id, r.ok ? null : r.message); majZone(); } }) : null,
       noeudErreur(l.id),
       el('div', { class: 'actions' },
-        el('button', { class: 'sec pm', 'data-id': 'ligne-haut-' + l.id, 'aria-label': 'Monter la ligne', disabled: i === 0, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i - 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'ligne-bas-' + l.id, 'aria-label': 'Descendre la ligne', disabled: i === g.lignes.length - 1, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i + 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↓'),
         el('button', { class: 'sec', 'data-id': 'ligne-dupliquer-' + l.id, onclick: () => { const r = M.dupliquerLigne(b, { ligne_id: l.id }); erreur(l.id, r.ok ? null : r.message); majZone(); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.id, onclick: () => { M.retirerLigne(b, { ligne_id: l.id }); E.ligne = null; majZone(); } }, 'Retirer')));
   }
@@ -176,6 +187,9 @@ export function pageEdition(ctx) {
       el('button', { class: 'sec', 'data-id': 'terminer-ajout', onclick: () => { E.ajout = null; majZone(); } }, 'Terminé'));
   }
 
+  const barreHaut = el('div', { class: 'actions', 'data-id': 'barre-edition' },
+    el('button', { 'data-id': 'valider-modele', onclick: valider }, 'Valider'),
+    el('button', { class: 'sec', 'data-id': 'annuler-modele', onclick: annuler }, 'Annuler'));
   const barreBas = el('div', { class: 'actions', 'data-id': 'barre-edition-bas' },
     el('button', { 'data-id': 'valider-modele-bas', onclick: valider }, 'Valider'),
     el('button', { class: 'sec', 'data-id': 'annuler-modele-bas', onclick: annuler }, 'Annuler'));
@@ -186,5 +200,5 @@ export function pageEdition(ctx) {
       champTexte(el, b, 'nom', { libelle: 'Nom du modèle', id: 'edit-nom', maxlength: 200, surChangement: effacerGlobal }),
       champSelect(el, b, 'sport_id', optionsSport, { libelle: 'Sport', id: 'edit-sport', surChangement: effacerGlobal }),
       champTexte(el, b, 'description', { libelle: 'Description (facultative)', id: 'edit-description', maxlength: 2000, multiligne: true, surChangement: effacerGlobal })),
-    barre, zone, barreBas);
+    barreHaut, zone, barreBas, bandeau);
 }

@@ -44,7 +44,7 @@ export function pageModeles(ctx) {
           ctx.rendre(); } }, m.favori ? '★' : '☆');
       const ouvrir = el('button', { class: 'ligne modele', 'data-id': 'ouvrir-' + k, onclick: () => { V.detail = { source: m.source, id: m.id }; V.ouvertes.clear(); V.confirmer = false; ctx.rendre(); } },
         el('span', { class: 'article-nom' }, m.nom), el('br'),
-        el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_lignes, 'ligne')].filter(Boolean).join(' · ')),
+        el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · ')),
         m.recu_le ? el('span', { class: 'badge', 'data-id': 'recu-' + k }, 'Reçu le ' + dateFr(m.recu_le)) : null);
       return el('div', { class: 'ligne-modele' }, ouvrir, fav);
     }
@@ -105,13 +105,14 @@ export function pageModeles(ctx) {
     const sport = (sports.find((s) => s.id === modele.sport_id) || {}).nom || '';
     const groupes = M.lignesAffichables(S.etat, modele);
     const toutes = groupes.flatMap((g) => g.lignes);
-    const nbInd = toutes.filter((l) => l.statut === 'Indispensable').length;
+    const nbArt = groupes.reduce((n, g) => n + g.nb_articles, 0); // nombre réel d'articles (quantités comptées)
+    const nbInd = toutes.filter((l) => l.statut === 'Indispensable').reduce((n, l) => n + M.poidsArticles(l.unite, l.quantite), 0);
     const favActuel = source === 'perso' ? !!modele.favori : S.etat.lister('favoris_reference').some((f) => f.modele_ref_id === id);
     const retour = () => { V.detail = null; V.confirmer = false; ctx.rendre(); };
 
     const blocGroupe = (g) => {
       const d = el('details', { class: 'categorie', open: V.ouvertes.has(g.id), 'data-id': 'groupe-' + g.id },
-        el('summary', {}, g.nom + ' (' + g.lignes.length + ')'),
+        el('summary', {}, g.nom + ' (' + g.nb_articles + ')'),
         g.lignes.length ? g.lignes.map((l) => el('div', { class: 'article ligne-article', 'data-id': 'ligne-' + l.id },
           el('div', { class: 'ligne-corps' },
             el('div', { class: 'article-nom' }, l.nom, ' ', el('span', { class: 'note' }, texteQuantite(l.quantite, l.unite))),
@@ -162,7 +163,7 @@ export function pageModeles(ctx) {
         source === 'perso' && modele.recu_le ? el('div', { class: 'note', 'data-id': 'detail-recu' }, 'Reçu le ' + dateFr(modele.recu_le)) : null,
         modele.description ? el('p', {}, modele.description) : null,
         el('div', { class: 'note', 'data-id': 'detail-resume' },
-          [pluriel(groupes.length, 'groupe'), pluriel(toutes.length, 'ligne') + (nbInd ? ' (dont ' + pluriel(nbInd, 'indispensable') + ')' : '')].join(' · ')),
+          [pluriel(groupes.length, 'groupe'), pluriel(nbArt, 'article') + (nbInd ? ' (dont ' + pluriel(nbInd, 'indispensable') + ')' : '')].join(' · ')),
         el('div', { class: 'actions' }, actions)),
       el('section', { class: 'carte' }, groupes.length ? groupes.map(blocGroupe) : el('p', { class: 'note', 'data-id': 'modele-vide' }, 'Ce modèle est vide.')));
   }

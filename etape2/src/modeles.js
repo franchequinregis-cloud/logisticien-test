@@ -9,6 +9,7 @@ import { Tx } from './etat.js';
 import { nouvelId, maintenant } from './ids.js';
 import { lirePrefs } from './prefs.js';
 import { correspond } from './inventaire-vue.js';
+import { uniteEntiere } from './unites.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -22,6 +23,14 @@ export const NB_RECENTS = 5;
 export const LIMITES = { groupes: 100, lignes: 2000, nom: 200, note: 500, description: 2000, quantite: 100000 };
 
 const refDeLigne = (l) => l.ref || { source: 'bibliotheque', id: l.article_id };
+// Nombre RÉEL d'articles : une ligne « unité » ou « paire » de quantité 3 compte pour 3 ; une ligne en g, ml ou L (250 g) compte pour 1.
+export const poidsArticles = (unite, quantite) => (uniteEntiere(unite) ? quantite : 1);
+export function compterArticles(etat, lignes) {
+  let n = 0;
+  for (const l of lignes) { const a = etat.article(refDeLigne(l)); n += a ? poidsArticles(a.unite, l.quantite) : 1; }
+  return n;
+}
+const nbArticlesModele = (etat, m) => m.groupes.reduce((n, g) => n + compterArticles(etat, g.lignes), 0);
 const nbLignes = (m) => m.groupes.reduce((n, g) => n + g.lignes.length, 0);
 function exigerProfil(etat) { if (!etat.profilId) throw new Error('Aucun profil actif'); return etat.profilId; }
 function exigerSports(sports) { if (!Array.isArray(sports)) throw new Error('Liste des sports obligatoire'); }
@@ -356,17 +365,17 @@ function trier(liste, sports) { // favoris d'abord, puis par sport (ordre de la 
   const rang = (id) => { const i = sports.findIndex((s) => s.id === id); return i < 0 ? 999 : i; };
   return liste.sort((a, b) => (b.favori - a.favori) || (rang(a.sport_id) - rang(b.sport_id)) || a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
 }
-const resume = (m, sports, extra) => ({ id: m.id, nom: m.nom, sport_id: m.sport_id, sport_nom: nomSport(sports, m.sport_id), nb_groupes: m.groupes.length, nb_lignes: nbLignes(m), ...extra });
+const resume = (etat, m, sports, extra) => ({ id: m.id, nom: m.nom, sport_id: m.sport_id, sport_nom: nomSport(sports, m.sport_id), nb_groupes: m.groupes.length, nb_lignes: nbLignes(m), nb_articles: nbArticlesModele(etat, m), ...extra });
 
 export function listerMesModeles(etat, { sports, requete = '', sport_id = null }) {
   const l = etat.lister('modeles_perso', (m) => (!sport_id || m.sport_id === sport_id) && correspond(m.nom, requete))
-    .map((m) => resume(m, sports, { favori: !!m.favori, origine: m.origine, recu_le: m.recu_le || null }));
+    .map((m) => resume(etat, m, sports, { favori: !!m.favori, origine: m.origine, recu_le: m.recu_le || null }));
   return trier(l, sports);
 }
 export function listerReferences(etat, { references, sports, requete = '', sport_id = null }) {
   const favs = new Set(etat.lister('favoris_reference').map((f) => f.modele_ref_id));
   const l = references.filter((m) => (!sport_id || m.sport_id === sport_id) && correspond(m.nom, requete))
-    .map((m) => resume(m, sports, { favori: favs.has(m.id) }));
+    .map((m) => resume(etat, m, sports, { favori: favs.has(m.id) }));
   return trier(l, sports);
 }
 // Les modèles supprimés ne figurent plus dans les récents.
@@ -374,14 +383,14 @@ export function listerRecents(etat, { references, sports }) {
   const res = [];
   for (const r of lirePrefs(etat).recents) {
     const m = r.source === 'perso' ? etat.lire('modeles_perso', r.id) : references.find((x) => x.id === r.id);
-    if (m) res.push(resume(m, sports, { source: r.source }));
+    if (m) res.push(resume(etat, m, sports, { source: r.source }));
   }
   return res;
 }
 // Lignes lisibles d'un modèle (de référence ou personnel) : nom, unité, statut, quantité, note ; « contenant » = ligne à associer plus tard.
 export function lignesAffichables(etat, modele) {
   return [...modele.groupes].sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((g) => ({
-    id: g.id, nom: g.nom, hors_groupe: !!g.hors_groupe,
+    id: g.id, nom: g.nom, hors_groupe: !!g.hors_groupe, nb_articles: compterArticles(etat, g.lignes),
     lignes: g.lignes.map((l) => {
       const a = etat.article(refDeLigne(l));
       return { id: l.id, nom: a ? a.nom : '(article introuvable)', categorie: a ? a.categorie : '', unite: a ? a.unite : '', contenant: !!(a && a.peut_etre_contenant),
