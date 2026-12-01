@@ -7,6 +7,7 @@ import { pageAchats, etatAchatsInitial } from './achats-ui.js';
 import { sectionSauvegarde, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
 import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
+import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -15,14 +16,13 @@ export const ROUTES = [
   { id: 'modeles', libelle: 'Modèles', icone: '📋' },
   { id: 'menu', libelle: 'Menu', icone: '☰' }];
 const ATTENTE = {
-  evenements: 'Les événements et leurs check-lists arrivent à l\'étape 4.',
-  modeles: 'Les modèles arrivent à l\'étape 3.' };
+  evenements: 'Les événements et leurs check-lists arrivent à l\'étape 4.' };
 export const CLE_PROFIL_ACTIF = 'profil_actif';
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
   const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); }, ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal' };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal' };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
   const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
@@ -30,7 +30,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
-    if (reinit) { S.inv = etatInventaireInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+    if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
   const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
@@ -49,7 +49,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; rendre();
   }
   async function creer(nom) {
     try {
@@ -63,6 +63,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function aller(route) {
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
+    reinitModeles(S.mod);
     S.menuVue = 'principal'; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
@@ -118,7 +119,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),
-        el('div', {}, 'Bibliothèque : ' + donnees.bib.articles.length + ' articles, version ' + donnees.bib.version)));
+        el('div', {}, 'Bibliothèque : ' + donnees.bib.articles.length + ' articles, version ' + donnees.bib.version),
+        el('div', {}, 'Modèles de référence : ' + (donnees.references || []).length)));
   }
   function barre() {
     return el('nav', { class: 'barre', 'aria-label': 'Navigation principale' },
@@ -126,7 +128,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : S.route === 'modeles' ? pageModeles(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, bandeau(), page), barre());
   }
   function rendre() {
