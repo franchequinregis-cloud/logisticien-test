@@ -2,11 +2,12 @@
 // favoris en premier, consultation d'un modèle, copie d'une référence en copie personnelle, suppression d'un modèle personnel.
 // La modification (créer, renommer, groupes, lignes) arrive en 3c. Rien ici n'écrit sans une action explicite de l'utilisateur.
 import * as M from '../src/modeles.js';
-import { champSelect } from './champs.js';
+import { champSelect, champTexte } from './champs.js';
+import { pageEdition, demarrerEdition } from './modeles-edition-ui.js';
 
 export const etatModelesInitial = () => ({
-  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null });
-export function reinitModeles(V) { V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; }
+  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null });
+export function reinitModeles(V) { V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; }
 
 const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-'); return `${j}/${m}/${a}`; };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -21,6 +22,8 @@ export function pageModeles(ctx) {
   const messageNode = msg ? el('p', { class: 'ok', 'data-id': 'message-modeles' }, msg) : null;
   const erreurNode = V.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-modeles' }, V.erreur) : null;
   V.erreur = null;
+  if (V.edition) return pageEdition(ctx);
+  if (V.creation) return pageCreation();
   return V.detail ? pageDetail() : pageListe();
 
   // ---------- Liste ----------
@@ -64,12 +67,34 @@ export function pageModeles(ctx) {
       el('div', { class: 'segment' },
         el('button', { class: 'seg' + (V.onglet === 'perso' ? ' actif' : ''), 'data-id': 'onglet-perso', 'aria-pressed': V.onglet === 'perso' ? 'true' : 'false', onclick: () => { V.onglet = 'perso'; ctx.rendre(); } }, 'Mes modèles'),
         el('button', { class: 'seg' + (V.onglet === 'reference' ? ' actif' : ''), 'data-id': 'onglet-reference', 'aria-pressed': V.onglet === 'reference' ? 'true' : 'false', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Modèles de référence')),
-      V.onglet === 'reference' ? el('p', { class: 'note' }, 'Fournis avec l\'application, non modifiables. Copie-en un dans Mes modèles pour l\'adapter.') : null,
+      V.onglet === 'reference' ? el('p', { class: 'note' }, 'Fournis avec l\'application, non modifiables. Copie-en un dans Mes modèles pour l\'adapter.')
+        : el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { nom: '', sport_id: '', description: '' }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle')),
       recents.length ? el('section', { class: 'carte', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
         ...recents.map((r) => el('button', { class: 'ligne', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, r.nom))) : null,
       el('input', { type: 'text', value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles', oninput: (e) => { V.q = e.target.value; majZone(); } }),
       champSelect(el, V, 'sport', optionsSport, { libelle: 'Sport', id: 'filtre-sport', surChangement: majZone }),
       zone);
+  }
+
+  // ---------- Création d'un modèle vierge ----------
+  function pageCreation() {
+    const f = V.creation;
+    const err = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-creation-modele' });
+    const montrer = (m) => { err.textContent = m || ''; };
+    return el('div', {}, el('h1', {}, 'Nouveau modèle'),
+      el('section', { class: 'carte' },
+        champTexte(el, f, 'nom', { libelle: 'Nom du modèle', id: 'creation-nom', maxlength: 200, surChangement: () => montrer(null) }),
+        champSelect(el, f, 'sport_id', [{ v: '', l: 'Choisir…' }, ...sports.map((s) => ({ v: s.id, l: s.nom }))], { libelle: 'Sport', id: 'creation-sport', surChangement: () => montrer(null) }),
+        champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true }),
+        err,
+        el('div', { class: 'actions' },
+          el('button', { 'data-id': 'creer-modele', onclick: async () => {
+            const r = await ctx.ecrire((etat) => M.creerModele(etat, { nom: f.nom, sport_id: f.sport_id, description: f.description, sports }));
+            if (!r.ok) return montrer(r.message);
+            V.creation = null; V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear();
+            demarrerEdition(V, S.etat.lire('modeles_perso', r.id)); // on enchaîne sur la modification : le modèle est vide
+            ctx.rendre(); } }, 'Créer le modèle'),
+          el('button', { class: 'sec', 'data-id': 'annuler-creation-modele', onclick: () => { V.creation = null; ctx.rendre(); } }, 'Annuler'))));
   }
 
   // ---------- Consultation ----------
@@ -116,6 +141,9 @@ export function pageModeles(ctx) {
         if (!r.ok) { V.erreur = r.message; return ctx.rendre(); }
         V.message = 'Copie créée dans Mes modèles. Tu peux maintenant l\'adapter ; le modèle de référence ne change pas.';
         V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, 'Copier dans Mes modèles'));
+    } else if (!V.confirmer) {
+      actions.push(el('button', { 'data-id': 'modifier-modele', onclick: () => { demarrerEdition(V, modele); ctx.rendre(); } }, 'Modifier'));
+      actions.push(el('button', { class: 'lien', 'data-id': 'supprimer-modele', onclick: () => { V.confirmer = true; ctx.rendre(); } }, 'Supprimer ce modèle'));
     } else if (V.confirmer) {
       actions.push(el('div', { class: 'confirm' }, 'Supprimer ce modèle ? Les check-lists déjà créées ne changent pas. ',
         el('button', { class: 'danger', 'data-id': 'confirmer-suppression-modele', onclick: async () => {
@@ -124,8 +152,6 @@ export function pageModeles(ctx) {
           if (!r.ok) { V.erreur = r.message; return ctx.rendre(); }
           V.message = 'Modèle supprimé.'; V.detail = null; ctx.rendre(); } }, 'Oui, supprimer'),
         el('button', { class: 'sec', 'data-id': 'annuler-suppression-modele', onclick: () => { V.confirmer = false; ctx.rendre(); } }, 'Annuler')));
-    } else {
-      actions.push(el('button', { class: 'lien', 'data-id': 'supprimer-modele', onclick: () => { V.confirmer = true; ctx.rendre(); } }, 'Supprimer ce modèle'));
     }
 
     return el('div', {}, messageNode, erreurNode,

@@ -8,6 +8,7 @@ import { sectionSauvegarde, bandeauRappel, etatSauvegardeInitial } from './sauve
 import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
 import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
+import { brouillonEnCours } from './modeles-edition-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -32,7 +33,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
     if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre });
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -61,6 +62,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   const choisir = (id) => activer(id).catch(echec);
   function aller(route) {
+    // Modification d'un modèle avec des changements non validés : on reste sur place et on demande confirmation avant d'abandonner.
+    if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = route; S.mod.edition.abandon = false; rendre(); return; }
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     reinitModeles(S.mod);
@@ -141,7 +144,10 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('hashchange', () => {
       const r = (location.hash || '').slice(1);
-      if (S.ecran === 'app' && ROUTES.some((x) => x.id === r) && r !== S.route) { S.route = r; rendre(); }
+      if (S.ecran === 'app' && ROUTES.some((x) => x.id === r) && r !== S.route) {
+        // Retour arrière du téléphone pendant une modification non validée : on demande confirmation et on remet l'adresse de l'écran.
+        if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = r; S.mod.edition.abandon = false; try { location.hash = 'modeles'; } catch (_) {} rendre(); return; }
+        S.route = r; rendre(); }
     });
   }
   rendre();

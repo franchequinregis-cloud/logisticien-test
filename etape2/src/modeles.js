@@ -389,3 +389,21 @@ export function lignesAffichables(etat, modele) {
     }),
   }));
 }
+
+// ---------- Recherche d'articles à ajouter dans un modèle (étape 3c) ----------
+// Bibliothèque (hors articles retirés) + articles personnels du profil, contenants compris. Deux lettres au moins ; `limite` résultats affichés.
+export const LIMITE_RECHERCHE = 40;
+export function rechercherArticles(etat, requete, limite = LIMITE_RECHERCHE) {
+  if (String(requete || '').trim().length < 2) return { resultats: [], total: 0 };
+  const tous = [];
+  for (const a of etat.bib.values()) {
+    if (a.retire || !correspond(a.nom, requete)) continue;
+    tous.push({ ref: { source: 'bibliotheque', id: a.id }, nom: a.nom, categorie: a.categorie, unite: a.unite, perso: false, contenant: !!a.peut_etre_contenant });
+  }
+  for (const a of etat.lister('articles_perso')) {
+    if (!correspond(a.nom, requete)) continue;
+    tous.push({ ref: { source: 'perso', id: a.id }, nom: a.nom, categorie: a.categorie, unite: a.unite, perso: true, contenant: false });
+  }
+  tous.sort((x, y) => x.nom.localeCompare(y.nom, 'fr', { sensitivity: 'base' }));
+  return { resultats: tous.slice(0, limite), total: tous.length };
+}
