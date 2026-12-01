@@ -80,19 +80,24 @@ export function pageModeles(ctx) {
     const sport = (sports.find((s) => s.id === modele.sport_id) || {}).nom || '';
     const groupes = M.lignesAffichables(S.etat, modele);
     const toutes = groupes.flatMap((g) => g.lignes);
-    const nbFac = toutes.filter((l) => l.statut === 'Facultatif').length;
+    const nbInd = toutes.filter((l) => l.statut === 'Indispensable').length;
     const favActuel = source === 'perso' ? !!modele.favori : S.etat.lister('favoris_reference').some((f) => f.modele_ref_id === id);
     const retour = () => { V.detail = null; V.confirmer = false; ctx.rendre(); };
 
     const blocGroupe = (g) => {
       const d = el('details', { class: 'categorie', open: V.ouvertes.has(g.id), 'data-id': 'groupe-' + g.id },
         el('summary', {}, g.nom + ' (' + g.lignes.length + ')'),
-        g.lignes.length ? g.lignes.map((l) => el('div', { class: 'article', 'data-id': 'ligne-' + l.id },
-          el('div', { class: 'article-nom' }, l.nom, ' ', el('span', { class: 'note' }, texteQuantite(l.quantite, l.unite)),
-            l.statut === 'Facultatif' ? el('span', { class: 'badge' }, 'Facultatif') : null,
-            l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null,
-            l.retire ? el('span', { class: 'badge' }, 'Retiré de la bibliothèque') : null),
-          l.note ? el('div', { class: 'note' }, l.note) : null))
+        g.lignes.length ? g.lignes.map((l) => el('div', { class: 'article ligne-article', 'data-id': 'ligne-' + l.id },
+          el('div', { class: 'ligne-corps' },
+            el('div', { class: 'article-nom' }, l.nom, ' ', el('span', { class: 'note' }, texteQuantite(l.quantite, l.unite))),
+            l.note ? el('div', { class: 'note' }, l.note) : null),
+          // Pastilles alignées à droite, l'une au-dessus de l'autre : Indispensable (rouge doux) d'abord. Aucune pastille pour un article facultatif.
+          l.statut === 'Indispensable' || l.contenant || l.retire
+            ? el('div', { class: 'pastilles' },
+                l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
+                l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null,
+                l.retire ? el('span', { class: 'badge' }, 'Retiré de la bibliothèque') : null)
+            : null))
           : el('p', { class: 'note' }, 'Ce groupe est vide.'));
       d.addEventListener('toggle', (e) => { if (e.target.hasAttribute('open')) V.ouvertes.add(g.id); else V.ouvertes.delete(g.id); });
       return d;
@@ -131,7 +136,7 @@ export function pageModeles(ctx) {
         source === 'perso' && modele.recu_le ? el('div', { class: 'note', 'data-id': 'detail-recu' }, 'Reçu le ' + dateFr(modele.recu_le)) : null,
         modele.description ? el('p', {}, modele.description) : null,
         el('div', { class: 'note', 'data-id': 'detail-resume' },
-          [pluriel(groupes.length, 'groupe'), pluriel(toutes.length, 'ligne') + (nbFac ? ' (dont ' + pluriel(nbFac, 'facultative') + ')' : '')].join(' · ')),
+          [pluriel(groupes.length, 'groupe'), pluriel(toutes.length, 'ligne') + (nbInd ? ' (dont ' + pluriel(nbInd, 'indispensable') + ')' : '')].join(' · ')),
         el('div', { class: 'actions' }, actions)),
       el('section', { class: 'carte' }, groupes.length ? groupes.map(blocGroupe) : el('p', { class: 'note', 'data-id': 'modele-vide' }, 'Ce modèle est vide.')));
   }
