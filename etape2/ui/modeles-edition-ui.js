@@ -1,9 +1,11 @@
 // Écran de modification d'un modèle personnel (étape 3c). Tout se passe sur un BROUILLON : rien n'est enregistré avant « Valider ».
 // Quitter avec des changements non validés demande confirmation (bouton Annuler, onglets du bas, retour arrière du téléphone).
-// Réordonner : boutons ↑ ↓ (le glisser-déposer viendra en 3d, par-dessus la même opération « déplacer »).
+// Réordonner : glisser-déposer par poignée ⠿ (groupes repliés ou ouverts, lignes d'un groupe ouvert). Les boutons ↑ ↓ restent en SECOURS,
+// à l'intérieur d'un groupe ouvert et des réglages d'une ligne, pour ne pas alourdir l'affichage.
 import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
 import { champTexte, champSelect } from './champs.js';
+import { brancherGlisser } from './glisser.js';
 
 const HORS = '__hors__';
 
@@ -62,7 +64,9 @@ export function pageEdition(ctx) {
   const ordinaires = () => b.groupes.filter((g) => !g.hors_groupe);
   const idCible = (g) => (g.hors_groupe ? null : g.id);
 
+  const entetes = new Map(); // id de groupe -> son en-tête affiché (pour mesurer le glissement)
   function majZone() {
+    entetes.clear();
     zone.replaceChildren(el('div', {}, b.groupes.map(carteGroupe),
       el('section', { class: 'carte' }, el('h2', {}, 'Nouveau groupe'),
         el('input', { type: 'text', maxlength: 200, value: E.nomGroupe, placeholder: 'Nom du groupe (ex. Vêtements, Nutrition)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'nouveau-groupe-nom',
@@ -83,20 +87,25 @@ export function pageEdition(ctx) {
     const titre = el('button', { class: 'lien titre-groupe', 'data-id': 'groupe-titre-' + g.id, 'aria-expanded': ouvert ? 'true' : 'false',
       onclick: () => { if (ouvert) E.ouvertes.delete(g.id); else E.ouvertes.add(g.id); majZone(); } }, texteTitre());
     const apres = (r, cle) => { erreur(cle, r.ok ? null : r.message); majZone(); };
-    const entete = el('div', { class: 'groupe-entete' }, titre,
-      g.hors_groupe ? null : el('div', { class: 'actions' },
-        el('button', { class: 'sec pm', 'data-id': 'groupe-haut-' + g.id, 'aria-label': 'Monter le groupe ' + g.nom, disabled: pos === 0, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos - 1 }), g.id) }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'groupe-bas-' + g.id, 'aria-label': 'Descendre le groupe ' + g.nom, disabled: pos === ord.length - 1, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos + 1 }), g.id) }, '↓')));
+    const poignee = !g.hors_groupe && ord.length > 1
+      ? el('button', { class: 'poignee', type: 'button', 'data-id': 'groupe-poignee-' + g.id, 'aria-label': 'Glisser pour déplacer le groupe ' + g.nom }, '⠿') : null;
+    const entete = el('div', { class: 'groupe-entete' }, poignee, titre);
+    entetes.set(g.id, entete);
+    if (poignee) brancherGlisser(poignee, { courant: entete, elements: () => ord.map((x) => entetes.get(x.id)).filter(Boolean),
+      surDepot: (vers) => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers }), g.id) });
     if (!ouvert) return el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }, entete);
 
     const corpsLignes = el('div', { 'data-id': 'lignes-' + g.id });
-    const majLignes = () => { titre.textContent = texteTitre(); corpsLignes.replaceChildren(...(g.lignes.length ? g.lignes.map((l, i) => carteLigne(g, l, i, majLignes)) : [el('p', { class: 'note' }, 'Ce groupe est vide.')])); };
+    const rangees = new Map(); // id de ligne -> sa rangée affichée (pour mesurer le glissement)
+    const majLignes = () => { rangees.clear(); titre.textContent = texteTitre(); corpsLignes.replaceChildren(...(g.lignes.length ? g.lignes.map((l, i) => carteLigne(g, l, i, majLignes, rangees)) : [el('p', { class: 'note' }, 'Ce groupe est vide.')])); };
     majLignes();
 
     const outils = g.hors_groupe ? el('p', { class: 'note' }, 'Articles sans groupe. Déplace-les dans un groupe ou retire-les.') : el('div', {},
       el('input', { type: 'text', maxlength: 200, value: g.nom, 'aria-label': 'Nom du groupe', 'data-id': 'groupe-nom-' + g.id,
         onchange: (e) => { const r = M.renommerGroupe(b, { groupe_id: g.id, nom: e.target.value }); apres(r, g.id); } }),
       el('div', { class: 'actions' },
+        el('button', { class: 'sec pm', 'data-id': 'groupe-haut-' + g.id, 'aria-label': 'Monter le groupe', disabled: pos === 0, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos - 1 }), g.id) }, '↑'),
+        el('button', { class: 'sec pm', 'data-id': 'groupe-bas-' + g.id, 'aria-label': 'Descendre le groupe', disabled: pos === ord.length - 1, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos + 1 }), g.id) }, '↓'),
         el('button', { class: 'sec', 'data-id': 'groupe-dupliquer-' + g.id, onclick: () => { const r = M.dupliquerGroupe(b, { groupe_id: g.id }); if (r.ok) E.ouvertes.add(r.groupe_id); apres(r, g.id); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: () => {
           if (!g.lignes.length) return apres(M.supprimerGroupe(b, { groupe_id: g.id }), g.id);
@@ -119,21 +128,22 @@ export function pageEdition(ctx) {
   }
 
   // Une ligne : résumé compact (nom, quantité, pastilles à droite) ; toucher le nom ouvre ses réglages.
-  function carteLigne(g, l, i, majLignes) {
+  function carteLigne(g, l, i, majLignes, rangees) {
     const ouverte = E.ligne === l.id;
     const pastilles = l.statut === 'Indispensable' || estContenant(l)
       ? el('div', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
           estContenant(l) ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null) : null;
-    const entete = el('div', { class: 'ligne-article' },
+    const poignee = g.lignes.length > 1
+      ? el('button', { class: 'poignee', type: 'button', 'data-id': 'ligne-poignee-' + l.id, 'aria-label': 'Glisser pour déplacer ' + nomArticle(l) }, '⠿') : null;
+    const entete = el('div', { class: 'ligne-article' }, poignee,
       el('div', { class: 'ligne-corps' },
         el('button', { class: 'lien nom-ligne', 'data-id': 'ligne-nom-' + l.id, 'aria-expanded': ouverte ? 'true' : 'false', onclick: () => { E.ligne = ouverte ? null : l.id; majZone(); } },
           nomArticle(l) + '  ' + quantiteTexte(l)),
         l.note ? el('div', { class: 'note' }, l.note) : null),
-      pastilles,
-      // ↑ ↓ visibles sans ouvrir les réglages de la ligne
-      el('div', { class: 'fleches' },
-        el('button', { class: 'sec pm', 'data-id': 'ligne-haut-' + l.id, 'aria-label': 'Monter ' + nomArticle(l), disabled: i === 0, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i - 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'ligne-bas-' + l.id, 'aria-label': 'Descendre ' + nomArticle(l), disabled: i === g.lignes.length - 1, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i + 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↓')));
+      pastilles);
+    rangees.set(l.id, entete);
+    if (poignee) brancherGlisser(poignee, { courant: entete, elements: () => g.lignes.map((x) => rangees.get(x.id)).filter(Boolean),
+      surDepot: (vers) => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers }); erreur(l.id, r.ok ? null : r.message); majLignes(); } });
     if (!ouverte) return el('div', { class: 'article', 'data-id': 'ligne-edition-' + l.id }, entete);
 
     const modifier = (champs) => { const r = M.modifierLigne(b, { ligne_id: l.id, ...champs }); erreur(l.id, r.ok ? null : r.message); majZone(); };
@@ -156,6 +166,8 @@ export function pageEdition(ctx) {
         erreur(l.id, r.ok ? null : r.message); majZone(); } }) : null,
       noeudErreur(l.id),
       el('div', { class: 'actions' },
+        el('button', { class: 'sec pm', 'data-id': 'ligne-haut-' + l.id, 'aria-label': 'Monter la ligne', disabled: i === 0, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i - 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↑'),
+        el('button', { class: 'sec pm', 'data-id': 'ligne-bas-' + l.id, 'aria-label': 'Descendre la ligne', disabled: i === g.lignes.length - 1, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i + 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↓'),
         el('button', { class: 'sec', 'data-id': 'ligne-dupliquer-' + l.id, onclick: () => { const r = M.dupliquerLigne(b, { ligne_id: l.id }); erreur(l.id, r.ok ? null : r.message); majZone(); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.id, onclick: () => { M.retirerLigne(b, { ligne_id: l.id }); E.ligne = null; majZone(); } }, 'Retirer')));
   }
