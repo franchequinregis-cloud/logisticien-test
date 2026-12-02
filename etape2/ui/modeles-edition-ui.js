@@ -1,7 +1,7 @@
 // Écran de modification d'un modèle personnel (étape 3c). Tout se passe sur un BROUILLON : rien n'est enregistré avant « Valider ».
 // Quitter avec des changements non validés demande confirmation (bouton Annuler, onglets du bas, retour arrière du téléphone).
-// Réordonner : glisser-déposer par poignée ⠿ (groupes repliés ou ouverts, lignes d'un groupe ouvert). Les boutons ↑ ↓ restent en SECOURS,
-// à l'intérieur d'un groupe ouvert et des réglages d'une ligne, pour ne pas alourdir l'affichage.
+// Réordonner : glisser-déposer par poignée ⠿ (groupes repliés ou ouverts, lignes d'un groupe ouvert) ; les autres blocs s'écartent pour ouvrir la place.
+// Il n'y a plus de boutons ↑ ↓ (retirés à la demande de Régis : trop lourds visuellement).
 import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
 import { champTexte, champSelect } from './champs.js';
@@ -64,9 +64,11 @@ export function pageEdition(ctx) {
   const ordinaires = () => b.groupes.filter((g) => !g.hors_groupe);
   const idCible = (g) => (g.hors_groupe ? null : g.id);
 
-  const entetes = new Map(); // id de groupe -> son en-tête affiché (pour mesurer le glissement)
+  const cartes = new Map(); // id de groupe -> son bloc affiché (en-tête + contenu), déplacé et mesuré pendant le glissement
+  // replaceChildren n'accepte pas null (un navigateur écrirait « null ») : on filtre.
+  const remplir = (n, ...fils) => { n.replaceChildren(...fils.flat().filter(Boolean)); return n; };
   function majZone() {
-    entetes.clear();
+    cartes.clear();
     zone.replaceChildren(el('div', {}, b.groupes.map(carteGroupe),
       el('section', { class: 'carte' }, el('h2', {}, 'Nouveau groupe'),
         el('input', { type: 'text', maxlength: 200, value: E.nomGroupe, placeholder: 'Nom du groupe (ex. Vêtements, Nutrition)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'nouveau-groupe-nom',
@@ -78,10 +80,10 @@ export function pageEdition(ctx) {
           erreur('nouveau-groupe'); E.nomGroupe = ''; E.ouvertes.add(r.groupe_id); majZone(); } }, 'Ajouter le groupe'))));
   }
 
-  // Un groupe = un en-tête compact TOUJOURS visible (titre qui ouvre / ferme, boutons ↑ ↓) et un contenu qui n'apparaît que s'il est ouvert :
+  // Un groupe = un en-tête compact TOUJOURS visible (titre qui ouvre / ferme, poignée ⠿) et un contenu qui n'apparaît que s'il est ouvert :
   // on peut donc réordonner tous les groupes sans en ouvrir un seul.
   function carteGroupe(g) {
-    const ord = ordinaires(); const pos = ord.indexOf(g);
+    const ord = ordinaires();
     const ouvert = E.ouvertes.has(g.id);
     const texteTitre = () => (ouvert ? '▾ ' : '▸ ') + g.nom + ' (' + M.compterArticles(S.etat, g.lignes) + ')'; // nombre réel d'articles
     const titre = el('button', { class: 'lien titre-groupe', 'data-id': 'groupe-titre-' + g.id, 'aria-expanded': ouvert ? 'true' : 'false',
@@ -90,10 +92,11 @@ export function pageEdition(ctx) {
     const poignee = !g.hors_groupe && ord.length > 1
       ? el('button', { class: 'poignee', type: 'button', 'data-id': 'groupe-poignee-' + g.id, 'aria-label': 'Glisser pour déplacer le groupe ' + g.nom }, '⠿') : null;
     const entete = el('div', { class: 'groupe-entete' }, poignee, titre);
-    entetes.set(g.id, entete);
-    if (poignee) brancherGlisser(poignee, { courant: entete, elements: () => ord.map((x) => entetes.get(x.id)).filter(Boolean),
+    const carte = el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }); // le bloc entier est déplacé : en-tête + contenu
+    cartes.set(g.id, carte);
+    if (poignee) brancherGlisser(poignee, { courant: carte, elements: () => ord.map((x) => cartes.get(x.id)).filter(Boolean),
       surDepot: (vers) => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers }), g.id) });
-    if (!ouvert) return el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }, entete);
+    if (!ouvert) return remplir(carte, entete);
 
     const corpsLignes = el('div', { 'data-id': 'lignes-' + g.id });
     const rangees = new Map(); // id de ligne -> sa rangée affichée (pour mesurer le glissement)
@@ -104,8 +107,6 @@ export function pageEdition(ctx) {
       el('input', { type: 'text', maxlength: 200, value: g.nom, 'aria-label': 'Nom du groupe', 'data-id': 'groupe-nom-' + g.id,
         onchange: (e) => { const r = M.renommerGroupe(b, { groupe_id: g.id, nom: e.target.value }); apres(r, g.id); } }),
       el('div', { class: 'actions' },
-        el('button', { class: 'sec pm', 'data-id': 'groupe-haut-' + g.id, 'aria-label': 'Monter le groupe', disabled: pos === 0, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos - 1 }), g.id) }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'groupe-bas-' + g.id, 'aria-label': 'Descendre le groupe', disabled: pos === ord.length - 1, onclick: () => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers: pos + 1 }), g.id) }, '↓'),
         el('button', { class: 'sec', 'data-id': 'groupe-dupliquer-' + g.id, onclick: () => { const r = M.dupliquerGroupe(b, { groupe_id: g.id }); if (r.ok) E.ouvertes.add(r.groupe_id); apres(r, g.id); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: () => {
           if (!g.lignes.length) return apres(M.supprimerGroupe(b, { groupe_id: g.id }), g.id);
@@ -123,7 +124,7 @@ export function pageEdition(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-suppression-groupe-' + g.id, onclick: () => { E.confirmSuppr = null; majZone(); } }, 'Annuler'));
     })() : null;
 
-    return el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }, entete,
+    return remplir(carte, entete,
       el('div', { class: 'groupe-corps' }, outils, noeudErreur(g.id), panneauSuppr, corpsLignes, g.hors_groupe ? null : panneauAjout(g, majLignes)));
   }
 
@@ -141,15 +142,16 @@ export function pageEdition(ctx) {
           nomArticle(l) + '  ' + quantiteTexte(l)),
         l.note ? el('div', { class: 'note' }, l.note) : null),
       pastilles);
-    rangees.set(l.id, entete);
-    if (poignee) brancherGlisser(poignee, { courant: entete, elements: () => g.lignes.map((x) => rangees.get(x.id)).filter(Boolean),
+    const rangee = el('div', { class: 'article' + (ouverte ? ' en-edition' : ''), 'data-id': 'ligne-edition-' + l.id }); // le bloc entier est déplacé
+    rangees.set(l.id, rangee);
+    if (poignee) brancherGlisser(poignee, { courant: rangee, elements: () => g.lignes.map((x) => rangees.get(x.id)).filter(Boolean),
       surDepot: (vers) => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers }); erreur(l.id, r.ok ? null : r.message); majLignes(); } });
-    if (!ouverte) return el('div', { class: 'article', 'data-id': 'ligne-edition-' + l.id }, entete);
+    if (!ouverte) return remplir(rangee, entete);
 
     const modifier = (champs) => { const r = M.modifierLigne(b, { ligne_id: l.id, ...champs }); erreur(l.id, r.ok ? null : r.message); majZone(); };
     const cibles = [...ordinaires().filter((x) => x !== g).map((x) => ({ v: x.id, l: x.nom })), ...(g.hors_groupe ? [] : [{ v: HORS, l: 'Hors groupe de matériel' }])];
     const sel = { statut: l.statut, vers: '' };
-    return el('div', { class: 'article en-edition', 'data-id': 'ligne-edition-' + l.id }, entete,
+    return remplir(rangee, entete,
       el('div', { class: 'stepper' },
         el('button', { class: 'pm', 'data-id': 'qte-moins-' + l.id, 'aria-label': 'Diminuer la quantité', disabled: l.quantite <= 1, onclick: () => modifier({ quantite: l.quantite - 1 }) }, '−'),
         el('input', { type: 'text', inputmode: 'numeric', value: String(l.quantite), 'aria-label': 'Quantité', 'data-id': 'qte-' + l.id,
@@ -166,8 +168,6 @@ export function pageEdition(ctx) {
         erreur(l.id, r.ok ? null : r.message); majZone(); } }) : null,
       noeudErreur(l.id),
       el('div', { class: 'actions' },
-        el('button', { class: 'sec pm', 'data-id': 'ligne-haut-' + l.id, 'aria-label': 'Monter la ligne', disabled: i === 0, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i - 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↑'),
-        el('button', { class: 'sec pm', 'data-id': 'ligne-bas-' + l.id, 'aria-label': 'Descendre la ligne', disabled: i === g.lignes.length - 1, onclick: () => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers: i + 1 }); erreur(l.id, r.ok ? null : r.message); majLignes(); } }, '↓'),
         el('button', { class: 'sec', 'data-id': 'ligne-dupliquer-' + l.id, onclick: () => { const r = M.dupliquerLigne(b, { ligne_id: l.id }); erreur(l.id, r.ok ? null : r.message); majZone(); } }, 'Dupliquer'),
         el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.id, onclick: () => { M.retirerLigne(b, { ligne_id: l.id }); E.ligne = null; majZone(); } }, 'Retirer')));
   }

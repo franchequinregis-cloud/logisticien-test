@@ -64,10 +64,8 @@
   .groupe-entete .titre-groupe { flex:1; text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; min-height:48px; padding:6px 0; }
   .poignee { touch-action:none; -webkit-user-select:none; user-select:none; cursor:grab; width:40px; min-height:44px; flex:none; background:none; color:var(--sport); font-size:1.5rem; line-height:1; padding:0; margin:0; border-radius:8px; }
   .glisse { position:relative; z-index:20; background:#fff; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,.28); opacity:.95; }
-  .depot-avant { box-shadow:0 -3px 0 0 var(--sport); }
-  .depot-fin { box-shadow:0 3px 0 0 var(--sport); }
-  .fleches { display:flex; flex-direction:column; gap:4px; flex:none; }
-  .fleches button { width:44px; min-height:34px; padding:0; margin:0; font-size:1.1rem; }
+  .deplace { transition: transform .15s ease; }
+  .groupe-edition.glisse .groupe-corps { display:none; }
   .groupe-corps { padding-left:6px; border-left:3px solid var(--glacier); margin-bottom:10px; }
   .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
   .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
@@ -87,6 +85,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=14"></script>
+<script type="module" src="./app.js?v=15"></script>
 </body>
 </html>

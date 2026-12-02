@@ -1,6 +1,7 @@
 // Glisser-déposer par POIGNÉE (étape 3d). Évènements « pointer » : une seule logique pour le doigt et la souris.
 // La poignée a `touch-action: none` (voir index.html) : le défilement de la page ne se mélange pas au geste de glissement.
-// Rien n'est modifié pendant le glissement ; au lâcher, `surDepot(position)` reçoit la position finale parmi les AUTRES éléments
+// Pendant le glissement : l'élément saisi suit le doigt, et les autres éléments S'ÉCARTENT (translation) pour ouvrir la place où il tombera.
+// Rien n'est modifié dans les données pendant le glissement ; au lâcher, `surDepot(position)` reçoit la position finale parmi les AUTRES éléments
 // (la même convention que `vers` des opérations « déplacer » de src/modeles.js).
 
 export const MARGE_HAUT = 90;   // px depuis le haut de l'écran où le défilement automatique démarre
@@ -28,21 +29,25 @@ export function vitesseDefilement(y, hauteur) {
   if (y > hauteur - MARGE_BAS) return Math.max(2, Math.round(VITESSE_MAX * Math.min(1, (y - (hauteur - MARGE_BAS)) / MARGE_BAS)));
   return 0;
 }
+// Décalage de chaque AUTRE élément pour ouvrir la place : ceux que l'élément saisi « enjambe » remontent (ou descendent) de sa hauteur.
+// index = place de départ de l'élément saisi, cible = place d'arrivée (toutes deux comptées parmi les AUTRES, voir positionCible).
+export function decalages(nbAutres, index, cible, h) {
+  return Array.from({ length: nbAutres }, (_, j) => {
+    if (cible > index && j >= index && j < cible) return -h;
+    if (cible < index && j >= cible && j < index) return h;
+    return 0;
+  });
+}
 
-// poignee : l'élément qu'on saisit. courant : l'élément déplacé (ligne ou en-tête). elements() : tous les éléments de la liste, dans l'ordre,
+// poignee : l'élément qu'on saisit. courant : le BLOC déplacé (ligne entière, groupe entier). elements() : tous les blocs de la liste, dans l'ordre,
 // courant compris. surDepot(position) : appelé au lâcher si la position a changé.
 export function brancherGlisser(poignee, { courant, elements, surDepot }) {
   let actif = null;
-  const marquer = () => {
-    actif.autres.forEach((x) => { x.classList.remove('depot-avant'); x.classList.remove('depot-fin'); });
-    if (actif.cible < actif.autres.length) actif.autres[actif.cible].classList.add('depot-avant');
-    else actif.autres[actif.autres.length - 1].classList.add('depot-fin');
-  };
   const mesurer = () => {
-    const milieux = actif.autres.map((x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; });
-    actif.cible = positionCible(milieux, actif.y);
+    actif.cible = positionCible(actif.milieux, actif.y + env.defilement());
     courant.style.transform = 'translateY(' + (actif.y - actif.depart + (env.defilement() - actif.defilement0)) + 'px)';
-    marquer();
+    const d = decalages(actif.autres.length, actif.index, actif.cible, actif.h);
+    actif.autres.forEach((x, j) => { x.style.transform = d[j] ? 'translateY(' + d[j] + 'px)' : ''; });
   };
   const image = () => {
     if (!actif) return;
@@ -54,7 +59,7 @@ export function brancherGlisser(poignee, { courant, elements, surDepot }) {
   const nettoyer = () => {
     if (!actif) return;
     env.annuler(actif.raf);
-    actif.autres.forEach((x) => { x.classList.remove('depot-avant'); x.classList.remove('depot-fin'); });
+    actif.autres.forEach((x) => { x.style.transform = ''; x.classList.remove('deplace'); });
     courant.classList.remove('glisse'); courant.style.transform = '';
     actif = null;
   };
@@ -66,8 +71,17 @@ export function brancherGlisser(poignee, { courant, elements, surDepot }) {
     if (index < 0 || tous.length < 2) return;
     e.preventDefault();
     try { poignee.setPointerCapture(e.pointerId); } catch (_) { /* navigateur sans capture : on suit quand même */ }
-    actif = { index, autres: tous.filter((x) => x !== courant), y: e.clientY, depart: e.clientY, defilement0: env.defilement(), cible: index, raf: 0 };
-    courant.classList.add('glisse');
+    courant.classList.add('glisse'); // peut replier le bloc (voir index.html) : on mesure donc APRÈS
+    const defilement0 = env.defilement();
+    const rects = tous.map((x) => x.getBoundingClientRect());
+    const moi = rects[index];
+    const suivant = rects[index + 1]; const precedent = rects[index - 1];
+    const ecart = suivant ? suivant.top - (moi.top + moi.height) : precedent ? moi.top - (precedent.top + precedent.height) : 0;
+    const autres = tous.filter((x) => x !== courant);
+    // Milieux au repos, en coordonnées de PAGE : ils ne bougent pas quand les autres blocs s'écartent (sinon la mesure tremblerait).
+    const milieux = rects.filter((_, i) => i !== index).map((r) => r.top + r.height / 2 + defilement0);
+    autres.forEach((x) => x.classList.add('deplace'));
+    actif = { index, autres, milieux, h: moi.height + Math.max(0, ecart), y: e.clientY, depart: e.clientY, defilement0, cible: index, raf: 0 };
     image();
   });
   poignee.addEventListener('pointermove', (e) => { if (actif) actif.y = e.clientY; });
