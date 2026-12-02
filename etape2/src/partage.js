@@ -3,6 +3,7 @@
 import { Tx } from './etat.js';
 import { nouvelId, maintenant } from './ids.js';
 import { SCHEMA_VERSION, FORMAT_MODELE, TAILLE_MAX_MODELE } from './constantes.js';
+import { NOM_HORS_GROUPE, validerModele } from './modeles.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const norm = (s) => String(s).trim().toLocaleLowerCase('fr');
@@ -12,6 +13,12 @@ const STATUTS = ['Indispensable', 'Facultatif'];
 const MAX = { groupes: 100, lignes: 2000, perso: 500, nom: 200, note: 500, description: 2000 };
 
 const refDeLigne = (l) => l.ref || { source: 'bibliotheque', id: l.article_id };
+
+// Nom du fichier envoyé : « modele-<nom sans accents ni espaces>.txt » (.txt : le menu Partager d'Android refuse un .json, testé sur le realme).
+export function nomFichierModele(nom) {
+  const slug = String(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
+  return 'modele-' + (slug || 'sans-nom') + '.txt';
+}
 
 // Fabrique le texte d'un modèle (de référence ou personnel). Pas de photos, pas d'inventaire, pas de nom d'expéditeur.
 export function exporterModele(etat, modele, { bibliothequeVersion = null } = {}) {
@@ -88,6 +95,17 @@ export function analyserImport(texte, etat, { sports = [] } = {}) {
     return refus('ARTICLES_MANQUANTS', `Import refusé : ${uniques.length} article(s) de la bibliothèque sont inconnus de cette application (mise à jour nécessaire) : ${uniques.slice(0, 20).join(', ')}${uniques.length > 20 ? '…' : ''}.`, { manquants: uniques });
   }
 
+  // Un modèle importé doit pouvoir être modifié ensuite sans refus : un seul groupe « Hors groupe de matériel » (repéré par son nom),
+  // aucun nom de groupe en double (les doublons sont numérotés « (2) », « (3) »…).
+  const nomsPris = new Set(); let horsVu = false; let renommes = 0;
+  for (const g of groupes) {
+    if (!horsVu && norm(g.nom) === norm(NOM_HORS_GROUPE)) { g.nom = NOM_HORS_GROUPE; g.hors_groupe = true; horsVu = true; nomsPris.add(norm(g.nom)); continue; }
+    const base = g.nom; let k = 2;
+    while (nomsPris.has(norm(g.nom))) { g.nom = `${base} (${k})`; k++; }
+    if (g.nom !== base) renommes++;
+    nomsPris.add(norm(g.nom));
+  }
+
   // Réutilisation ou création des articles personnels (nom, type, unité identiques)
   const correspondance = new Map(); // id du fichier -> ref locale
   const crees = []; const reutilises = [];
@@ -111,6 +129,8 @@ export function analyserImport(texte, etat, { sports = [] } = {}) {
   const avertissements = [];
   let sport = m.sport_id;
   if (sport !== null && sport !== undefined && !sports.some((s) => s.id === sport)) { avertissements.push('Sport inconnu dans cette application : « Autre / multisports » est utilisé.'); sport = 'multisports'; }
+  else if ((sport === null || sport === undefined) && sports.some((s) => s.id === 'multisports')) { avertissements.push('Aucun sport indiqué dans le fichier : « Autre / multisports » est utilisé.'); sport = 'multisports'; }
+  if (renommes) avertissements.push(renommes === 1 ? 'Un groupe portait le même nom qu\'un autre : il a été numéroté.' : renommes + ' groupes portaient le même nom qu\'un autre : ils ont été numérotés.');
   if (o.bibliotheque_version && etat.versionBibliotheque && o.bibliotheque_version !== etat.versionBibliotheque) avertissements.push('Le modèle vient d\'une autre version de la bibliothèque ; tous ses articles existent ici.');
   return { ok: true,
     apercu: { nom_importe: nomImporte, nom_final: nomFinal, sport_id: sport || null, nb_groupes: groupes.length, nb_lignes: nbLignes, articles_perso_crees: crees.map((p) => p.nom), articles_perso_reutilises: reutilises, avertissements },
@@ -128,13 +148,18 @@ export function importerModele(etat, texte, { sports = [], recuLe } = {}) {
   for (const p of plan.crees) {
     const id = nouvelId();
     tx.put('articles_perso', { id, profil_id: etat.profilId, nom: p.nom.trim(), categorie: p.categorie, type: p.type, unite: p.unite, description: p.description || null });
+    // Comme à la création d'un article perso : une ligne d'inventaire (stock « Non renseigné »), sinon l'article resterait invisible et non supprimable.
+    tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: { source: 'perso', id }, stock_reel: null, stock_souhaite: null });
     corr.set(p.id, { source: 'perso', id });
   }
   const date = recuLe || maintenant();
   const groupes = plan.groupes.map((g) => ({
-    id: nouvelId(), nom: g.nom, ordre: g.ordre,
+    id: nouvelId(), nom: g.nom, ordre: g.ordre, ...(g.hors_groupe ? { hors_groupe: true } : {}),
     lignes: g.lignes.map((l) => ({ id: nouvelId(), ref: l.article.source === 'perso' ? corr.get(l.article.id) : { source: 'bibliotheque', id: l.article.id }, quantite: l.quantite, statut: l.statut, note: l.note })),
   }));
+  // Dernier garde-fou : le modèle importé doit passer exactement les mêmes contrôles qu'un modèle modifié à la main.
+  const v = validerModele(tx, { id: 'import', nom: plan.nom, sport_id: plan.sport_id, description: plan.description, groupes }, { sports });
+  if (!v.ok) return refus('STRUCTURE_INVALIDE', 'Import refusé : ' + v.message);
   const modele = tx.put('modeles_perso', { id: nouvelId(), profil_id: etat.profilId, nom: plan.nom, sport_id: plan.sport_id, description: plan.description, favori: false, origine: 'importe', groupes, cree_le: date, modifie_le: date, dernier_usage: null, recu_le: date });
   return { ok: true, changements: tx.changements(), modele_id: modele.id, apercu: a.apercu };
 }

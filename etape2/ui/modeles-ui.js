@@ -4,10 +4,12 @@
 import * as M from '../src/modeles.js';
 import { champSelect, champTexte } from './champs.js';
 import { pageEdition, demarrerEdition } from './modeles-edition-ui.js';
+import { exporterModele, analyserImport, importerModele, nomFichierModele } from '../src/partage.js';
+import { TAILLE_MAX_MODELE } from '../src/constantes.js';
 
 export const etatModelesInitial = () => ({
-  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null });
-export function reinitModeles(V) { V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; }
+  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null, import: null, importErreur: null });
+export function reinitModeles(V) { V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; V.import = null; V.importErreur = null; }
 
 const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-'); return `${j}/${m}/${a}`; };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -68,12 +70,54 @@ export function pageModeles(ctx) {
         el('button', { class: 'seg' + (V.onglet === 'perso' ? ' actif' : ''), 'data-id': 'onglet-perso', 'aria-pressed': V.onglet === 'perso' ? 'true' : 'false', onclick: () => { V.onglet = 'perso'; ctx.rendre(); } }, 'Mes modèles'),
         el('button', { class: 'seg' + (V.onglet === 'reference' ? ' actif' : ''), 'data-id': 'onglet-reference', 'aria-pressed': V.onglet === 'reference' ? 'true' : 'false', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Modèles de référence')),
       V.onglet === 'reference' ? el('p', { class: 'note' }, 'Fournis avec l\'application, non modifiables. Copie-en un dans Mes modèles pour l\'adapter.')
-        : el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { nom: '', sport_id: '', description: '' }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle')),
+        : el('div', {}, el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { nom: '', sport_id: '', description: '' }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle')), sectionImport()),
       recents.length ? el('section', { class: 'carte', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
         ...recents.map((r) => el('button', { class: 'ligne', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, r.nom))) : null,
       el('input', { type: 'text', value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles', oninput: (e) => { V.q = e.target.value; majZone(); } }),
       champSelect(el, V, 'sport', optionsSport, { libelle: 'Sport', id: 'filtre-sport', surChangement: majZone }),
       zone);
+  }
+
+  // ---------- Import d'un modèle reçu (fichier .txt) ----------
+  async function lireFichierModele(fichier) {
+    V.import = null; V.importErreur = null;
+    try {
+      if (fichier.size > TAILLE_MAX_MODELE) V.importErreur = 'Le fichier dépasse 1 Mo : import refusé.';
+      else {
+        const texte = await fichier.text();
+        const a = analyserImport(texte, S.etat, { sports });
+        if (a.ok) V.import = { texte, apercu: a.apercu }; else V.importErreur = a.message;
+      }
+    } catch (e) { V.importErreur = 'Impossible de lire ce fichier : ' + ((e && e.message) || e); }
+    ctx.rendre();
+  }
+  async function confirmerImport() {
+    const texte = V.import.texte;
+    V.import = null;
+    const r = await ctx.ecrire((etat) => importerModele(etat, texte, { sports, recuLe: ctx.outils.maintenant() }));
+    if (!r.ok) { V.importErreur = r.message; return ctx.rendre(); }
+    V.message = 'Modèle importé : « ' + r.apercu.nom_final + ' ». Il est dans Mes modèles, tu peux l\'adapter.';
+    V.detail = { source: 'perso', id: r.modele_id }; V.ouvertes.clear(); ctx.rendre();
+  }
+  function sectionImport() {
+    const ap = V.import && V.import.apercu;
+    const nomSport = (sports.find((x) => x.id === (ap && ap.sport_id)) || {}).nom || '';
+    return el('section', { class: 'carte', 'data-id': 'import-modele' }, el('h2', {}, 'Importer un modèle reçu'),
+      V.importErreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-import-modele' }, V.importErreur) : null,
+      ap ? el('div', { 'data-id': 'apercu-import-modele' },
+          el('p', {}, 'Voici ce qui va être ajouté à Mes modèles :'),
+          el('p', { class: 'article-nom', 'data-id': 'apercu-import-nom' }, ap.nom_final),
+          ap.nom_final !== ap.nom_importe ? el('p', { class: 'note' }, 'Un modèle « ' + ap.nom_importe + ' » existe déjà : le nouveau est numéroté, rien n\'est remplacé.') : null,
+          el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_lignes, 'ligne')].filter(Boolean).join(' · ')),
+          ap.articles_perso_crees.length ? el('p', { class: 'note', 'data-id': 'apercu-import-crees' }, 'Articles personnels créés chez toi : ' + ap.articles_perso_crees.join(', ') + '.') : null,
+          ap.articles_perso_reutilises.length ? el('p', { class: 'note' }, 'Articles déjà connus, réutilisés : ' + ap.articles_perso_reutilises.join(', ') + '.') : null,
+          ...ap.avertissements.map((a) => el('p', { class: 'note', 'data-id': 'apercu-import-avertissement' }, a)),
+          el('div', { class: 'actions' },
+            el('button', { 'data-id': 'confirmer-import-modele', onclick: confirmerImport }, 'Importer dans Mes modèles'),
+            el('button', { class: 'sec', 'data-id': 'annuler-import-modele', onclick: () => { V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Annuler')))
+        : el('div', {}, el('p', { class: 'note' }, 'Choisis le fichier .txt reçu (WhatsApp, courriel…). Rien n\'est ajouté avant ta confirmation ; un modèle déjà présent n\'est jamais remplacé.'),
+            el('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', 'aria-label': 'Choisir un modèle reçu', 'data-id': 'fichier-modele',
+              onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierModele(f); } })));
   }
 
   // ---------- Création d'un modèle vierge ----------
@@ -130,12 +174,24 @@ export function pageModeles(ctx) {
     };
 
     const actions = [];
+    const partager = async () => {
+      let texte;
+      try { texte = exporterModele(S.etat, modele, { bibliothequeVersion: ctx.donnees.bib.version }); } catch (e) { V.erreur = 'Ce modèle ne peut pas être partagé : ' + ((e && e.message) || e); return ctx.rendre(); }
+      const nom = nomFichierModele(modele.nom);
+      try {
+        const r = await ctx.outils.partagerFichier(nom, texte, 'text/plain', modele.nom);
+        if (r === 'partage') V.message = 'Modèle partagé.';
+        else if (r === 'telechargement') V.message = 'Le partage direct n\'est pas disponible ici : le fichier « ' + nom + ' » a été enregistré dans tes téléchargements. Envoie-le par WhatsApp ou par courriel.';
+      } catch (e) { V.erreur = 'Le partage a échoué : ' + ((e && e.message) || e); }
+      ctx.rendre();
+    };
     actions.push(el('button', { class: 'sec', 'data-id': 'detail-favori', 'aria-pressed': favActuel ? 'true' : 'false', onclick: async () => {
       const r = await ctx.ecrire((etat) => (source === 'perso'
         ? M.definirFavoriPerso(etat, { id, favori: !favActuel })
         : M.definirFavoriReference(etat, { modele_ref_id: id, favori: !favActuel, references: refs })));
       if (!r.ok) V.erreur = r.message;
       ctx.rendre(); } }, favActuel ? '★ Retirer des favoris' : '☆ Mettre en favori'));
+    actions.push(el('button', { class: 'sec', 'data-id': 'partager-modele', onclick: partager }, 'Partager ce modèle'));
     if (source === 'reference') {
       actions.push(el('button', { 'data-id': 'copier-reference', onclick: async () => {
         const r = await ctx.ecrire((etat) => M.copierModeleReference(etat, { modele, sports }));

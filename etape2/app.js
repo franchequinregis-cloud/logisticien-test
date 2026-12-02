@@ -2,7 +2,7 @@
 import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
 
-const VERSION = '3d-0.2 (02/12/2026)';
+const VERSION = '3e-0.1 (02/12/2026)';
 const NOM_BASE = 'logisticien-v2-test';
 const racine = document.getElementById('racine');
 
@@ -11,6 +11,23 @@ function telecharger(nom, texte, mime) {
   const url = URL.createObjectURL(new Blob([texte], { type: mime }));
   const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Envoi par le menu Partager d'Android (un fichier .txt : le .json est refusé par Chrome, testé sur le realme) ; sinon téléchargement.
+// Renvoie 'partage' | 'annule' (l'utilisateur a fermé le menu) | 'telechargement'.
+async function partagerFichier(nom, texte, mime, titre) {
+  try {
+    const fichier = new File([texte], nom, { type: mime });
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      await navigator.share({ files: [fichier], title: titre });
+      return 'partage';
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'annule';
+    // toute autre erreur (NotAllowedError…) : on retombe sur le téléchargement
+  }
+  telecharger(nom, texte, mime);
+  return 'telechargement';
 }
 
 async function lire(f) {
@@ -23,7 +40,7 @@ try {
   const bib = await lire('bibliotheque.json');
   const references = (await lire('modeles_reference.json')).modeles;
   const sports = (await lire('sports.json')).sports;
-  const ui = monter(racine, document, { db, donnees: { bib, references, sports }, version: VERSION, nomBase: NOM_BASE, outils: { telecharger } });
+  const ui = monter(racine, document, { db, donnees: { bib, references, sports }, version: VERSION, nomBase: NOM_BASE, outils: { telecharger, partagerFichier } });
   await ui.demarrer();
 } catch (e) {
   racine.textContent = 'Impossible de démarrer : ' + ((e && e.message) || e);

@@ -22,7 +22,8 @@ export const CLE_PROFIL_ACTIF = 'profil_actif';
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
-  const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); }, ...outils };
+  const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
+    partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, ...outils };
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal' };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
