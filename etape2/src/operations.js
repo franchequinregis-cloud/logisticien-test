@@ -76,16 +76,104 @@ export function creerContenant(etat, { nom, ref_type = null }) {
 }
 
 // ---------- Événements et check-lists ----------
-export function creerEvenement(etat, { nom, date_debut, heure_debut = null }) {
+// ---------- Événements (étape 4a) ----------
+const LIMITES_EVENEMENT = { nom: 200, lieu: 200, adresse: 300, participant: 80, participants: 30 };
+const SPORT_PAR_DEFAUT = 'multisports'; // « Autre / multisports » : aucun événement n'est bloqué faute de sport
+
+// Date réelle du calendrier (refuse 2026-02-30), pas seulement la forme AAAA-MM-JJ.
+function dateValide(s) {
+  if (typeof s !== 'string' || !DATE.test(s)) return false;
+  const [a, m, j] = s.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  return d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
+}
+const texteOuNull = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim());
+
+// Participants : simple liste de noms (sans lien entre appareils). Exportée pour que l'écran applique la même règle à l'ajout.
+export function validerParticipants(liste) {
+  if (!Array.isArray(liste)) return refus('PARTICIPANTS_INVALIDES', 'Liste de participants invalide.');
+  if (liste.length > LIMITES_EVENEMENT.participants) return refus('TROP_DE_PARTICIPANTS', 'Trop de participants (' + LIMITES_EVENEMENT.participants + ' au maximum).');
+  const participants = []; const vus = new Set();
+  for (const brut of liste) {
+    const n = typeof brut === 'string' ? brut.trim() : '';
+    if (!n) return refus('PARTICIPANT_VIDE', 'Un nom de participant est vide.');
+    if (n.length > LIMITES_EVENEMENT.participant) return refus('PARTICIPANT_TROP_LONG', 'Un nom de participant est trop long.');
+    const k = nomNorm(n);
+    if (vus.has(k)) return refus('PARTICIPANT_EN_DOUBLE', 'Le participant « ' + n + ' » est en double.');
+    vus.add(k); participants.push(n);
+  }
+  return { ok: true, participants };
+}
+
+// Contrôle et normalise l'ensemble des champs modifiables d'un événement.
+function validerChampsEvenement(c, sports) {
+  const nom = String(c.nom || '').trim();
+  if (!nom) return refus('NOM_VIDE', 'Le nom de l\'événement est obligatoire.');
+  if (nom.length > LIMITES_EVENEMENT.nom) return refus('NOM_TROP_LONG', 'Le nom de l\'événement est trop long.');
+  if (!dateValide(c.date_debut)) return refus('DATE_INVALIDE', 'Date de début invalide.');
+  if (c.heure_debut !== null && !(typeof c.heure_debut === 'string' && HEURE.test(c.heure_debut))) return refus('HEURE_INVALIDE', 'Heure de début invalide.');
+  if (c.date_fin !== null && !dateValide(c.date_fin)) return refus('DATE_FIN_INVALIDE', 'Date de fin invalide.');
+  if (c.heure_fin !== null && !(typeof c.heure_fin === 'string' && HEURE.test(c.heure_fin))) return refus('HEURE_FIN_INVALIDE', 'Heure de fin invalide.');
+  if (c.date_fin !== null && c.date_fin < c.date_debut) return refus('FIN_AVANT_DEBUT', 'La date de fin ne peut pas précéder la date de début.');
+  const memeJour = c.date_fin === null || c.date_fin === c.date_debut;
+  if (memeJour && c.heure_debut !== null && c.heure_fin !== null && c.heure_fin <= c.heure_debut) {
+    return refus('FIN_AVANT_DEBUT', 'L\'heure de fin doit suivre l\'heure de début (pour un événement de nuit, indique la date de fin du lendemain).');
+  }
+  // Sports : au moins un, tous connus, sans doublon.
+  if (!Array.isArray(c.sport_ids)) return refus('SPORT_MANQUANT', 'Choisis au moins un sport.');
+  const sport_ids = [...new Set(c.sport_ids)];
+  if (sport_ids.length === 0) return refus('SPORT_MANQUANT', 'Choisis au moins un sport.');
+  // `sports` absent = liste non contrôlée (sports par défaut ou déjà enregistrés) ; présent = chaque sport doit y figurer.
+  if (sports !== undefined && sport_ids.some((id) => !sports.some((s) => s.id === id))) return refus('SPORT_INCONNU', 'Sport inconnu : choisis dans la liste.');
+  const lieu = texteOuNull(c.lieu);
+  if (lieu !== null && lieu.length > LIMITES_EVENEMENT.lieu) return refus('LIEU_TROP_LONG', 'Le lieu est trop long.');
+  const adresse = texteOuNull(c.adresse);
+  if (adresse !== null && adresse.length > LIMITES_EVENEMENT.adresse) return refus('ADRESSE_TROP_LONGUE', 'L\'adresse est trop longue.');
+  const vp = validerParticipants(c.participants);
+  if (!vp.ok) return vp;
+  const participants = vp.participants;
+  return { ok: true, valeurs: { nom, date_debut: c.date_debut, heure_debut: c.heure_debut, date_fin: c.date_fin, heure_fin: c.heure_fin, sport_ids, lieu, adresse, participants } };
+}
+
+// Création : nom et date de début obligatoires ; fin, horaires, lieu, adresse et participants facultatifs.
+// Sans sport fourni, « Autre / multisports » est retenu. Une check-list vide est créée avec l'événement.
+export function creerEvenement(etat, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [] }) {
   const pid = exigerProfil(etat);
-  const n = String(nom || '').trim();
-  if (!n) return refus('NOM_VIDE', 'Le nom de l\'événement est obligatoire.');
-  if (!DATE.test(date_debut || '')) return refus('DATE_INVALIDE', 'Date de début invalide.');
-  if (heure_debut !== null && !HEURE.test(heure_debut)) return refus('HEURE_INVALIDE', 'Heure de début invalide.');
+  if (sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
+  const v = validerChampsEvenement({ nom, date_debut, heure_debut, date_fin, heure_fin, sport_ids: sport_ids === undefined ? [SPORT_PAR_DEFAUT] : sport_ids, lieu, adresse, participants },
+    sport_ids === undefined ? undefined : sports);
+  if (!v.ok) return v;
   const tx = new Tx(etat);
-  const e = tx.put('evenements', { id: nouvelId(), profil_id: pid, nom: n, date_debut, heure_debut, statut: 'actif', priorite: null, cloture_le: null, consommations: [] });
+  const e = tx.put('evenements', { id: nouvelId(), profil_id: pid, ...v.valeurs, statut: 'actif', priorite: null, cloture_le: null, consommations: [] });
   const cl = tx.put('checklists', { id: nouvelId(), profil_id: pid, evenement_id: e.id });
   return termine(tx, { evenement_id: e.id, checklist_id: cl.id });
+}
+
+// Modification : seulement un événement actif. Un champ non fourni (undefined) reste inchangé ; null efface
+// date_fin, heures, lieu et adresse. Changer la date ou l'heure de début efface le choix de priorité
+// (l'égalité éventuelle n'est plus forcément la même).
+export function modifierEvenement(etat, { evenement_id, sports, ...champs }) {
+  if (champs.sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
+  const tx = new Tx(etat);
+  const e = tx.lire('evenements', evenement_id);
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_MODIFIABLE', 'Un événement terminé ou annulé n\'est plus modifiable.');
+  const fusion = {
+    nom: champs.nom !== undefined ? champs.nom : e.nom,
+    date_debut: champs.date_debut !== undefined ? champs.date_debut : e.date_debut,
+    heure_debut: champs.heure_debut !== undefined ? champs.heure_debut : (e.heure_debut ?? null),
+    date_fin: champs.date_fin !== undefined ? champs.date_fin : (e.date_fin ?? null),
+    heure_fin: champs.heure_fin !== undefined ? champs.heure_fin : (e.heure_fin ?? null),
+    sport_ids: champs.sport_ids !== undefined ? champs.sport_ids : (e.sport_ids ?? [SPORT_PAR_DEFAUT]),
+    lieu: champs.lieu !== undefined ? champs.lieu : (e.lieu ?? null),
+    adresse: champs.adresse !== undefined ? champs.adresse : (e.adresse ?? null),
+    participants: champs.participants !== undefined ? champs.participants : (e.participants ?? []),
+  };
+  const v = validerChampsEvenement(fusion, champs.sport_ids !== undefined ? sports : undefined);
+  if (!v.ok) return v;
+  const debutChange = v.valeurs.date_debut !== e.date_debut || v.valeurs.heure_debut !== (e.heure_debut ?? null);
+  tx.put('evenements', { ...e, ...v.valeurs, priorite: debutChange ? null : e.priorite });
+  return termine(tx, { evenement_id });
 }
 
 // Choix de priorité de l'utilisateur en cas d'égalité exacte de date et d'heure (0 = prioritaire).

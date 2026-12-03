@@ -9,6 +9,8 @@ import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
 import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
 import { brouillonEnCours } from './modeles-edition-ui.js';
+import { pageEvenements, etatEvenementsInitial, reinitEvenements, brouillonEvenementEnCours, blocAccueilEvenements, ouvrirCreation } from './evenements-ui.js';
+import { aujourdhuiLocal } from '../src/evenements.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -16,15 +18,14 @@ export const ROUTES = [
   { id: 'inventaire', libelle: 'Inventaire', icone: '🎒' },
   { id: 'modeles', libelle: 'Modèles', icone: '📋' },
   { id: 'menu', libelle: 'Menu', icone: '☰' }];
-const ATTENTE = {
-  evenements: 'Les événements et leurs check-lists arrivent à l\'étape 4.' };
+const ATTENTE = {};
 export const CLE_PROFIL_ACTIF = 'profil_actif';
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
-  const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
+  const out = { maintenant: () => new Date().toISOString(), aujourdhui: () => aujourdhuiLocal(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
   const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
@@ -32,9 +33,9 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
-    if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+    if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller });
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller, versEvenement, versNouvelEvenement });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -51,7 +52,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; rendre();
   }
   async function creer(nom) {
     try {
@@ -64,14 +65,20 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   const choisir = (id) => activer(id).catch(echec);
   function aller(route) {
     // Modification d'un modèle avec des changements non validés : on reste sur place et on demande confirmation avant d'abandonner.
-    if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = route; S.mod.edition.abandon = false; rendre(); return; }
+    if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = route; S.mod.edition.abandon = false; rendre(); return false; }
+    // Même règle pour le formulaire d'un évènement.
+    if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = route; S.evt.edition.abandon = false; rendre(); return false; }
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
-    reinitModeles(S.mod);
+    reinitModeles(S.mod); reinitEvenements(S.evt);
     S.menuVue = 'principal'; S.confirmProfil = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
+    return true;
   }
+  // Ouvre la fiche d'un évènement (depuis l'accueil) ou le formulaire de création.
+  function versEvenement(id) { if (aller('evenements') === false) return; S.evt.detail = id; S.evt.onglet = 'infos'; rendre(); }
+  function versNouvelEvenement() { if (aller('evenements') === false) return; ouvrirCreation(S.evt); rendre(); }
 
   function formCreation(titre, intro) {
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Prénom ou nom du profil', 'data-id': 'nom-profil', autocomplete: 'off' });
@@ -97,9 +104,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
     const msg = S.sauv.message; S.sauv.message = null;
     return el('div', {}, el('h1', {}, 'Bonjour ' + nom), bandeauRappel(ctx()), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
-      el('section', { class: 'carte' }, el('h2', {}, 'Aucun événement programmé'),
-        el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'),
-        el('button', { disabled: true, 'data-id': 'creer-evenement' }, 'Créer un événement (étape 4)')),
+      blocAccueilEvenements(ctx()),
       el('p', { class: 'note' }, el('button', { class: 'lien', 'data-id': 'vers-inventaire', onclick: () => aller('inventaire') }, 'Voir mon inventaire')));
   }
   function pageAttente(route) {
@@ -152,7 +157,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : S.route === 'modeles' ? pageModeles(ctx()) : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
   }
   function rendre() {
@@ -168,6 +173,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       if (S.ecran === 'app' && ROUTES.some((x) => x.id === r) && r !== S.route) {
         // Retour arrière du téléphone pendant une modification non validée : on demande confirmation et on remet l'adresse de l'écran.
         if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = r; S.mod.edition.abandon = false; try { location.hash = 'modeles'; } catch (_) {} rendre(); return; }
+        if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = r; S.evt.edition.abandon = false; try { location.hash = 'evenements'; } catch (_) {} rendre(); return; }
         S.route = r; rendre(); }
     });
   }

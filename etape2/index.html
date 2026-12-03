@@ -16,7 +16,7 @@
   h2 { font-size:1rem; margin:0 0 8px; border-left:4px solid var(--champagne); padding-left:8px; }
   .carte { background:#fff; border-radius:12px; padding:14px; margin:10px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .note { font-size:.85rem; opacity:.8; }
-  input[type=text] { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; margin:6px 0; color:var(--nuit); }
+  input[type=text], input[type=date], input[type=time] { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; margin:6px 0; color:var(--nuit); }
   button { background:var(--sport); color:#fff; border:0; border-radius:10px; padding:12px 14px; font-size:1rem; min-height:44px; margin:4px 0; }
   button.sec { background:var(--glacier); color:var(--nuit); }
   button.ligne { display:block; width:100%; text-align:left; background:var(--fond); color:var(--nuit); }
@@ -70,6 +70,12 @@
   .deplace { transition: transform .15s ease; }
   .groupe-edition.glisse .groupe-corps { display:none; }
   .groupe-corps { padding-left:6px; border-left:3px solid var(--glacier); margin-bottom:10px; }
+  .badge.a-cloturer { background:#fff3dc; border:1px solid #e0b34f; color:#7a5200; }
+  .badge.termine { background:#e4f1e4; color:#256029; border:1px solid #b5d6b5; }
+  .badge.annule { background:#eceff1; color:#4a5560; border:1px solid #cfd6db; }
+  .case { display:flex; align-items:center; gap:8px; padding:10px 0; font-size:1rem; }
+  .case input { width:22px; height:22px; }
+  .info-ligne { margin:8px 0; }
   .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
   .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
   .fiche { border-bottom:1px solid var(--fond); margin-bottom:8px; padding-bottom:4px; }
@@ -88,6 +94,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=17"></script>
+<script type="module" src="./app.js?v=18"></script>
 </body>
 </html>
