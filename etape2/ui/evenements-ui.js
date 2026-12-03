@@ -161,6 +161,27 @@ function pageFormulaire(ctx) {
     inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
     return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), inp);
   };
+  // Heure en deux listes (heure, minutes) plutôt que le sélecteur d'heure d'Android : ce dernier est un composant du système dont le bouton
+  // « Définir » peut sortir de l'écran (constaté sur le realme, 03/12). Minutes par pas de 5 ; une minute déjà enregistrée hors pas est conservée.
+  const heureEnListes = (cle, libelle, id) => {
+    const p2 = (n) => String(n).padStart(2, '0');
+    const [hh, mm] = b[cle] ? String(b[cle]).split(':') : ['', ''];
+    const minutes = Array.from({ length: 12 }, (_, i) => p2(i * 5));
+    if (mm && !minutes.includes(mm)) { minutes.push(mm); minutes.sort(); }
+    const option = (v, l, choisi) => el('option', { value: v, selected: choisi }, l);
+    const listeH = el('select', { 'data-id': id + '-h', 'aria-label': libelle + ' : heure' },
+      option('', '--', hh === ''), Array.from({ length: 24 }, (_, i) => option(p2(i), p2(i), p2(i) === hh)));
+    const listeM = el('select', { 'data-id': id + '-m', 'aria-label': libelle + ' : minutes', disabled: hh === '' },
+      option('', '--', mm === ''), minutes.map((m) => option(m, m, m === mm)));
+    const maj = () => {
+      if (listeH.value === '') { listeM.value = ''; listeM.disabled = true; b[cle] = ''; }
+      else { if (listeM.value === '') listeM.value = '00'; listeM.disabled = false; b[cle] = listeH.value + ':' + listeM.value; }
+      toucher();
+    };
+    listeH.addEventListener('change', maj); listeM.addEventListener('change', maj);
+    return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle),
+      el('div', { class: 'heure-ligne' }, listeH, el('span', { 'aria-hidden': 'true' }, ':'), listeM));
+  };
   const basculerSport = (id, coche) => {
     const s = new Set(b.sport_ids); if (coche) s.add(id); else s.delete(id);
     b.sport_ids = sports.map((x) => x.id).filter((x) => s.has(x)); toucher();
@@ -190,8 +211,8 @@ function pageFormulaire(ctx) {
 
   return el('div', {}, el('h1', {}, creation ? 'Nouvel évènement' : 'Modifier l\'évènement'),
     el('section', { class: 'carte' }, texte('nom', 'Nom de l\'évènement', 'evt-nom', 200),
-      dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), dateOuHeure('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut', 'time'),
-      dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), dateOuHeure('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin', 'time')),
+      dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
+      dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
     el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
       sports.map((s) => el('label', { class: 'case' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),
