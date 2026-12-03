@@ -24,7 +24,7 @@ export const CLE_PROFIL_ACTIF = 'profil_actif';
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
   const out = { maintenant: () => new Date().toISOString(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal' };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
   const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
@@ -51,7 +51,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; rendre();
   }
   async function creer(nom) {
     try {
@@ -68,7 +68,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     reinitModeles(S.mod);
-    S.menuVue = 'principal'; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
+    S.menuVue = 'principal'; S.confirmProfil = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
   }
@@ -106,6 +106,25 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const r = ROUTES.find((x) => x.id === route);
     return el('div', {}, el('h1', {}, r.libelle), el('section', { class: 'carte' }, el('p', {}, ATTENTE[route])));
   }
+  // Changer de profil ne se fait jamais d'un seul appui : on nomme le profil visé et celui qu'on quitte (décision de Régis, 02/12).
+  function confirmationProfil(profils, actif) {
+    const cible = S.confirmProfil && S.confirmProfil !== actif ? profils.find((p) => p.id === S.confirmProfil) : null;
+    if (!cible) return null;
+    const courant = profils.find((p) => p.id === actif);
+    return el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-profil' },
+      el('p', {}, 'Passer au profil « ' + cible.nom + ' » ? Tu travailleras alors sur ses données (inventaire, modèles, évènements) et non plus sur celles de « ' + courant.nom + ' ».'),
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'confirmer-profil', onclick: () => choisir(cible.id) }, 'Passer à ' + cible.nom),
+        el('button', { class: 'sec', 'data-id': 'annuler-profil', onclick: () => { S.confirmProfil = null; rendre(); } }, 'Annuler')));
+  }
+  // Le nom du profil actif est visible en haut de tous les écrans principaux (pastille colorée stable + nom).
+  function classeProfil(nom) { let h = 0; for (const c of nom) h = (h * 31 + c.codePointAt(0)) >>> 0; return 'pp' + (h % 6); }
+  function enteteProfil() {
+    const nom = S.etat.lire('profils', S.etat.profilId).nom;
+    return el('div', { class: 'profil-actif', role: 'status', 'data-id': 'profil-actif' },
+      el('span', { class: 'pastille-profil ' + classeProfil(nom), 'aria-hidden': 'true' }, [...nom.trim()][0].toUpperCase()),
+      el('span', { class: 'profil-nom' }, 'Profil : ' + nom));
+  }
   function pageMenu() {
     if (S.menuVue === 'achats') return pageAchats(ctx());
     const nbAchats = articlesAAcheter(S.etat).compteur;
@@ -114,8 +133,9 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
     return el('div', {}, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
-        ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => choisir(p.id) },
+        ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => { S.confirmProfil = p.id; rendre(); } },
           p.nom + (p.id === actif ? ' (actif)' : ''))),
+        confirmationProfil(profils, actif),
         champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
       el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
         el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
@@ -133,7 +153,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   function ecranApp() {
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : S.route === 'modeles' ? pageModeles(ctx()) : pageAttente(S.route);
-    dessiner(el('main', {}, bandeau(), page), barre());
+    dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
   }
   function rendre() {
     if (S.ecran === 'creer') return ecranSansProfil();
