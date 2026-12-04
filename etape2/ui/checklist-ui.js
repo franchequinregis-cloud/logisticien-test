@@ -1,0 +1,365 @@
+// Écran « Check-list » d'un évènement (étape 4b-2) : lignes par groupe, ajout d'un modèle (avec choix des lignes), ajout d'un article,
+// groupes, quantité, note, déplacement, retrait, association d'un contenant, « Enregistrer comme modèle ».
+// Chaque action s'enregistre aussitôt (maître §8.4) : pas de brouillon ici. Seule la zone de la check-list est redessinée.
+// Les coches, le rangement et le chargement arrivent en 4c et 4d.
+import * as Ops from '../src/operations.js';
+import * as K from '../src/checklist.js';
+import * as V from '../src/evenements.js';
+import * as M from '../src/modeles.js';
+import { cleRef } from '../src/ids.js';
+import { formaterQuantite, listeContenants, typesContenants } from '../src/inventaire-vue.js';
+import { champSelectFiltrable } from './champs.js';
+
+export const etatChecklistInitial = () => ({
+  evenement_id: null, mode: 'liste', ouvert: null, message: null, erreur: null,
+  modele: { onglet: null, q: '', choisi: null, cles: null, doublons: null, erreur: null },
+  article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
+  groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
+  ligne: { retirer: null, erreur: null, associer: null },
+  enreg: null,
+});
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
+export function pageChecklist(ctx, e) {
+  const { el, S } = ctx; const E = S.evt;
+  if (!E.cl || E.cl.evenement_id !== e.id) E.cl = { ...etatChecklistInitial(), evenement_id: e.id };
+  const CL = E.cl; const actif = e.statut === 'actif';
+  const racine = el('div', { 'data-id': 'zone-checklist' });
+  const sports = ctx.donnees.sports || []; const references = ctx.donnees.references || [];
+  const idChecklist = () => V.checklistDeEvenement(S.etat, e.id).id;
+  const dessiner = () => racine.replaceChildren(...[contenu()].flat(Infinity).filter(Boolean)); // à plat : un navigateur refuse un tableau comme enfant
+  const ouvrirMode = (mode) => { CL.mode = mode; CL.message = null; CL.erreur = null; dessiner(); };
+  const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; dessiner(); };
+
+  // Bannière fixe au-dessus des onglets du bas (confirmations), comme pour les modèles et les évènements.
+  const bandeauConfirm = (id, texte, ...boutons) => el('div', { class: 'bandeau-fixe', 'data-id': 'bandeau-' + id },
+    el('div', { class: 'confirm', role: 'alert', 'data-id': id }, texte + ' ', ...boutons));
+
+  // Exécute une écriture et revient sur l'écran : message de succès ou message d'erreur de la logique.
+  async function agir(fn, succes) {
+    const r = await ctx.ecrire(fn);
+    if (!r.ok) CL.erreur = r.message; else { CL.erreur = null; if (succes) CL.message = succes(r); }
+    dessiner(); return r;
+  }
+  const texteQuantite = (l) => formaterQuantite(l.quantite, l.unite || 'unité');
+
+  // ---------- Liste ----------
+  function pastilleContenant(l) {
+    return l.est_contenant ? el('span', { class: 'badge mobilise', 'data-id': 'pastille-contenant-' + l.besoin_id }, l.contenant_associe_nom ? 'Contenant : ' + l.contenant_associe_nom : 'Contenant à associer') : null;
+  }
+  function panneauAssocier(l, vue) {
+    const A = CL.ligne.associer;
+    const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'assoc-erreur-' + l.besoin_id });
+    const montrer = (m) => { erreur.textContent = m || ''; };
+    if (A.mode === 'choisir') {
+      const pris = new Set(vue.groupes.flatMap((g) => g.lignes).filter((x) => x.besoin_id !== l.besoin_id && x.contenant_associe_id).map((x) => x.contenant_associe_id));
+      const dispo = listeContenants(S.etat).filter((c) => !pris.has(c.id));
+      const options = [{ v: '', l: 'Choisir un contenant…' }, ...dispo.map((c) => ({ v: c.id, l: c.nom + ' (' + c.typeNom + ')' }))];
+      const sel = el('select', { 'data-id': 'assoc-contenant-' + l.besoin_id, 'aria-label': 'Contenant à associer' },
+        options.map((o) => el('option', { value: o.v, selected: A.choix === o.v }, o.l)));
+      sel.addEventListener('change', (ev) => { A.choix = ev.target.value; montrer(null); });
+      return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
+        el('h2', {}, 'Associer un contenant'),
+        dispo.length ? sel : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
+        erreur,
+        el('div', { class: 'actions' },
+          dispo.length ? el('button', { 'data-id': 'assoc-valider-' + l.besoin_id, onclick: async () => {
+            if (!A.choix) return montrer('Choisis un contenant.');
+            const r = await agir((etat) => Ops.associerContenant(etat, { besoin_id: l.besoin_id, contenant_id: A.choix }), () => 'Contenant associé à « ' + l.nom + ' ».');
+            if (r.ok) CL.ligne.associer = null; dessiner(); } }, 'Associer') : null,
+          el('button', { class: 'sec', 'data-id': 'assoc-creer-' + l.besoin_id, onclick: () => { A.mode = 'creer'; dessiner(); } }, 'Créer un nouveau contenant'),
+          el('button', { class: 'lien', 'data-id': 'assoc-annuler-' + l.besoin_id, onclick: () => { CL.ligne.associer = null; dessiner(); } }, 'Annuler')));
+    }
+    const types = typesContenants(S.etat);
+    const optionsType = [{ v: '', l: 'Choisir…' }, ...types.map((t) => ({ v: t.id, l: t.nom })), { v: 'AUCUN', l: 'Autre (type non précisé)' }];
+    const nomInput = el('input', { type: 'text', maxlength: 100, value: A.nom, placeholder: 'Nom du contenant', 'aria-label': 'Nom du nouveau contenant', 'data-id': 'assoc-nom-' + l.besoin_id });
+    const saisie = (ev) => { A.nom = ev.target.value; montrer(null); };
+    nomInput.addEventListener('input', saisie); nomInput.addEventListener('change', saisie);
+    return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
+      el('h2', {}, 'Nouveau contenant'),
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Nom (unique dans ton profil)'), nomInput),
+      champSelectFiltrable(el, A, 'type', optionsType, { libelle: 'Type', id: 'assoc-type-' + l.besoin_id, fixes: ['AUCUN'], surChangement: () => montrer(null) }),
+      erreur,
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'assoc-creer-valider-' + l.besoin_id, onclick: async () => {
+          if (!String(A.nom).trim()) return montrer('Le nom du contenant est obligatoire.');
+          if (A.type === '') return montrer('Choisis un type de contenant, ou « Autre ».');
+          const c = await ctx.ecrire((etat) => Ops.creerContenant(etat, { nom: A.nom, ref_type: A.type === 'AUCUN' ? null : A.type }));
+          if (!c.ok) return montrer(c.message);
+          const r = await ctx.ecrire((etat) => Ops.associerContenant(etat, { besoin_id: l.besoin_id, contenant_id: c.id }));
+          CL.ligne.associer = null;
+          if (!r.ok) CL.erreur = 'Contenant « ' + A.nom.trim() + ' » créé dans ton inventaire, mais pas associé : ' + r.message;
+          else CL.message = 'Contenant « ' + A.nom.trim() + ' » créé et associé à « ' + l.nom + ' ».';
+          dessiner(); } }, 'Créer et associer'),
+        el('button', { class: 'sec', 'data-id': 'assoc-retour-' + l.besoin_id, onclick: () => { A.mode = 'choisir'; dessiner(); } }, 'Retour'),
+        el('button', { class: 'lien', 'data-id': 'assoc-annuler-' + l.besoin_id, onclick: () => { CL.ligne.associer = null; dessiner(); } }, 'Annuler')));
+  }
+  function detailLigne(l, vue) {
+    const erreur = CL.ligne.erreur && CL.ligne.erreur.besoin_id === l.besoin_id ? CL.ligne.erreur.message : null;
+    const changerQuantite = async (q) => {
+      CL.ligne.erreur = null;
+      const r = await ctx.ecrire((etat) => Ops.modifierQuantiteBesoin(etat, { besoin_id: l.besoin_id, quantite: q }));
+      if (!r.ok) CL.ligne.erreur = { besoin_id: l.besoin_id, message: r.message };
+      dessiner();
+    };
+    const champQ = el('input', { type: 'text', inputmode: 'numeric', value: String(l.quantite), 'aria-label': 'Quantité de ' + l.nom, 'data-id': 'ligne-quantite-' + l.besoin_id });
+    champQ.addEventListener('change', (ev) => {
+      const t = String(ev.target.value).trim();
+      if (!/^\d+$/.test(t) || Number(t) < 1) { CL.ligne.erreur = { besoin_id: l.besoin_id, message: 'La quantité doit être un nombre entier d\'au moins 1.' }; return dessiner(); }
+      if (Number(t) !== l.quantite) changerQuantite(Number(t));
+    });
+    const champNote = el('input', { type: 'text', maxlength: 500, value: l.note || '', placeholder: 'Note (facultative)', 'aria-label': 'Note de ' + l.nom, 'data-id': 'ligne-note-' + l.besoin_id });
+    champNote.addEventListener('change', async (ev) => {
+      const r = await ctx.ecrire((etat) => K.modifierNote(etat, { besoin_id: l.besoin_id, note: ev.target.value }));
+      if (!r.ok) CL.ligne.erreur = { besoin_id: l.besoin_id, message: r.message };
+      dessiner();
+    });
+    const optionsGroupe = [{ v: '', l: 'Hors groupe de matériel' }, ...vue.groupes.filter((g) => g.id).map((g) => ({ v: g.id, l: g.nom }))];
+    const groupeActuel = vue.groupes.find((g) => g.lignes.some((x) => x.besoin_id === l.besoin_id));
+    const selGroupe = el('select', { 'data-id': 'ligne-groupe-' + l.besoin_id, 'aria-label': 'Groupe de ' + l.nom },
+      optionsGroupe.map((o) => el('option', { value: o.v, selected: (groupeActuel && groupeActuel.id ? groupeActuel.id : '') === o.v }, o.l)));
+    selGroupe.addEventListener('change', async (ev) => {
+      const r = await ctx.ecrire((etat) => K.deplacerBesoinDansGroupe(etat, { besoin_id: l.besoin_id, groupe_id: ev.target.value === '' ? null : ev.target.value }));
+      if (!r.ok) CL.ligne.erreur = { besoin_id: l.besoin_id, message: r.message };
+      dessiner();
+    });
+    const confirmerRetrait = CL.ligne.retirer === l.besoin_id;
+    return el('div', { class: 'detail-ligne', 'data-id': 'detail-' + l.besoin_id },
+      el('div', { class: 'qte-ligne' },
+        el('button', { class: 'sec', 'data-id': 'ligne-moins-' + l.besoin_id, 'aria-label': 'Moins', disabled: l.quantite <= 1, onclick: () => changerQuantite(l.quantite - 1) }, '−'),
+        champQ,
+        el('button', { class: 'sec', 'data-id': 'ligne-plus-' + l.besoin_id, 'aria-label': 'Plus', onclick: () => changerQuantite(l.quantite + 1) }, '+')),
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Groupe'), selGroupe),
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Note'), champNote),
+      l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
+        onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
+        l.contenant_associe_id ? 'Changer de contenant' : 'Associer un contenant')) : null,
+      CL.ligne.associer && CL.ligne.associer.besoin_id === l.besoin_id ? panneauAssocier(l, vue) : null,
+      erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-ligne-' + l.besoin_id }, erreur) : null,
+      confirmerRetrait
+        ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-retrait-' + l.besoin_id }, 'Retirer « ' + l.nom + ' » de la check-list ? ',
+            el('button', { class: 'danger', 'data-id': 'ligne-retirer-confirmer-' + l.besoin_id, onclick: async () => {
+              CL.ligne.retirer = null; CL.ouvert = null;
+              await agir((etat) => Ops.retirerBesoin(etat, { besoin_id: l.besoin_id }), () => '« ' + l.nom + ' » retiré de la check-list.'); } }, 'Oui, retirer'),
+            el('button', { class: 'sec', 'data-id': 'ligne-retirer-annuler-' + l.besoin_id, onclick: () => { CL.ligne.retirer = null; dessiner(); } }, 'Non'))
+        : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.besoin_id, onclick: () => { CL.ligne.retirer = l.besoin_id; dessiner(); } }, 'Retirer de la check-list')));
+  }
+  function ligneEl(l, vue) {
+    const ouvert = CL.ouvert === l.besoin_id;
+    return el('div', { class: 'article', 'data-id': 'ligne-' + l.besoin_id },
+      el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
+        onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
+        el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.note ? ' · ' + l.note : ''))),
+      ouvert && actif ? detailLigne(l, vue) : null);
+  }
+  function groupeEl(g, vue) {
+    const idg = g.id || 'hors';
+    const renom = CL.groupe.renommer && CL.groupe.renommer.id === g.id ? CL.groupe.renommer : null;
+    const erreurG = CL.groupe.erreur && CL.groupe.erreur.id === idg ? CL.groupe.erreur.message : null;
+    let entete;
+    if (renom) {
+      const inp = el('input', { type: 'text', maxlength: 200, value: renom.nom, 'aria-label': 'Nouveau nom du groupe', 'data-id': 'groupe-renommer-nom' });
+      const saisie = (ev) => { renom.nom = ev.target.value; };
+      inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
+      entete = el('div', { class: 'champ' }, inp, el('div', { class: 'actions' },
+        el('button', { 'data-id': 'groupe-renommer-valider', onclick: async () => {
+          const r = await ctx.ecrire((etat) => K.renommerGroupe(etat, { groupe_id: g.id, nom: renom.nom }));
+          if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.renommer = null; CL.groupe.erreur = null; }
+          dessiner(); } }, 'Enregistrer'),
+        el('button', { class: 'sec', 'data-id': 'groupe-renommer-annuler', onclick: () => { CL.groupe.renommer = null; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
+    } else {
+      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')'),
+        actif && g.id ? el('div', { class: 'actions' },
+          el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
+          el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: async () => {
+            const r = await ctx.ecrire((etat) => K.supprimerGroupe(etat, { groupe_id: g.id }));
+            if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.erreur = null; CL.message = 'Groupe « ' + g.nom + ' » supprimé.'; }
+            dessiner(); } }, 'Supprimer')) : null);
+    }
+    return el('section', { class: 'carte', 'data-id': 'groupe-' + idg }, entete,
+      erreurG ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-groupe-' + idg }, erreurG) : null,
+      g.lignes.length ? g.lignes.map((l) => ligneEl(l, vue)) : el('p', { class: 'note' }, 'Aucune ligne dans ce groupe.'));
+  }
+  function panneauGroupeNouveau() {
+    const inp = el('input', { type: 'text', maxlength: 200, value: CL.groupe.nom, placeholder: 'Nom du groupe (ex. Vélo, Soins)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'groupe-nom' });
+    const saisie = (ev) => { CL.groupe.nom = ev.target.value; };
+    inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
+    const erreurG = CL.groupe.erreur && CL.groupe.erreur.id === 'nouveau' ? CL.groupe.erreur.message : null;
+    return el('section', { class: 'carte', 'data-id': 'panneau-groupe' }, el('h2', {}, 'Nouveau groupe'), inp,
+      erreurG ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-groupe-nouveau' }, erreurG) : null,
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'groupe-creer', onclick: async () => {
+          const r = await ctx.ecrire((etat) => K.ajouterGroupe(etat, { checklist_id: idChecklist(), nom: CL.groupe.nom }));
+          if (!r.ok) { CL.groupe.erreur = { id: 'nouveau', message: r.message }; return dessiner(); }
+          CL.message = 'Groupe « ' + CL.groupe.nom.trim() + ' » créé.'; CL.groupe.nouveau = false; CL.groupe.nom = ''; CL.groupe.erreur = null; dessiner(); } }, 'Créer le groupe'),
+        el('button', { class: 'sec', 'data-id': 'groupe-annuler', onclick: () => { CL.groupe.nouveau = false; CL.groupe.nom = ''; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
+  }
+  function panneauEnregistrer() {
+    const inp = el('input', { type: 'text', maxlength: 200, value: CL.enreg.nom, 'aria-label': 'Nom du modèle', 'data-id': 'enreg-nom' });
+    const saisie = (ev) => { CL.enreg.nom = ev.target.value; };
+    inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
+    return el('section', { class: 'carte', 'data-id': 'panneau-enregistrer' }, el('h2', {}, 'Enregistrer comme modèle'),
+      el('p', { class: 'note' }, 'Une copie indépendante de cette check-list sera ajoutée à « Mes modèles » (tous les articles y sont « Indispensable »).'),
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Nom du modèle'), inp),
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'enreg-valider', onclick: async () => {
+          const r = await ctx.ecrire((etat) => K.modeleDepuisChecklist(etat, { checklist_id: idChecklist(), nom: CL.enreg.nom, sports }));
+          CL.enreg = null;
+          if (!r.ok) CL.erreur = r.message; else { CL.erreur = null; CL.message = 'Modèle « ' + r.nom + ' » enregistré dans Mes modèles.'; }
+          dessiner(); } }, 'Enregistrer'),
+        el('button', { class: 'sec', 'data-id': 'enreg-annuler', onclick: () => { CL.enreg = null; dessiner(); } }, 'Annuler')));
+  }
+  function vueListe() {
+    const vue = K.checklistAffichable(S.etat, idChecklist());
+    return [
+      el('p', { class: 'note', 'data-id': 'checklist-resume' }, vue.nb_lignes ? pluriel(vue.nb_lignes, 'ligne') + ' dans la check-list.' : 'La check-list est vide.'),
+      CL.message ? el('p', { class: 'ok', role: 'status', 'data-id': 'message-checklist' }, CL.message) : null,
+      CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
+      actif ? el('div', { class: 'actions' },
+        el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
+        el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; ouvrirMode('article'); } }, 'Ajouter un article'),
+        el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe'))
+        : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Évènement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
+      actif && CL.groupe.nouveau ? panneauGroupeNouveau() : null,
+      vue.groupes.length ? vue.groupes.map((g) => groupeEl(g, vue))
+        : (actif ? el('p', { class: 'note', 'data-id': 'checklist-vide' }, 'Ajoute un modèle pour partir d\'une liste toute prête, ou des articles un par un.') : null),
+      vue.nb_lignes ? el('div', { class: 'ligne-actions' }, CL.enreg ? null : el('button', { class: 'lien', 'data-id': 'cl-enregistrer-modele', onclick: () => { CL.enreg = { nom: e.nom }; CL.message = null; CL.erreur = null; dessiner(); } }, 'Enregistrer comme modèle')) : null,
+      CL.enreg ? panneauEnregistrer() : null,
+    ];
+  }
+
+  // ---------- Ajout d'un modèle ----------
+  function vueModele() {
+    const Mo = CL.modele;
+    const entete = [el('button', { class: 'lien', 'data-id': Mo.choisi ? 'modele-retour-choix' : 'modele-retour-liste', onclick: () => { if (Mo.choisi) { Mo.choisi = null; Mo.cles = null; Mo.doublons = null; Mo.erreur = null; dessiner(); } else retourListe(); } },
+      Mo.choisi ? '← Choisir un autre modèle' : '← Retour à la check-list'), el('h2', {}, 'Ajouter un modèle')];
+    if (!Mo.choisi) return [...entete, choixModele()];
+    return [...entete, selectionModele()];
+  }
+  function choixModele() {
+    const recents = M.listerRecents(S.etat, { references, sports });
+    if (!Mo().onglet) Mo().onglet = recents.length ? 'recents' : (S.etat.lister('modeles_perso').length ? 'perso' : 'reference');
+    const Mo_ = Mo();
+    const zone = el('div', { 'data-id': 'liste-modeles' });
+    const onglet = (id, lib) => el('button', { class: 'seg' + (Mo_.onglet === id ? ' actif' : ''), 'data-id': 'modele-onglet-' + id, 'aria-pressed': Mo_.onglet === id ? 'true' : 'false', onclick: () => { Mo_.onglet = id; dessiner(); } }, lib);
+    const liste = () => {
+      let l;
+      if (Mo_.onglet === 'recents') l = recents;
+      else if (Mo_.onglet === 'perso') l = M.listerMesModeles(S.etat, { sports, requete: Mo_.q }).map((m) => ({ ...m, source: 'perso' }));
+      else l = M.listerReferences(S.etat, { references, sports, requete: Mo_.q }).map((m) => ({ ...m, source: 'reference' }));
+      if (!l.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-modele' }, Mo_.onglet === 'recents' ? 'Aucun modèle récent.' : 'Aucun modèle ne correspond.'));
+      zone.replaceChildren(el('div', {}, l.map((m) => el('button', { class: 'ligne', 'data-id': 'modele-choisir-' + m.source + '-' + m.id,
+        onclick: () => { Mo_.choisi = { source: m.source, id: m.id }; Mo_.cles = null; Mo_.doublons = null; Mo_.erreur = null; dessiner(); } },
+        el('span', { class: 'article-nom' }, m.nom), el('br'), el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · '))))));
+    };
+    liste();
+    const recherche = Mo_.onglet !== 'recents' ? el('input', { type: 'text', value: Mo_.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'modele-recherche',
+      oninput: (ev) => { Mo_.q = ev.target.value; liste(); } }) : null;
+    return el('div', {}, el('div', { class: 'segment' }, recents.length ? onglet('recents', 'Récents') : null, onglet('perso', 'Mes modèles'), onglet('reference', 'Référence')), recherche, zone);
+  }
+  const Mo = () => CL.modele;
+  function modeleChoisi() {
+    const c = Mo().choisi;
+    return c.source === 'perso' ? S.etat.lire('modeles_perso', c.id) : references.find((m) => m.id === c.id);
+  }
+  function selectionModele() {
+    const Mo_ = Mo(); const modele = modeleChoisi();
+    if (!modele) { Mo_.choisi = null; return choixModele(); }
+    const lignes = K.lignesDuModele(S.etat, modele);
+    if (!Mo_.cles) Mo_.cles = new Set(K.clesParDefaut(S.etat, modele));
+    const compteur = el('p', { class: 'note', 'data-id': 'modele-compteur', role: 'status' });
+    const majCompteur = () => { compteur.textContent = Mo_.cles.size + ' ligne' + (Mo_.cles.size > 1 ? 's' : '') + ' cochée' + (Mo_.cles.size > 1 ? 's' : '') + ' sur ' + lignes.length; };
+    majCompteur();
+    const groupes = []; // dans l'ordre d'apparition
+    for (const l of lignes) { let g = groupes.find((x) => x.nom === l.groupe_nom && x.hors === l.hors_groupe); if (!g) { g = { nom: l.groupe_nom, hors: l.hors_groupe, lignes: [] }; groupes.push(g); } g.lignes.push(l); }
+    const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'modele-erreur' }, Mo_.erreur || '');
+    async function ajouter(fusion) {
+      const cles = [...Mo_.cles];
+      if (!cles.length) { Mo_.erreur = 'Coche au moins une ligne à ajouter.'; erreur.textContent = Mo_.erreur; return; }
+      if (!fusion) {
+        const d = K.doublonsSelection(S.etat, { checklist_id: idChecklist(), modele, cles });
+        if (d.length) { Mo_.doublons = d.map((r) => (S.etat.article(r) || { nom: cleRef(r) }).nom); return dessiner(); }
+      }
+      Mo_.doublons = null;
+      const r = await ctx.ecrire((etat) => K.ajouterModele(etat, { checklist_id: idChecklist(), modele, source: Mo_.choisi.source, cles, references }));
+      if (!r.ok) { Mo_.erreur = r.message; return dessiner(); }
+      CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele;
+      CL.message = '« ' + modele.nom + ' » ajouté : ' + pluriel(r.ajoutes, 'ligne') + ' ajoutée' + (r.ajoutes > 1 ? 's' : '')
+        + (r.fusionnes ? ', ' + pluriel(r.fusionnes, 'quantité') + ' augmentée' + (r.fusionnes > 1 ? 's' : '') : '') + '.';
+      dessiner();
+    }
+    const bandeau = Mo_.doublons ? bandeauConfirm('confirmation-doublons',
+      (Mo_.doublons.length > 1 ? Mo_.doublons.length + ' articles de ta sélection sont déjà dans la check-list' : '« ' + Mo_.doublons[0] + ' » est déjà dans la check-list')
+        + ' (' + Mo_.doublons.slice(0, 4).join(', ') + (Mo_.doublons.length > 4 ? '…' : '') + ') : leur quantité augmentera.',
+      el('button', { class: 'danger', 'data-id': 'doublons-ajouter', onclick: () => ajouter(true) }, 'Ajouter'),
+      el('button', { class: 'sec', 'data-id': 'doublons-annuler', onclick: () => { Mo_.doublons = null; dessiner(); } }, 'Annuler')) : null;
+    return el('div', { 'data-id': 'selection-modele' },
+      el('p', { class: 'article-nom' }, modele.nom), compteur,
+      el('div', { class: 'actions' },
+        el('button', { class: 'sec', 'data-id': 'modele-tout-cocher', onclick: () => { Mo_.cles = new Set(lignes.map((l) => l.cle)); dessiner(); } }, 'Tout cocher'),
+        el('button', { class: 'sec', 'data-id': 'modele-tout-decocher', onclick: () => { Mo_.cles = new Set(); dessiner(); } }, 'Tout décocher')),
+      groupes.map((g) => el('section', { class: 'carte' }, el('h2', {}, g.nom),
+        g.lignes.map((l) => el('label', { class: 'case ligne-modele' },
+          el('input', { type: 'checkbox', checked: Mo_.cles.has(l.cle), 'data-id': 'modele-ligne-' + l.cle, onchange: (ev) => { if (ev.target.checked) Mo_.cles.add(l.cle); else Mo_.cles.delete(l.cle); Mo_.erreur = null; erreur.textContent = ''; majCompteur(); } }),
+          ' ', el('span', { class: 'article-nom' }, l.nom), ' ', el('span', { class: 'note' }, formaterQuantite(l.quantite, l.unite || 'unité')),
+          el('span', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
+            l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null),
+          l.note ? el('div', { class: 'note' }, l.note) : null)))),
+      erreur,
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'modele-ajouter', onclick: () => ajouter(false) }, 'Ajouter à la check-list'),
+        el('button', { class: 'sec', 'data-id': 'modele-annuler', onclick: () => retourListe() }, 'Annuler')),
+      bandeau);
+  }
+
+  // ---------- Ajout d'un article ----------
+  function vueArticle() {
+    const A = CL.article;
+    const vue = K.checklistAffichable(S.etat, idChecklist());
+    const info = el('p', { role: 'status', 'data-id': 'article-confirmation', class: A.erreur ? 'erreur-champ' : 'ok' }, A.erreur || A.dernier || '');
+    const resultats = el('div', { 'data-id': 'resultats-article' });
+    async function ajouter(r, fusionner) {
+      const groupe_id = A.groupe_id === '' ? null : A.groupe_id;
+      const res = await ctx.ecrire((etat) => K.ajouterArticle(etat, { checklist_id: idChecklist(), ref: r.ref, quantite: 1, groupe_id, fusionner }));
+      if (!res.ok && res.code === 'DOUBLON') { A.doublon = { ref: r.ref, nom: r.nom, quantite: res.quantite_actuelle }; A.erreur = null; return dessiner(); }
+      A.doublon = null;
+      if (!res.ok) { A.erreur = res.message; A.dernier = null; } else { A.erreur = null; A.dernier = fusionner ? 'Quantité augmentée : ' + r.nom : 'Ajouté : ' + r.nom; }
+      dessiner();
+    }
+    const majResultats = () => {
+      const { resultats: l, total } = M.rechercherArticles(S.etat, A.q);
+      if (String(A.q).trim().length < 2) return resultats.replaceChildren(el('p', { class: 'note' }, 'Tape au moins deux lettres (ex. gants, sac, gel).'));
+      if (!total) return resultats.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-article' }, 'Aucun article ne correspond.'));
+      resultats.replaceChildren(el('div', {}, l.map((r) => el('div', { class: 'ligne-ajout', 'data-id': 'resultat-' + cleRef(r.ref) },
+        el('div', {}, el('div', { class: 'article-nom' }, r.nom, r.perso ? el('span', { class: 'badge' }, 'Personnel') : null, r.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
+          el('div', { class: 'note' }, r.categorie)),
+        el('button', { 'data-id': 'article-ajouter-' + cleRef(r.ref), onclick: () => ajouter(r, false) }, 'Ajouter'))),
+        total > l.length ? el('p', { class: 'note' }, total + ' résultats : affine ta recherche pour voir les autres.') : null));
+    };
+    majResultats();
+    const selGroupe = el('select', { 'data-id': 'article-groupe', 'aria-label': 'Groupe de destination' },
+      [{ v: '', l: 'Hors groupe de matériel' }, ...vue.groupes.filter((g) => g.id).map((g) => ({ v: g.id, l: g.nom }))].map((o) => el('option', { value: o.v, selected: A.groupe_id === o.v }, o.l)));
+    selGroupe.addEventListener('change', (ev) => { A.groupe_id = ev.target.value; });
+    const bandeau = A.doublon ? bandeauConfirm('confirmation-article-doublon',
+      '« ' + A.doublon.nom + ' » est déjà dans la check-list (quantité ' + A.doublon.quantite + '). Ajouter 1 de plus ?',
+      el('button', { class: 'danger', 'data-id': 'article-doublon-ajouter', onclick: () => ajouter({ ref: A.doublon.ref, nom: A.doublon.nom }, true) }, 'Ajouter'),
+      el('button', { class: 'sec', 'data-id': 'article-doublon-annuler', onclick: () => { A.doublon = null; dessiner(); } }, 'Annuler')) : null;
+    return [
+      el('button', { class: 'lien', 'data-id': 'article-retour', onclick: () => retourListe() }, '← Retour à la check-list'),
+      el('section', { class: 'carte', 'data-id': 'panneau-article' }, el('h2', {}, 'Ajouter un article'),
+        el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ajouter dans'), selGroupe),
+        el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'article-recherche', oninput: (ev) => { A.q = ev.target.value; majResultats(); } }),
+        info, resultats,
+        el('button', { class: 'sec', 'data-id': 'article-termine', onclick: () => retourListe() }, 'Terminé')),
+      bandeau];
+  }
+
+  function contenu() {
+    if (CL.mode === 'modele' && actif) return vueModele();
+    if (CL.mode === 'article' && actif) return vueArticle();
+    return vueListe();
+  }
+  dessiner();
+  return racine;
+}

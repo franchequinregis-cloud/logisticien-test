@@ -77,6 +77,12 @@
   .case input { width:22px; height:22px; }
   .info-ligne { margin:8px 0; }
   .heure-ligne { display:flex; align-items:center; gap:8px; }
+  .qte-ligne { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .qte-ligne input { width:90px; text-align:center; }
+  .qte-ligne button { min-width:44px; }
+  .detail-ligne { padding:4px 0 8px; border-top:1px solid var(--glacier); margin-top:6px; }
+  .entete-groupe { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .ligne-modele { display:block; margin:6px 0; }
   .heure-ligne select { flex:1; margin:6px 0; }
   .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
   .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
@@ -96,6 +102,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=19"></script>
+<script type="module" src="./app.js?v=20"></script>
 </body>
 </html>

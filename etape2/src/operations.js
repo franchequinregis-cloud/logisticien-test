@@ -11,6 +11,8 @@ const entier = (n) => Number.isInteger(n);
 const nomNorm = (s) => String(s).trim().toLocaleLowerCase('fr');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_QUANTITE = 100000; // même limite que dans les modèles
+const MAX_NOTE = 500;
 
 // Applique le résultat d'une opération à l'état en mémoire (si elle a réussi).
 export function jouer(etat, resultat) {
@@ -223,6 +225,7 @@ export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) 
 
 function creerBesoinTx(tx, { checklist_id, ref, quantite, groupe_id = null, provenance = { type: 'perso' }, note = null }) {
   if (!entier(quantite) || quantite < 1) return refus('QUANTITE_INVALIDE', 'La quantité doit être un nombre entier d\'au moins 1.');
+  if (quantite > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité est trop grande.');
   const a = tx.article(ref);
   if (!a) return refus('ARTICLE_INCONNU', 'Article introuvable : ' + cleRef(ref));
   if (groupe_id !== null) {
@@ -247,48 +250,100 @@ export function ajouterBesoin(etat, args) {
 }
 
 // Articles du modèle déjà présents dans la check-list (pour l'avertissement Ajouter / Annuler).
+// Besoin existant de même article vers lequel on fusionne (jamais pour un contenant : chaque ligne « contenant » reste distincte).
+function besoinFusionnable(tx, checklist_id, ref) {
+  const k = cleRef(ref);
+  return C.besoinsDeChecklist(tx, checklist_id).find((b) => cleRef(b.ref) === k && !(tx.article(b.ref) || {}).peut_etre_contenant) || null;
+}
+const refDeLigneModele = (l) => l.ref || { source: 'bibliotheque', id: l.article_id };
+function fusionNote(a, b) {
+  const x = a || null; const y = b || null;
+  if (!y || x === y) return x;
+  if (!x) return y;
+  const j = x + ' ; ' + y;
+  return j.length > MAX_NOTE ? x : j;
+}
+
+// Articles du modèle déjà présents dans la check-list (une seule fois chacun, contenants exclus) : l'écran demande « Ajouter » ou « Annuler ».
 export function doublonsAvecModele(etat, { checklist_id, modele }) {
-  const presents = new Set(C.besoinsDeChecklist(etat, checklist_id).map((b) => cleRef(b.ref)));
-  const res = [];
+  const vue = etat instanceof Tx ? etat : new Tx(etat);
+  const vus = new Set(); const res = [];
   for (const g of modele.groupes) for (const l of g.lignes) {
-    const ref = l.ref || { source: 'bibliotheque', id: l.article_id };
-    if (presents.has(cleRef(ref))) res.push(ref);
+    const ref = refDeLigneModele(l);
+    const k = cleRef(ref);
+    if (vus.has(k)) continue;
+    if (besoinFusionnable(vue, checklist_id, ref)) { vus.add(k); res.push(ref); }
   }
   return res;
 }
 
-// Ajouter un modèle enrichit la check-list : rien n'est remplacé, coché ni réservé.
+// Ajoute les lignes d'un modèle (ou d'une partie de modèle déjà filtrée par l'appelant). Un article déjà présent n'est pas dupliqué :
+// sa quantité augmente (y compris quand le même article figure deux fois dans l'ajout). Les lignes « contenant » restent séparées.
+// Un groupe « hors groupe » du modèle donne des lignes sans groupe. Rien n'est coché ni réservé.
 export function composerDepuisModele(etat, { checklist_id, modele }) {
   const tx = new Tx(etat);
   if (!tx.lister('checklists', (c) => c.id === checklist_id).length) return refus('INTROUVABLE', 'Check-list introuvable.');
   const e = C.evenementDeChecklist(tx, checklist_id);
   if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
-  let ajoutes = 0;
+  let ajoutes = 0; let fusionnes = 0;
   for (const g of modele.groupes) {
-    let groupe = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id && nomNorm(x.nom) === nomNorm(g.nom))[0];
-    if (!groupe) {
-      const ordre = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id).reduce((m, x) => Math.max(m, x.ordre), 0) + 1;
-      groupe = tx.put('checklist_groupes', { id: nouvelId(), checklist_id, nom: g.nom, ordre });
-    }
+    if (!g.lignes.length) continue;
+    // Le groupe n'est créé que si au moins une ligne y est réellement ajoutée (pas si tout fusionne dans des lignes existantes).
+    let groupe_id; // undefined = pas encore résolu
+    const groupeCible = () => {
+      if (g.hors_groupe) return null;
+      if (groupe_id !== undefined) return groupe_id;
+      let groupe = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id && nomNorm(x.nom) === nomNorm(g.nom))[0];
+      if (!groupe) {
+        const ordre = tx.lister('checklist_groupes', (x) => x.checklist_id === checklist_id).reduce((m, x) => Math.max(m, x.ordre), 0) + 1;
+        groupe = tx.put('checklist_groupes', { id: nouvelId(), checklist_id, nom: g.nom, ordre });
+      }
+      groupe_id = groupe.id;
+      return groupe_id;
+    };
     for (const l of g.lignes) {
-      const ref = l.ref || { source: 'bibliotheque', id: l.article_id };
-      const r = creerBesoinTx(tx, { checklist_id, ref, quantite: l.quantite, groupe_id: groupe.id, provenance: { type: 'modele', modele_id: modele.id }, note: l.note || null });
+      const ref = refDeLigneModele(l);
+      const existant = entier(l.quantite) && l.quantite >= 1 ? besoinFusionnable(tx, checklist_id, ref) : null;
+      if (existant) {
+        const q = existant.quantite_requise + l.quantite;
+        if (q > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité serait trop grande.');
+        fusionnerOuCreer(tx, existant.id, null, l.quantite, 0);
+        tx.put('checklist_besoins', { ...tx.lire('checklist_besoins', existant.id), quantite_requise: q, note: fusionNote(existant.note, l.note) });
+        fusionnes++;
+        continue;
+      }
+      const r = creerBesoinTx(tx, { checklist_id, ref, quantite: l.quantite, groupe_id: groupeCible(), provenance: { type: 'modele', modele_id: modele.id }, note: l.note || null });
       if (!r.ok) return r;
       ajoutes++;
     }
   }
-  return termine(tx, { ajoutes });
+  return termine(tx, { ajoutes, fusionnes });
 }
-
+// Contenant de la check-list sans aucun contenu (ni article rangé, ni sous-contenant) : il peut disparaître sans rien déplacer.
+function contenantChecklistVide(tx, cc) {
+  return !tx.lister('checklist_placements', (p) => p.checklist_contenant_id === cc.id).length
+    && !tx.lister('checklist_contenants', (y) => y.parent_id === cc.id).length;
+}
+// Associe un contenant de l'inventaire à une ligne « contenant ». Un contenant ne sert qu'à une ligne par check-list. Associer un autre
+// contenant à une ligne déjà associée remplace l'association : l'ancien contenant quitte la check-list s'il est vide, sinon il y reste.
 export function associerContenant(etat, { besoin_id, contenant_id }) {
   const tx = new Tx(etat);
   const b = tx.lire('checklist_besoins', besoin_id);
   if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const a = tx.article(b.ref);
   if (!a || !a.peut_etre_contenant) return refus('PAS_UN_CONTENANT', 'Cette ligne n\'est pas un contenant.');
+  if (tx.lister('checklist_besoins', (y) => y.checklist_id === b.checklist_id && y.id !== b.id && y.contenant_associe_id === contenant_id).length) {
+    return refus('CONTENANT_DEJA_ASSOCIE', 'Ce contenant est déjà associé à une autre ligne de cette check-list.');
+  }
+  const ancien = b.contenant_associe_id && b.contenant_associe_id !== contenant_id ? b.contenant_associe_id : null;
   const r = ajouterContenantTx(tx, b.checklist_id, contenant_id, null);
   if (!r.ok) return r;
   tx.put('checklist_besoins', { ...b, contenant_associe_id: contenant_id });
+  if (ancien) {
+    const cc = tx.lister('checklist_contenants', (x) => x.checklist_id === b.checklist_id && x.contenant_id === ancien)[0];
+    if (cc && contenantChecklistVide(tx, cc)) tx.delete('checklist_contenants', cc.id);
+  }
   return termine(tx, { checklist_contenant_id: r.id });
 }
 
@@ -377,6 +432,7 @@ export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = 
   if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
   if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   if (!entier(quantite) || quantite < 1) return refus('QUANTITE_INVALIDE', 'La quantité doit être un nombre entier d\'au moins 1.');
+  if (quantite > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité est trop grande.');
   const delta = quantite - b.quantite_requise;
   if (delta === 0) return termine(tx, { aucun_changement: true });
   if (delta > 0) {
@@ -412,6 +468,10 @@ export function retirerBesoin(etat, { besoin_id }) {
   if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   for (const p of C.placementsDeBesoin(tx, b.id)) tx.delete('checklist_placements', p.id);
   tx.delete('checklist_besoins', b.id);
+  if (b.contenant_associe_id) { // le contenant associé quitte la check-list s'il est vide (sinon il y reste, avec son contenu)
+    const cc = tx.lister('checklist_contenants', (x) => x.checklist_id === b.checklist_id && x.contenant_id === b.contenant_associe_id)[0];
+    if (cc && contenantChecklistVide(tx, cc)) tx.delete('checklist_contenants', cc.id);
+  }
   return termine(tx);
 }
 
