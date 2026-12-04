@@ -7,7 +7,7 @@ import * as K from '../src/checklist.js';
 import * as V from '../src/evenements.js';
 import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
-import { formaterQuantite, listeContenants, typesContenants } from '../src/inventaire-vue.js';
+import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
 
 export const etatChecklistInitial = () => ({
@@ -52,19 +52,32 @@ export function pageChecklist(ctx, e) {
     const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'assoc-erreur-' + l.besoin_id });
     const montrer = (m) => { erreur.textContent = m || ''; };
     if (A.mode === 'choisir') {
+      // Contenants non déjà utilisés par une autre ligne de cette check-list ; recherche par mots clés dans le nom ET dans le type,
+      // résultats rangés par type comme dans l'Inventaire. La liste seule est redessinée pendant la frappe.
       const pris = new Set(vue.groupes.flatMap((g) => g.lignes).filter((x) => x.besoin_id !== l.besoin_id && x.contenant_associe_id).map((x) => x.contenant_associe_id));
-      const dispo = listeContenants(S.etat).filter((c) => !pris.has(c.id));
-      const options = [{ v: '', l: 'Choisir un contenant…' }, ...dispo.map((c) => ({ v: c.id, l: c.nom + ' (' + c.typeNom + ')' }))];
-      const sel = el('select', { 'data-id': 'assoc-contenant-' + l.besoin_id, 'aria-label': 'Contenant à associer' },
-        options.map((o) => el('option', { value: o.v, selected: A.choix === o.v }, o.l)));
-      sel.addEventListener('change', (ev) => { A.choix = ev.target.value; montrer(null); });
+      const libres = listeContenants(S.etat).filter((c) => !pris.has(c.id));
+      const nomChoisi = () => { const c = libres.find((x) => x.id === A.choix); return c ? c.nom + ' (' + c.typeNom + ')' : null; };
+      const selection = el('p', { class: 'note', role: 'status', 'data-id': 'assoc-selection-' + l.besoin_id });
+      const majSelection = () => { selection.textContent = nomChoisi() ? 'Sélection : ' + nomChoisi() : 'Aucun contenant sélectionné.'; };
+      const zone = el('div', { 'data-id': 'assoc-liste-' + l.besoin_id });
+      const majListe = () => {
+        const ids = new Set(libres.map((c) => c.id));
+        const groupes = groupesContenants(S.etat, A.q).map((g) => ({ ...g, lignes: g.lignes.filter((c) => ids.has(c.id)) })).filter((g) => g.lignes.length);
+        if (!groupes.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'assoc-aucun-resultat-' + l.besoin_id }, 'Aucun contenant ne correspond à ta recherche.'));
+        zone.replaceChildren(...groupes.map((g) => el('div', {}, el('h2', {}, g.titre),
+          g.lignes.map((c) => el('button', { class: 'ligne' + (A.choix === c.id ? ' choisi' : ''), 'data-id': 'assoc-choisir-' + c.id, 'aria-pressed': A.choix === c.id ? 'true' : 'false',
+            onclick: () => { A.choix = c.id; montrer(null); majSelection(); majListe(); } }, el('span', { class: 'article-nom' }, c.nom), A.choix === c.id ? el('span', { class: 'badge' }, 'Sélectionné') : null)))));
+      };
+      majSelection(); majListe();
+      const recherche = el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id,
+        oninput: (ev) => { A.q = ev.target.value; majListe(); } });
       return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
         el('h2', {}, 'Associer un contenant'),
-        dispo.length ? sel : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
+        libres.length ? el('div', {}, recherche, selection, zone) : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
         erreur,
         el('div', { class: 'actions' },
-          dispo.length ? el('button', { 'data-id': 'assoc-valider-' + l.besoin_id, onclick: async () => {
-            if (!A.choix) return montrer('Choisis un contenant.');
+          libres.length ? el('button', { 'data-id': 'assoc-valider-' + l.besoin_id, onclick: async () => {
+            if (!A.choix || !nomChoisi()) return montrer('Choisis un contenant.');
             const r = await agir((etat) => Ops.associerContenant(etat, { besoin_id: l.besoin_id, contenant_id: A.choix }), () => 'Contenant associé à « ' + l.nom + ' ».');
             if (r.ok) CL.ligne.associer = null; dessiner(); } }, 'Associer') : null,
           el('button', { class: 'sec', 'data-id': 'assoc-creer-' + l.besoin_id, onclick: () => { A.mode = 'creer'; dessiner(); } }, 'Créer un nouveau contenant'),
@@ -132,7 +145,7 @@ export function pageChecklist(ctx, e) {
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Groupe'), selGroupe),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Note'), champNote),
       l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
-        onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
+        onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', q: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
         l.contenant_associe_id ? 'Changer de contenant' : 'Associer un contenant')) : null,
       CL.ligne.associer && CL.ligne.associer.besoin_id === l.besoin_id ? panneauAssocier(l, vue) : null,
       erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-ligne-' + l.besoin_id }, erreur) : null,
