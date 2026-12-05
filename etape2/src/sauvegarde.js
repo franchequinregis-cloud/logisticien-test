@@ -2,7 +2,7 @@
 // { format, schema_version, bibliotheque_version, cree_le, profils:[{ profil, tables:{ table:[enregistrements] } }] }
 import { STORES_PORTEE } from './db.js';
 import { SCHEMA_VERSION, FORMAT_SAUVEGARDE, TAILLE_MAX_SAUVEGARDE } from './constantes.js';
-import { maintenant } from './ids.js';
+import { maintenant, nomCle } from './ids.js';
 
 const taille = (t) => new TextEncoder().encode(t).length;
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
@@ -101,7 +101,7 @@ export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
     const pb = verifierIntegrite(propres);
     if (pb.length) return refus('INTEGRITE', `Profil « ${it.profil.nom} » : données incohérentes (${pb.length} problème(s)). Exemple : ${pb[0]}. Restauration refusée.`, { problemes: pb.slice(0, 10) });
     const existant = profilsExistants.find((p) => p.id === pid);
-    const memeNom = profilsExistants.find((p) => p.id !== pid && p.nom.trim().toLocaleLowerCase('fr') === it.profil.nom.trim().toLocaleLowerCase('fr'));
+    const memeNom = profilsExistants.find((p) => p.id !== pid && nomCle(p.nom) === nomCle(it.profil.nom));
     if (memeNom) return refus('NOM_EN_CONFLIT', `Un autre profil local s'appelle déjà « ${it.profil.nom} ». Renomme-le d'abord, puis recommence.`);
     const n = (s) => (propres[s] || []).length;
     lignes.push({ id: pid, nom: it.profil.nom, action: existant ? 'remplacer' : 'creer', nom_actuel: existant ? existant.nom : null,

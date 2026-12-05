@@ -6,14 +6,14 @@
 // Décisions de Régis du 01/12 : Modifier / Valider avec confirmation avant d'abandonner (brouillonModifie sert à ça).
 // Choix de Claude à confirmer : voir RAPPORT_etape3a.md.
 import { Tx } from './etat.js';
-import { nouvelId, maintenant } from './ids.js';
+import { nouvelId, maintenant, nomCle } from './ids.js';
 import { lirePrefs } from './prefs.js';
 import { correspond } from './inventaire-vue.js';
 import { uniteEntiere } from './unites.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
-const norm = (s) => String(s).trim().toLocaleLowerCase('fr');
+const norm = nomCle;
 const entier = (n) => Number.isInteger(n);
 
 export const NOM_HORS_GROUPE = 'Hors groupe de matériel';

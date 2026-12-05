@@ -1,12 +1,12 @@
 // Partage de modèle (schéma §5) : fichier .txt contenant du JSON. Jamais d'exécution du contenu : JSON.parse seulement,
 // et le modèle importé est reconstruit champ par champ à partir de valeurs contrôlées.
 import { Tx } from './etat.js';
-import { nouvelId, maintenant } from './ids.js';
+import { nouvelId, maintenant, nomCle } from './ids.js';
 import { SCHEMA_VERSION, FORMAT_MODELE, TAILLE_MAX_MODELE } from './constantes.js';
 import { NOM_HORS_GROUPE, validerModele } from './modeles.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
-const norm = (s) => String(s).trim().toLocaleLowerCase('fr');
+const norm = nomCle;
 const taille = (t) => new TextEncoder().encode(t).length;
 const TYPES = ['Réutilisable', 'Consommable'];
 const STATUTS = ['Indispensable', 'Facultatif'];

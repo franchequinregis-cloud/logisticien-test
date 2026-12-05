@@ -2,14 +2,14 @@
 // « Enregistrer comme modèle », vue pour l'écran. Mêmes conventions que operations.js : rien n'est écrit par ici,
 // chaque opération renvoie { ok, changements } ou { ok:false, code, message }.
 import { Tx } from './etat.js';
-import { nouvelId, maintenant, cleRef } from './ids.js';
+import { nouvelId, maintenant, cleRef, nomCle } from './ids.js';
 import * as C from './calculs.js';
 import * as Ops from './operations.js';
 import { marquerUtilise, validerModele, LIMITES, NOM_HORS_GROUPE } from './modeles.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
-const norm = (s) => String(s).trim().toLocaleLowerCase('fr');
+const norm = nomCle;
 const refDeLigne = (l) => l.ref || { source: 'bibliotheque', id: l.article_id };
 const MESSAGE_INACTIF = 'Cet événement n\'est plus modifiable.';
 

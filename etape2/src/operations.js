@@ -2,13 +2,13 @@
 // Rien n'est écrit tant que l'appelant n'applique pas les changements (jouer) puis ne les enregistre pas en base.
 import { Tx } from './etat.js';
 import { uniteEntiere } from './unites.js';
-import { nouvelId, maintenant, cleRef, refPerso } from './ids.js';
+import { nouvelId, maintenant, cleRef, refPerso, nomCle } from './ids.js';
 import * as C from './calculs.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
 const entier = (n) => Number.isInteger(n);
-const nomNorm = (s) => String(s).trim().toLocaleLowerCase('fr');
+const nomNorm = nomCle; // unicité des noms : sans accents ni casse
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_QUANTITE = 100000; // même limite que dans les modèles
@@ -533,7 +533,7 @@ export function annulerEvenement(etat, { evenement_id }) {
 // ---------- Étape 2a : articles personnels, lignes d'inventaire, fiches de contenants ----------
 const TYPES_ARTICLE = ['Réutilisable', 'Consommable'];
 const LIMITES = { nom: 200, categorie: 200, unite: 50, description: 2000 };
-const cle = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('fr');
+const cle = nomCle;
 const texte = (v, max) => typeof v === 'string' && v.trim() !== '' && v.trim().length <= max;
 
 // Catégories connues : les catégories communes de la bibliothèque, puis celles que le profil a créées.
