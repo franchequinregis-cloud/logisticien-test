@@ -15,7 +15,7 @@ export function evenementDeChecklist(vue, checklistId) {
   const cl = vue.lister('checklists', (c) => c.id === checklistId)[0];
   return cl ? vue.lire('evenements', cl.evenement_id) : null;
 }
-function checklistsActives(vue) {
+export function checklistsActives(vue) {
   const actifs = new Set(vue.lister('evenements', (e) => e.statut === 'actif').map((e) => e.id));
   return vue.lister('checklists', (c) => actifs.has(c.evenement_id));
 }
@@ -58,9 +58,31 @@ export function disponiblePourEvenement(vue, ref, evenementId) {
   return Math.max(0, s - cocheesAilleurs(vue, ref, evenementId).total);
 }
 
+// Autres événements actifs pour lesquels ce contenant est déjà « mobilisé » (il contient au moins un article coché, ou un sous-contenant qui en
+// contient) : un même objet ne peut pas servir à deux événements à la fois (maître §10). `evenementId` : l'événement à ne pas compter.
+export function contenantUtilisePar(vue, contenantId, evenementId) {
+  const res = [];
+  for (const cl of checklistsActives(vue)) {
+    if (cl.evenement_id === evenementId) continue;
+    const lignes = vue.lister('checklist_contenants', (x) => x.checklist_id === cl.id);
+    const mobilise = (l, vus = new Set()) => {
+      if (vus.has(l.id)) return false;
+      vus.add(l.id);
+      if (vue.lister('checklist_placements', (p) => p.checklist_contenant_id === l.id && p.quantite_cochee > 0).length) return true;
+      return lignes.filter((x) => x.parent_id === l.id).some((x) => mobilise(x, vus));
+    };
+    if (lignes.filter((x) => x.contenant_id === contenantId).some((x) => mobilise(x))) {
+      const e = vue.lire('evenements', cl.evenement_id);
+      res.push({ evenement_id: cl.evenement_id, nom: e ? e.nom : '' });
+    }
+  }
+  return res;
+}
 export function progression(vue, checklistId) {
   let requis = 0; let coche = 0;
   for (const b of besoinsDeChecklist(vue, checklistId)) {
+    const a = vue.article(b.ref);
+    if (a && a.peut_etre_contenant) continue; // une ligne « contenant » n'est pas un article à préparer (maître §9.2)
     requis += b.quantite_requise;
     for (const p of placementsDeBesoin(vue, b.id)) coche += p.quantite_cochee;
   }

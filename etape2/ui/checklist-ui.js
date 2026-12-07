@@ -9,9 +9,10 @@ import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
+import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
 
 export const etatChecklistInitial = () => ({
-  evenement_id: null, mode: 'liste', ouvert: null, message: null, erreur: null,
+  evenement_id: null, mode: 'liste', vue: 'groupe', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
   modele: { onglet: null, q: '', choisi: null, cles: null, doublons: null, erreur: null },
   article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
@@ -163,7 +164,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
-        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.note ? ' · ' + l.note : ''))),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + l.cochees + '/' + l.quantite + ' cochés' : '') + (l.note ? ' · ' + l.note : ''))),
       ouvert && actif ? detailLigne(l, vue) : null);
   }
   function groupeEl(g, vue) {
@@ -182,7 +183,7 @@ export function pageChecklist(ctx, e) {
           dessiner(); } }, 'Enregistrer'),
         el('button', { class: 'sec', 'data-id': 'groupe-renommer-annuler', onclick: () => { CL.groupe.renommer = null; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
     } else {
-      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')'),
+      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')', g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, ' · ' + g.cochees + '/' + g.requis + ' cochés') : null),
         actif && g.id ? el('div', { class: 'actions' },
           el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
           el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: async () => {
@@ -368,10 +369,21 @@ export function pageChecklist(ctx, e) {
       bandeau];
   }
 
+  // Deux vues de la même check-list : « Par groupe » (composer la liste) et « Préparation par contenant » (cocher, ranger).
+  function selecteurVue() {
+    const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
+      onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
+    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'));
+  }
+  const messages = () => [
+    CL.message ? el('p', { class: 'ok', role: 'status', 'data-id': 'message-checklist' }, CL.message) : null,
+    CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
+  ];
   function contenu() {
     if (CL.mode === 'modele' && actif) return vueModele();
     if (CL.mode === 'article' && actif) return vueArticle();
-    return vueListe();
+    if (CL.vue === 'preparation') return [selecteurVue(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })];
+    return [selecteurVue(), vueListe()];
   }
   dessiner();
   return racine;

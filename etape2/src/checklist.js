@@ -177,18 +177,25 @@ export function modeleDepuisChecklist(etat, { checklist_id, nom = null, sports }
 
 // ---------- Vue pour l'écran ----------
 // Groupes dans l'ordre, chacun avec ses lignes dans l'ordre de la check-list ; les lignes sans groupe terminent la liste.
+// Articles à préparer et exemplaires cochés d'un groupe (les lignes « contenant » ne comptent pas : elles ne se cochent jamais).
+const totauxGroupe = (g) => {
+  const ls = g.lignes.filter((l) => !l.est_contenant);
+  return { ...g, requis: ls.reduce((n, l) => n + l.quantite, 0), cochees: ls.reduce((n, l) => n + l.cochees, 0) };
+};
 export function checklistAffichable(vue, checklist_id) {
   const besoins = C.besoinsDeChecklist(vue, checklist_id).slice().sort((a, b) => a.ordre - b.ordre);
   const ligne = (b) => {
     const a = vue.article(b.ref);
     const contenant = a && a.peut_etre_contenant;
     const c = contenant && b.contenant_associe_id ? vue.lire('contenants', b.contenant_associe_id) : null;
-    return { besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: b.quantite_requise, note: b.note || null,
+    const cochees = contenant ? 0 : C.placementsDeBesoin(vue, b.id).reduce((n, p) => n + p.quantite_cochee, 0);
+    return { besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: b.quantite_requise, cochees, note: b.note || null,
       provenance: b.provenance || null, est_contenant: !!contenant, contenant_associe_id: contenant ? (b.contenant_associe_id || null) : null, contenant_associe_nom: c ? c.nom : null };
   };
   const groupes = vue.lister('checklist_groupes', (g) => g.checklist_id === checklist_id).sort((a, b) => a.ordre - b.ordre)
-    .map((g) => ({ id: g.id, nom: g.nom, hors_groupe: false, lignes: besoins.filter((b) => b.groupe_id === g.id).map(ligne) }));
+    .map((g) => ({ id: g.id, nom: g.nom, hors_groupe: false, lignes: besoins.filter((b) => b.groupe_id === g.id).map(ligne) }))
+    .map(totauxGroupe);
   const sans = besoins.filter((b) => (b.groupe_id ?? null) === null).map(ligne);
-  if (sans.length) groupes.push({ id: null, nom: NOM_HORS_GROUPE, hors_groupe: true, lignes: sans });
+  if (sans.length) groupes.push(totauxGroupe({ id: null, nom: NOM_HORS_GROUPE, hors_groupe: true, lignes: sans }));
   return { groupes, nb_lignes: besoins.length };
 }

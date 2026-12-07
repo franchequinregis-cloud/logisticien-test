@@ -190,6 +190,9 @@ export function choisirPriorite(etat, { evenement_id, priorite }) {
 
 export function ajouterContenantChecklist(etat, { checklist_id, contenant_id, parent_id = null }) {
   const tx = new Tx(etat);
+  if (tx.lister('checklists', (c) => c.id === checklist_id).length && C.evenementDeChecklist(tx, checklist_id).statut !== 'actif') {
+    return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  }
   return ajouterContenantTx(tx, checklist_id, contenant_id, parent_id);
 }
 function ajouterContenantTx(tx, checklist_id, contenant_id, parent_id) {
@@ -212,6 +215,7 @@ export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) 
   const tx = new Tx(etat);
   const x = tx.lire('checklist_contenants', checklist_contenant_id);
   if (!x) return refus('INTROUVABLE', 'Contenant introuvable.');
+  if (C.evenementDeChecklist(tx, x.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   if (parent_id !== null) {
     const p = tx.lire('checklist_contenants', parent_id);
     if (!p || p.checklist_id !== x.checklist_id) return refus('PARENT_INVALIDE', 'Contenant parent invalide.');
@@ -361,8 +365,9 @@ function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre) {
 // Déplacer tout ou partie d'un placement vers un contenant (null = Hors contenant).
 // La coche est conservée. Si seule une partie est déplacée, le placement est scindé.
 // `cochees` : combien d'exemplaires cochés sont déplacés (par défaut : les cochés d'abord).
-export function deplacerPlacement(etat, { placement_id, vers, quantite, cochees }) {
-  const tx = new Tx(etat);
+// Déplace tout ou partie d'un placement vers un contenant de la check-list (vers = null : « Hors contenant »). Les exemplaires cochés partent
+// en premier (sauf `cochees` explicite). Version « transaction » : la même écriture peut enchaîner plusieurs déplacements.
+export function deplacerPlacementTx(tx, { placement_id, vers, quantite, cochees }) {
   const p = tx.lire('checklist_placements', placement_id);
   if (!p) return refus('INTROUVABLE', 'Placement introuvable.');
   const b = tx.lire('checklist_besoins', p.besoin_id);
@@ -374,7 +379,7 @@ export function deplacerPlacement(etat, { placement_id, vers, quantite, cochees 
     const cible = tx.lire('checklist_contenants', vers);
     if (!cible || cible.checklist_id !== b.checklist_id) return refus('CONTENANT_INVALIDE', 'Contenant introuvable dans cette check-list.');
   }
-  if (vers === p.checklist_contenant_id) return termine(tx, { aucun_changement: true });
+  if (vers === p.checklist_contenant_id) return { ok: true, aucun_changement: true };
   const c = cochees === undefined ? Math.min(p.quantite_cochee, q) : cochees;
   if (!entier(c) || c < 0 || c > Math.min(p.quantite_cochee, q) || (q - c) > (p.quantite - p.quantite_cochee)) {
     return refus('COCHEES_INVALIDES', 'Répartition des exemplaires cochés impossible.');
@@ -386,7 +391,13 @@ export function deplacerPlacement(etat, { placement_id, vers, quantite, cochees 
     tx.put('checklist_placements', { ...p, quantite: p.quantite - q, quantite_cochee: p.quantite_cochee - c });
     fusionnerOuCreer(tx, p.besoin_id, vers, q, c);
   }
-  return termine(tx);
+  return { ok: true };
+}
+export function deplacerPlacement(etat, args) {
+  const tx = new Tx(etat);
+  const r = deplacerPlacementTx(tx, args);
+  if (!r.ok) return r;
+  return termine(tx, r.aucun_changement ? { aucun_changement: true } : {});
 }
 
 // Cocher / décocher : fixe le nombre d'exemplaires cochés d'un placement.
@@ -402,25 +413,40 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
   const e = tx.lire('evenements', cl.evenement_id);
   if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const a = tx.article(b.ref);
-  let inventaireAjoute = false;
+  let inventaireAjoute = false; let stockNonRenseigne = false;
+  if (q > p.quantite_cochee && p.checklist_contenant_id) {
+    // On ne coche pas dans un contenant (ni dans celui qui le porte) déjà utilisé, c'est-à-dire déjà garni de matériel coché, pour un autre événement actif.
+    const vus = new Set();
+    for (let cc = tx.lire('checklist_contenants', p.checklist_contenant_id); cc && !vus.has(cc.id); cc = cc.parent_id ? tx.lire('checklist_contenants', cc.parent_id) : null) {
+      vus.add(cc.id);
+      const utilise = C.contenantUtilisePar(tx, cc.contenant_id, e.id);
+      if (utilise.length) {
+        const ct = tx.lire('contenants', cc.contenant_id);
+        return refus('CONTENANT_UTILISE_AILLEURS', 'Le contenant « ' + (ct ? ct.nom : '') + ' » est déjà utilisé pour ' + utilise.map((x) => '« ' + x.nom + ' »').join(', ') + '.',
+          { contenant_id: cc.contenant_id, evenements: utilise });
+      }
+    }
+  }
   if (q > p.quantite_cochee && a && !a.peut_etre_contenant) {
     let inv = C.trouverInventaire(tx, b.ref);
     if (!inv) { // règle A : l'article est ajouté à l'inventaire, stock « non renseigné », sans blocage
       inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
       inventaireAjoute = true;
     }
-    if (inv.stock_reel !== null) {
+    if (inv.stock_reel === null) stockNonRenseigne = true;
+    else {
       const ailleurs = C.cocheesAilleurs(tx, b.ref, e.id);
       const dejaIci = C.cocheesParEvenement(tx, b.ref).get(e.id) || 0;
       const total = dejaIci - p.quantite_cochee + q;
-      if (total > inv.stock_reel) return refus('STOCK_INSUFFISANT', 'Le stock réel ne permet pas de cocher cette quantité.', { disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
+      if (total > inv.stock_reel) return refus('STOCK_INSUFFISANT', 'Le stock réel (' + inv.stock_reel + ') ne permet pas de cocher davantage.', { disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
       if (total > inv.stock_reel - ailleurs.total) {
-        return refus('RESERVE_AUTRE_EVENEMENT', 'Article déjà réservé pour un autre événement.', { evenements: ailleurs.evenements, disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
+        const noms = ailleurs.evenements.map((x) => '« ' + x.nom + ' »').join(', ');
+        return refus('RESERVE_AUTRE_EVENEMENT', 'Déjà réservé pour ' + noms + '.', { evenements: ailleurs.evenements, disponible: Math.max(0, inv.stock_reel - ailleurs.total) });
       }
     }
   }
   tx.put('checklist_placements', { ...p, quantite_cochee: q });
-  return termine(tx, { inventaire_ajoute: inventaireAjoute });
+  return termine(tx, { inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne });
 }
 
 // ---------- Quantités, retrait, contenants de la check-list ----------

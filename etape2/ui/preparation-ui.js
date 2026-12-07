@@ -1,0 +1,197 @@
+// Vue « Préparation par contenant » d'un évènement (étape 4c-2) : cases à cocher (un appui = un exemplaire, appui long = en retirer un),
+// contenants et sous-contenants, lignes « Hors contenant », déplacement de plusieurs lignes à la fois, ajout et retrait de contenants.
+// On ne coche que dans cette vue (décision du 06/12). Chaque action s'enregistre aussitôt ; seule la zone de la check-list est redessinée.
+import * as Ops from '../src/operations.js';
+import * as P from '../src/preparation.js';
+import { nomCle } from '../src/ids.js';
+import { formaterQuantite } from '../src/inventaire-vue.js';
+
+export const etatPreparationInitial = () => ({ selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
+export function vuePreparation(h) {
+  const { ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages } = h;
+  const { el, S } = ctx; const PR = CL.prep;
+  const delaiLong = (ctx.outils && ctx.outils.dureeAppuiLong) || 500;
+  const data = P.preparationAffichable(S.etat, idChecklist());
+  const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.note ? ' · ' + l.note : '');
+  const aplatir = (noeuds, niveau = 0) => noeuds.flatMap((n) => [{ ...n, niveau }, ...aplatir(n.sous, niveau + 1)]);
+  const tous = aplatir(data.contenants);
+  const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
+  const nomDestination = (v) => (v === '__hors' ? 'Hors contenant' : (tous.find((n) => n.id === v) || {}).nom);
+
+  // ---------- Coche ----------
+  async function appui(l) {
+    PR.erreur = null;
+    const r = await ctx.ecrire((etat) => P.cocherSuivant(etat, { placement_id: l.placement_id }));
+    if (!r.ok) { PR.erreur = { id: l.placement_id, message: r.message }; CL.message = null; }
+    else {
+      CL.erreur = null;
+      CL.message = r.inventaire_ajoute ? '« ' + l.nom + ' » a été ajouté à ton inventaire (stock non renseigné) : renseigne son stock pour activer le contrôle de réservation.' : null;
+    }
+    dessiner();
+  }
+  async function retirerUn(l) {
+    if (l.cochees <= 0) return;
+    PR.erreur = null; CL.message = null;
+    const r = await ctx.ecrire((etat) => Ops.cocher(etat, { placement_id: l.placement_id, quantite_cochee: l.cochees - 1 }));
+    if (!r.ok) PR.erreur = { id: l.placement_id, message: r.message };
+    dessiner();
+  }
+  function caseCoche(l) {
+    const b = el('button', { class: 'case-coche' + (l.complete ? ' complete' : (l.cochees > 0 ? ' partielle' : '')), 'data-id': 'coche-' + l.placement_id,
+      'aria-label': (l.complete ? 'Décocher ' : 'Cocher ') + l.nom + ' (' + l.cochees + ' sur ' + l.quantite + ')', 'aria-pressed': l.complete ? 'true' : 'false', disabled: actif ? null : true },
+      l.complete ? '✓' : (l.quantite > 1 ? l.cochees + '/' + l.quantite : ''));
+    let minuteur = null; let long = false;
+    const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
+    b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, annuler);
+    b.addEventListener('contextmenu', (ev) => { if (ev.preventDefault) ev.preventDefault(); });
+    b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
+    return b;
+  }
+  function ligneEl(l) {
+    const erreur = PR.erreur && PR.erreur.id === l.placement_id ? PR.erreur.message : null;
+    const sel = PR.selection;
+    const choisie = sel && sel.has(l.placement_id);
+    const choix = sel ? el('input', { type: 'checkbox', checked: !!choisie, 'aria-label': 'Sélectionner ' + l.nom, 'data-id': 'sel-' + l.placement_id,
+      onchange: (ev) => { if (ev.target.checked) sel.set(l.placement_id, l.quantite); else sel.delete(l.placement_id); PR.erreurSelection = null; dessiner(); } }) : null;
+    const qte = sel && choisie && l.quantite > 1 ? el('input', { type: 'text', inputmode: 'numeric', value: String(sel.get(l.placement_id)), 'aria-label': 'Quantité à déplacer de ' + l.nom, 'data-id': 'sel-qte-' + l.placement_id,
+      onchange: (ev) => { const t = String(ev.target.value).trim(); if (/^\d+$/.test(t)) sel.set(l.placement_id, Number(t)); else { PR.erreurSelection = 'Quantité à déplacer : un nombre entier d\'au moins 1.'; dessiner(); } } }) : null;
+    return el('div', { class: 'prep-ligne', 'data-id': 'prepligne-' + l.placement_id },
+      choix, caseCoche(l),
+      el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
+        erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-coche-' + l.placement_id }, erreur) : null));
+  }
+
+  // ---------- Contenants ----------
+  function panneauOptions(n) {
+    const descendants = new Set(aplatir(n.sous).map((x) => x.id));
+    const parents = tous.filter((x) => x.id !== n.id && !descendants.has(x.id));
+    const sel = el('select', { 'data-id': 'cc-parent-' + n.id, 'aria-label': 'Ranger ' + n.nom + ' dans' },
+      [{ v: '', l: 'Au premier niveau (pas dans un autre contenant)' }, ...parents.map((x) => ({ v: x.id, l: '— '.repeat(x.niveau) + x.nom }))]
+        .map((o) => el('option', { value: o.v, selected: (n.parent_id || '') === o.v }, o.l)));
+    sel.addEventListener('change', async (ev) => {
+      const r = await ctx.ecrire((etat) => Ops.imbriquerContenant(etat, { checklist_contenant_id: n.id, parent_id: ev.target.value === '' ? null : ev.target.value }));
+      if (!r.ok) CL.erreur = r.message; else { CL.erreur = null; CL.message = ev.target.value === '' ? '« ' + n.nom + ' » est au premier niveau.' : '« ' + n.nom + ' » est rangé dans « ' + nomDestination(ev.target.value) + ' ».'; }
+      PR.options = null; dessiner();
+    });
+    const aDuContenu = n.requis > 0 || n.sous.length > 0;
+    return el('div', { class: 'detail-ligne', 'data-id': 'cc-panneau-' + n.id },
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ranger dans'), sel),
+      PR.retrait === n.id
+        ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-retrait-contenant-' + n.id },
+            'Retirer « ' + n.nom + ' » de la check-list ? Ses ' + pluriel(n.lignes.length + aplatir(n.sous).reduce((s, x) => s + x.lignes.length, 0), 'ligne') + ' passeront dans « Hors contenant » (coches conservées).',
+            el('button', { class: 'danger', 'data-id': 'cc-retirer-confirmer-' + n.id, onclick: () => retirer(n) }, 'Oui, retirer'),
+            el('button', { class: 'sec', 'data-id': 'cc-retirer-annuler-' + n.id, onclick: () => { PR.retrait = null; dessiner(); } }, 'Non'))
+        : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-retirer-' + n.id, onclick: () => { if (aDuContenu) { PR.retrait = n.id; dessiner(); } else retirer(n); } }, 'Retirer de la check-list')));
+  }
+  async function retirer(n) {
+    PR.retrait = null; PR.options = null;
+    const r = await ctx.ecrire((etat) => Ops.supprimerContenantChecklist(etat, { checklist_contenant_id: n.id }));
+    if (!r.ok) CL.erreur = r.message; else { CL.erreur = null; CL.message = '« ' + n.nom + ' » retiré de la check-list' + (r.etait_vide ? '.' : ' : ses lignes sont dans « Hors contenant ».'); }
+    dessiner();
+  }
+  function noeudEl(n) {
+    const ouvert = PR.options === n.id;
+    return el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
+      el('div', { class: 'entete-groupe' },
+        el('h2', {}, n.nom, n.type_nom ? el('span', { class: 'note' }, ' · ' + n.type_nom) : null),
+        el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
+          n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
+      el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? n.cochees + ' / ' + n.requis + ' articles cochés' : 'Vide'),
+      actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
+      ouvert && actif ? panneauOptions(n) : null,
+      n.lignes.map(ligneEl),
+      !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
+      n.sous.map(noeudEl));
+  }
+
+  // ---------- Ajouter un contenant ----------
+  function panneauAjout() {
+    const A = PR.ajout;
+    const ajoutables = P.contenantsAjoutables(S.etat, idChecklist());
+    const zone = el('div', { 'data-id': 'prep-ajout-liste' });
+    const selection = el('p', { class: 'note', role: 'status', 'data-id': 'prep-ajout-selection' });
+    const alerte = el('p', { class: 'erreur-champ', role: 'alert', 'data-id': 'prep-ajout-alerte' });
+    const choisi = () => ajoutables.find((c) => c.id === A.choix) || null;
+    const majSelection = () => {
+      const c = choisi();
+      selection.textContent = c ? 'Sélection : ' + c.nom + ' (' + c.typeNom + ')' : 'Aucun contenant sélectionné.';
+      alerte.textContent = c && c.mobilise_ailleurs.length ? 'Attention : « ' + c.nom + ' » est déjà utilisé pour ' + c.mobilise_ailleurs.map((u) => '« ' + u.nom + ' »').join(', ')
+        + '. Tu peux l\'ajouter, mais tu ne pourras pas y cocher d\'article tant que cet évènement n\'est pas clôturé.' : '';
+    };
+    const majListe = () => {
+      const q = nomCle(A.q || '');
+      const l = ajoutables.filter((c) => !q || q.split(/\s+/).every((m) => nomCle(c.nom + ' ' + c.typeNom).includes(m)));
+      if (!ajoutables.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'prep-ajout-aucun' }, 'Tous tes contenants sont déjà dans cette check-list. Crée-en un dans l\'Inventaire.'));
+      if (!l.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'prep-ajout-aucun-resultat' }, 'Aucun contenant ne correspond à ta recherche.'));
+      zone.replaceChildren(el('div', {}, l.map((c) => el('button', { class: 'ligne' + (A.choix === c.id ? ' choisi' : ''), 'data-id': 'prep-ajout-choisir-' + c.id, 'aria-pressed': A.choix === c.id ? 'true' : 'false',
+        onclick: () => { A.choix = c.id; majSelection(); majListe(); } },
+        el('span', { class: 'article-nom' }, c.nom), el('span', { class: 'note' }, ' · ' + c.typeNom),
+        c.mobilise_ailleurs.length ? el('span', { class: 'badge indispensable' }, 'Utilisé ailleurs') : null, A.choix === c.id ? el('span', { class: 'badge' }, 'Sélectionné') : null))));
+    };
+    majSelection(); majListe();
+    const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'prep-ajout-erreur' });
+    const parent = el('select', { 'data-id': 'prep-ajout-parent', 'aria-label': 'Ranger dans' },
+      [{ v: '', l: 'Au premier niveau' }, ...tous.map((x) => ({ v: x.id, l: 'Dans « ' + x.nom + ' »' }))].map((o) => el('option', { value: o.v, selected: A.parent === o.v }, o.l)));
+    parent.addEventListener('change', (ev) => { A.parent = ev.target.value; });
+    return el('section', { class: 'carte', 'data-id': 'prep-ajout' }, el('h2', {}, 'Ajouter un contenant'),
+      ajoutables.length ? el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'prep-ajout-recherche',
+        oninput: (ev) => { A.q = ev.target.value; majListe(); } }) : null,
+      selection, zone, alerte,
+      ajoutables.length && tous.length ? el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Où le ranger ?'), parent) : null,
+      erreur,
+      el('div', { class: 'actions' },
+        ajoutables.length ? el('button', { 'data-id': 'prep-ajout-valider', onclick: async () => {
+          const c = choisi(); if (!c) { erreur.textContent = 'Choisis un contenant.'; return; }
+          const r = await ctx.ecrire((etat) => Ops.ajouterContenantChecklist(etat, { checklist_id: idChecklist(), contenant_id: c.id, parent_id: A.parent === '' ? null : A.parent }));
+          if (!r.ok) { erreur.textContent = r.message; return; }
+          PR.ajout = null; CL.erreur = null; CL.message = 'Contenant « ' + c.nom + ' » ajouté à la check-list.'; dessiner(); } }, 'Ajouter') : null,
+        el('button', { class: 'sec', 'data-id': 'prep-ajout-annuler', onclick: () => { PR.ajout = null; dessiner(); } }, 'Annuler')));
+  }
+
+  // ---------- Déplacer des lignes ----------
+  function barreDeplacement() {
+    const sel = PR.selection; if (!sel || !sel.size) return null;
+    const liste = el('select', { 'data-id': 'sel-destination', 'aria-label': 'Destination' },
+      [{ v: '', l: 'Choisir la destination…' }, { v: '__hors', l: 'Hors contenant' }, ...tous.map((x) => ({ v: x.id, l: '— '.repeat(x.niveau) + x.nom }))].map((o) => el('option', { value: o.v, selected: PR.destination === o.v }, o.l)));
+    const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'sel-erreur' }, PR.erreurSelection || '');
+    liste.addEventListener('change', (ev) => { PR.destination = ev.target.value; PR.erreurSelection = null; erreur.textContent = ''; });
+    return el('div', { class: 'bandeau-fixe', 'data-id': 'barre-deplacement' }, el('div', { class: 'confirm' },
+      pluriel(sel.size, 'ligne') + ' sélectionnée' + (sel.size > 1 ? 's' : '') + ' ', liste, erreur,
+      el('button', { 'data-id': 'sel-deplacer', onclick: async () => {
+        if (PR.destination === '') { PR.erreurSelection = 'Choisis une destination.'; erreur.textContent = PR.erreurSelection; return; }
+        const hors = [...sel.entries()].find(([placement_id, q]) => { const l = toutesLignes.find((x) => x.placement_id === placement_id); return !l || q < 1 || q > l.quantite; });
+        if (hors) { const l = toutesLignes.find((x) => x.placement_id === hors[0]); PR.erreurSelection = 'Quantité à déplacer invalide pour « ' + (l ? l.nom : '') + ' » : de 1 à ' + (l ? l.quantite : 0) + '.'; erreur.textContent = PR.erreurSelection; return; }
+        const deplacements = [...sel.entries()].map(([placement_id, q]) => { const l = toutesLignes.find((x) => x.placement_id === placement_id); return q < l.quantite ? { placement_id, quantite: q } : { placement_id }; });
+        const vers = PR.destination === '__hors' ? null : PR.destination; const nom = nomDestination(PR.destination);
+        const r = await ctx.ecrire((etat) => P.deplacerPlusieurs(etat, { deplacements, vers }));
+        if (!r.ok) { PR.erreurSelection = r.message; erreur.textContent = r.message; return; }
+        CL.erreur = null; CL.message = r.aucun_changement ? 'Ces lignes sont déjà dans « ' + nom + ' ».' : pluriel(r.deplaces, 'ligne') + ' déplacée' + (r.deplaces > 1 ? 's' : '') + ' vers « ' + nom + ' ».';
+        PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Déplacer'),
+      el('button', { class: 'sec', 'data-id': 'sel-annuler', onclick: () => { PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Annuler')));
+  }
+
+  // ---------- Assemblage ----------
+  const { requis, coche } = data.progression;
+  return [
+    el('p', { class: 'note', 'data-id': 'prep-progression' }, requis ? coche + ' / ' + requis + ' articles cochés' : 'Aucun article à préparer pour l\'instant.'),
+    actif && requis ? el('p', { class: 'note', 'data-id': 'indication-coche' }, 'Appui court sur une case : cocher un exemplaire de plus. Appui long : en décocher un.') : null,
+    ...messages(),
+    actif ? el('div', { class: 'actions' },
+      el('button', { 'data-id': 'prep-ajouter-contenant', onclick: () => { PR.ajout = { q: '', choix: '', parent: '' }; PR.selection = null; dessiner(); } }, 'Ajouter un contenant'),
+      toutesLignes.length ? el('button', { class: 'sec', 'data-id': 'prep-deplacer', 'aria-pressed': PR.selection ? 'true' : 'false', onclick: () => { PR.selection = PR.selection ? null : new Map(); PR.destination = ''; PR.erreurSelection = null; PR.ajout = null; dessiner(); } },
+        PR.selection ? 'Terminer le déplacement' : 'Déplacer des lignes') : null) : null,
+    actif && PR.ajout ? panneauAjout() : null,
+    data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-a-associer' }, pluriel(data.a_associer.length, 'contenant') + ' à associer (' + data.a_associer.map((x) => x.nom).join(', ') + ') : fais-le dans la vue « Par groupe ». ',
+      el('button', { class: 'lien', 'data-id': 'prep-vers-groupe', onclick: () => { CL.vue = 'groupe'; dessiner(); } }, 'Aller à la vue par groupe')) : null,
+    data.contenants.map(noeudEl),
+    data.hors.length ? el('section', { class: 'carte', 'data-id': 'prep-hors' }, el('h2', {}, 'Hors contenant'),
+      el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, data.hors_cochees + ' / ' + data.hors_requis + ' articles cochés'),
+      data.hors.map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, g.lignes.map(ligneEl))))
+      : (data.contenants.length && requis ? el('p', { class: 'note', 'data-id': 'prep-tout-range' }, 'Tout est rangé dans un contenant.') : null),
+    !data.contenants.length && !data.hors.length && !data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-vide' }, 'La check-list est vide : ajoute des articles ou un modèle dans la vue « Par groupe ».') : null,
+    barreDeplacement(),
+  ];
+}
