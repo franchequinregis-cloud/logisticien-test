@@ -7,7 +7,8 @@ import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
 
-export const etatPreparationInitial = () => ({ selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
+// `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
+export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
 export function vuePreparation(h) {
@@ -118,22 +119,27 @@ export function vuePreparation(h) {
     } else CL.message = null;
     dessiner();
   }
+  // Repli (4c-3d) : tous les contenants arrivent repliés ; on déplie celui dans lequel on travaille. Le déplacement de lignes montre tout (il faut voir les lignes pour les choisir).
+  const estDeplie = (id) => !!PR.selection || PR.deplies.has(id);
+  const basculerPli = (id) => { if (PR.deplies.has(id)) PR.deplies.delete(id); else PR.deplies.add(id); dessiner(); };
   function noeudEl(n) {
-    const ouvert = PR.options === n.id;
+    const ouvert = PR.options === n.id; const deplie = estDeplie(n.id);
     return el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
       el('div', { class: 'entete-groupe' },
-        el('h2', {}, n.nom, n.type_nom ? el('span', { class: 'note' }, ' · ' + n.type_nom) : null),
+        el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
+          (deplie ? '▾ ' : '▸ ') + n.nom), n.type_nom ? el('span', { class: 'note' }, ' · ' + n.type_nom) : null),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
       el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
       n.presences_manquantes > 0 ? el('p', { class: 'note', 'data-id': 'contenant-presences-' + n.id }, pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null,
       n.parent_id ? el('button', { class: 'case-presence' + (n.present ? ' coche' : ''), type: 'button', 'data-id': 'cc-present-' + n.id, 'aria-pressed': n.present ? 'true' : 'false', disabled: !actif,
         onclick: () => basculerPresence(n) }, (n.present ? '✓ ' : '☐ ') + 'Dans « ' + nomDestination(n.parent_id) + ' »') : null,
-      actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
-      ouvert && actif ? panneauOptions(n) : null,
-      n.lignes.map(ligneEl),
-      !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
-      n.sous.map(noeudEl));
+      deplie ? [
+        actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
+        ouvert && actif ? panneauOptions(n) : null,
+        n.lignes.map(ligneEl),
+        !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
+        n.sous.map(noeudEl)] : null);
   }
 
   // ---------- Ajouter un contenant ----------
@@ -176,6 +182,7 @@ export function vuePreparation(h) {
           const c = choisi(); if (!c) { erreur.textContent = 'Choisis un contenant.'; return; }
           const r = await ctx.ecrire((etat) => Ops.ajouterContenantChecklist(etat, { checklist_id: idChecklist(), contenant_id: c.id, parent_id: A.parent === '' ? null : A.parent }));
           if (!r.ok) { erreur.textContent = r.message; return; }
+          PR.deplies.add(r.id); if (A.parent) PR.deplies.add(A.parent); // le contenant ajouté (et celui qui le reçoit) s'ouvrent : on vient pour le remplir
           PR.ajout = null; CL.erreur = null; CL.message = 'Contenant « ' + c.nom + ' » ajouté à la check-list.'; dessiner(); } }, 'Ajouter') : null,
         el('button', { class: 'sec', 'data-id': 'prep-ajout-annuler', onclick: () => { PR.ajout = null; dessiner(); } }, 'Annuler')));
   }
@@ -198,6 +205,7 @@ export function vuePreparation(h) {
         const r = await ctx.ecrire((etat) => P.deplacerPlusieurs(etat, { deplacements, vers }));
         if (!r.ok) { PR.erreurSelection = r.message; erreur.textContent = r.message; return; }
         CL.erreur = null; CL.message = r.aucun_changement ? 'Ces lignes sont déjà dans « ' + nom + ' ».' : pluriel(r.deplaces, 'ligne') + ' déplacée' + (r.deplaces > 1 ? 's' : '') + ' vers « ' + nom + ' ».';
+        if (vers) PR.deplies.add(vers); else PR.horsDeplie = true; // la destination s'ouvre pour montrer le résultat
         PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Déplacer'),
       el('button', { class: 'sec', 'data-id': 'sel-annuler', onclick: () => { PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Annuler')));
   }
@@ -213,12 +221,19 @@ export function vuePreparation(h) {
       toutesLignes.length ? el('button', { class: 'sec', 'data-id': 'prep-deplacer', 'aria-pressed': PR.selection ? 'true' : 'false', onclick: () => { PR.selection = PR.selection ? null : new Map(); PR.destination = ''; PR.erreurSelection = null; PR.ajout = null; dessiner(); } },
         PR.selection ? 'Terminer le déplacement' : 'Déplacer des lignes') : null) : null,
     actif && PR.ajout ? panneauAjout() : null,
+    (tous.length || data.hors.length) ? el('div', { class: 'actions' },
+      el('button', { class: 'lien', 'data-id': 'prep-tout-plier', disabled: !!PR.selection, onclick: () => {
+        const toutOuvert = tous.every((n) => PR.deplies.has(n.id)) && (!data.hors.length || PR.horsDeplie);
+        if (toutOuvert) { PR.deplies.clear(); PR.horsDeplie = false; } else { for (const n of tous) PR.deplies.add(n.id); PR.horsDeplie = true; }
+        dessiner(); } }, (tous.every((n) => PR.deplies.has(n.id)) && (!data.hors.length || PR.horsDeplie)) ? 'Tout replier' : 'Tout déplier')) : null,
     data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-a-associer' }, pluriel(data.a_associer.length, 'contenant') + ' à associer (' + data.a_associer.map((x) => x.nom).join(', ') + ') : fais-le dans la vue « Par groupe ». ',
       el('button', { class: 'lien', 'data-id': 'prep-vers-groupe', onclick: () => { CL.vue = 'groupe'; dessiner(); } }, 'Aller à la vue par groupe')) : null,
     data.contenants.map(noeudEl),
-    data.hors.length ? el('section', { class: 'carte', 'data-id': 'prep-hors' }, el('h2', {}, 'Hors contenant'),
+    data.hors.length ? el('section', { class: 'carte', 'data-id': 'prep-hors' },
+      el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'hors-plier', 'aria-expanded': (PR.selection || PR.horsDeplie) ? 'true' : 'false', disabled: !!PR.selection,
+        onclick: () => { PR.horsDeplie = !PR.horsDeplie; dessiner(); } }, ((PR.selection || PR.horsDeplie) ? '▾ ' : '▸ ') + 'Hors contenant')),
       el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, texteArticlesCoches(data.hors_cochees, data.hors_requis)),
-      data.hors.map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, g.lignes.map(ligneEl))))
+      (PR.selection || PR.horsDeplie) ? data.hors.map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, g.lignes.map(ligneEl))) : null)
       : (data.contenants.length && requis ? el('p', { class: 'note', 'data-id': 'prep-tout-range' }, 'Tout est rangé dans un contenant.') : null),
     !data.contenants.length && !data.hors.length && !data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-vide' }, 'La check-list est vide : ajoute des articles ou un modèle dans la vue « Par groupe ».') : null,
     barreDeplacement(),

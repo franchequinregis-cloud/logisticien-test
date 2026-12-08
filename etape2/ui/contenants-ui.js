@@ -3,8 +3,8 @@ import * as Ops from '../src/operations.js';
 import { listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champTexte, champSelectFiltrable } from './champs.js';
 
-export const etatContenantsInitial = () => ({ q: '', fermees: new Set(), mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
-export function reinitContenants(C) { C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
+export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
+export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
 const refType = (v) => (v === 'AUCUN' ? null : v);
 
 export function pageContenants(ctx) {
@@ -54,11 +54,13 @@ export function pageContenants(ctx) {
     if (!total) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-resultat-contenants' }, 'Aucun contenant ne correspond à cette recherche.'));
     const recherche = C.q.trim() !== '';
     zone.replaceChildren(el('div', {}, groupes.map((g) => {
-      const d = el('details', { class: 'categorie', open: recherche || !C.fermees.has(g.titre), 'data-id': 'groupe-contenants-' + g.titre },
+      if (C.aOuvrir && g.lignes.some((l) => l.id === C.aOuvrir)) C.ouvertes.add(g.titre); // le groupe du contenant qu'on vient de créer s'ouvre
+      const d = el('details', { class: 'categorie', open: recherche || C.ouvertes.has(g.titre), 'data-id': 'groupe-contenants-' + g.titre },
         el('summary', {}, g.titre + ' (' + g.lignes.length + ')'), ...g.lignes.map(carte));
-      d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) C.fermees.delete(g.titre); else C.fermees.add(g.titre); });
+      d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) C.ouvertes.add(g.titre); else C.ouvertes.delete(g.titre); });
       return d;
     })));
+    C.aOuvrir = null;
   }
   majZone();
 
@@ -75,7 +77,7 @@ export function pageContenants(ctx) {
           if (f.type === '') return montrer('Choisis un type de contenant, ou « Autre ».');
           const r = await ctx.ecrire((etat) => Ops.creerContenant(etat, { nom: f.nom, ref_type: refType(f.type) }));
           if (!r.ok) return montrer(r.message);
-          C.message = 'Contenant « ' + f.nom.trim() + ' » ajouté.'; C.mode = 'liste'; C.form = { nom: '', type: '' }; ctx.rendre(); } }, 'Créer le contenant'),
+          C.aOuvrir = r.id; C.message = 'Contenant « ' + f.nom.trim() + ' » ajouté.'; C.mode = 'liste'; C.form = { nom: '', type: '' }; ctx.rendre(); } }, 'Créer le contenant'),
         el('button', { class: 'sec', 'data-id': 'annuler-creation-contenant', onclick: () => { C.mode = 'liste'; C.form = { nom: '', type: '' }; ctx.rendre(); } }, 'Annuler'))));
   }
   const msg = C.message; C.message = null;

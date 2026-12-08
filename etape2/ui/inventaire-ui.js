@@ -10,10 +10,12 @@ import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, fo
 const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', stock_reel: '', stock_souhaite: '' });
 export function reinitialiserBrouillons(V) {
   V.edition.clear(); V.brouillons.clear(); V.erreurCarte = null; V.confirmer = null; V.ajoutesCles = []; V.formArticle = nouveauFormArticle(); reinitContenants(V.cont);
+  // 4c-3d : en quittant l'onglet, les catégories se replient (elles s'ouvrent seules pour montrer un article ajouté ou une recherche)
+  V.ouvertes.clear(); V.ouvertesAjout.clear();
   if (V.mode === 'creation') V.mode = 'liste';
 }
 export const etatInventaireInitial = () => ({
-  mode: 'liste', q: '', qa: '', fermees: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
+  mode: 'liste', q: '', qa: '', ouvertes: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
   edition: new Set(), brouillons: new Map(), erreurCarte: null, ajoutesCles: [],
   vue: 'articles', formArticle: nouveauFormArticle(), message: null, cont: etatContenantsInitial() });
 
@@ -127,9 +129,10 @@ export function pageInventaire(ctx) {
         : 'Ton inventaire est vide. Ajoute des articles depuis la bibliothèque, puis renseigne tes quantités.');
     }
     return el('div', {}, groupes.map((g) => {
-      const d = el('details', { class: 'categorie', open: !V.fermees.has(g.categorie), 'data-id': 'cat-' + g.categorie },
+      // Replié par défaut ; pendant une recherche, les catégories qui contiennent un résultat sont ouvertes (sans toucher à l'état mémorisé).
+      const d = el('details', { class: 'categorie', open: V.q.trim() !== '' || V.ouvertes.has(g.categorie), 'data-id': 'cat-' + g.categorie },
         el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'), ...g.lignes.map(carteArticle));
-      d.addEventListener('toggle', (e) => { if (e.target.hasAttribute('open')) V.fermees.delete(g.categorie); else V.fermees.add(g.categorie); });
+      d.addEventListener('toggle', (e) => { if (V.q.trim() !== '') return; if (e.target.hasAttribute('open')) V.ouvertes.add(g.categorie); else V.ouvertes.delete(g.categorie); });
       return d;
     }));
   }
@@ -186,6 +189,7 @@ export function pageInventaire(ctx) {
           const r = await ctx.ecrire((etat) => Ops.creerArticlePerso(etat, { nom: f.nom, categorie: categorieFinale(f), type: f.type, unite: f.unite,
             description: f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
           if (!r.ok) return montrer(r.message);
+          V.ouvertes.add(categorieFinale(f)); // la catégorie de l'article créé s'ouvre : on le voit tout de suite
           V.message = 'Article « ' + f.nom.trim() + ' » créé.'; V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Créer l\'article'),
         el('button', { class: 'sec', 'data-id': 'annuler-creation', onclick: () => { V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Annuler')));
   }
@@ -195,7 +199,7 @@ export function pageInventaire(ctx) {
   if (V.mode === 'ajout') {
     return el('div', {}, el('h1', {}, 'Ajouter à mon inventaire'),
       el('p', { class: 'note' }, 'Appuie sur « Ajouter » : l\'article rejoint ton inventaire avec un stock « Non renseigné ». En appuyant sur « Terminé », les articles ajoutés s\'ouvrent en modification pour saisir tes quantités (« Annuler » les laisse en « Non renseigné »). Les sacs, valises et autres contenants se gèrent à part (sous-étape 2d).'),
-      el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'terminer-ajout', onclick: () => { V.mode = 'liste'; V.qa = ''; for (const c of V.ajoutesCles) if (S.etat.lister('inventaire_articles').some((i) => cleRef(i.ref) === c)) V.edition.add(c); V.ajoutesCles = []; ctx.rendre(); } }, 'Terminé' + (V.ajoutes ? ' (' + V.ajoutes + ' ajouté' + (V.ajoutes > 1 ? 's' : '') + ')' : ''))),
+      el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'terminer-ajout', onclick: () => { V.mode = 'liste'; V.qa = ''; /* les articles ajoutés s'ouvrent en modification : leur catégorie aussi */ for (const c of V.ajoutesCles) { const inv = S.etat.lister('inventaire_articles').find((i) => cleRef(i.ref) === c); if (inv) { V.edition.add(c); const a = S.etat.article(inv.ref); if (a) V.ouvertes.add(a.categorie); } } V.ajoutesCles = []; ctx.rendre(); } }, 'Terminé' + (V.ajoutes ? ' (' + V.ajoutes + ' ajouté' + (V.ajoutes > 1 ? 's' : '') + ')' : ''))),
       champRecherche, zone);
   }
   const msg = V.message; V.message = null;
