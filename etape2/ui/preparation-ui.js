@@ -103,6 +103,21 @@ export function vuePreparation(h) {
     if (!r.ok) CL.erreur = r.message; else { CL.erreur = null; CL.message = '« ' + n.nom + ' » retiré de la check-list' + (r.etait_vide ? '.' : ' : ses lignes sont dans « Hors contenant ».'); }
     dessiner();
   }
+  // Case de présence d'un sous-contenant dans son parent (4c-3c) : un appui coche ou décoche ; cocher un sous-contenant incomplet reste permis,
+  // avec un message d'avertissement (non bloquant).
+  async function basculerPresence(n) {
+    const veut = !n.present;
+    const r = await ctx.ecrire((etat) => Ops.marquerContenantPresent(etat, { checklist_contenant_id: n.id, present: veut }));
+    if (!r.ok) { CL.erreur = r.message; CL.message = null; dessiner(); return; }
+    CL.erreur = null;
+    if (veut) {
+      const reste = [];
+      if (n.requis > n.cochees) reste.push(texteArticlesCoches(n.cochees, n.requis));
+      if (n.presences_manquantes > 0) reste.push(pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher');
+      CL.message = reste.length ? '« ' + n.nom + ' » est coché présent, mais incomplet : ' + reste.join(' ; ') + '.' : null;
+    } else CL.message = null;
+    dessiner();
+  }
   function noeudEl(n) {
     const ouvert = PR.options === n.id;
     return el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
@@ -111,6 +126,9 @@ export function vuePreparation(h) {
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
       el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
+      n.presences_manquantes > 0 ? el('p', { class: 'note', 'data-id': 'contenant-presences-' + n.id }, pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null,
+      n.parent_id ? el('button', { class: 'case-presence' + (n.present ? ' coche' : ''), type: 'button', 'data-id': 'cc-present-' + n.id, 'aria-pressed': n.present ? 'true' : 'false', disabled: !actif,
+        onclick: () => basculerPresence(n) }, (n.present ? '✓ ' : '☐ ') + 'Dans « ' + nomDestination(n.parent_id) + ' »') : null,
       actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
       ouvert && actif ? panneauOptions(n) : null,
       n.lignes.map(ligneEl),

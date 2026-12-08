@@ -68,6 +68,7 @@ export function contenantUtilisePar(vue, contenantId, evenementId) {
     const mobilise = (l, vus = new Set()) => {
       if (vus.has(l.id)) return false;
       vus.add(l.id);
+      if (l.parent_id && l.present) return true; // 4c-3c : sous-contenant marqué présent dans son parent
       if (vue.lister('checklist_placements', (p) => p.checklist_contenant_id === l.id && p.quantite_cochee > 0).length) return true;
       return lignes.filter((x) => x.parent_id === l.id).some((x) => mobilise(x, vus));
     };
@@ -99,6 +100,7 @@ export function contenantMobilise(vue, contenantId) {
   const mobilise = (ligne, vus = new Set()) => {
     if (vus.has(ligne.id)) return false;
     vus.add(ligne.id);
+    if (ligne.parent_id && ligne.present) return true; // 4c-3c : sous-contenant marqué présent dans son parent
     if (vue.lister('checklist_placements', (p) => p.checklist_contenant_id === ligne.id && p.quantite_cochee > 0).length) return true;
     return lignes.filter((x) => x.parent_id === ligne.id).some((x) => mobilise(x, vus));
   };

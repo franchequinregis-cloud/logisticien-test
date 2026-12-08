@@ -223,8 +223,37 @@ export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) 
       if (c.id === x.id) return refus('CYCLE', 'Un contenant ne peut pas être placé dans lui-même.');
     }
   }
-  tx.put('checklist_contenants', { ...x, parent_id });
+  // Changer de parent remet à zéro la présence (4c-3c) : « présent dans son parent » ne vaut que pour le parent où il a été coché.
+  tx.put('checklist_contenants', (x.present && (x.parent_id ?? null) !== parent_id) ? { ...x, parent_id, present: false } : { ...x, parent_id });
   return termine(tx);
+}
+
+// Présence d'un sous-contenant dans son parent (4c-3c) : une case « rangé dans le sac de voyage », cochable à tout moment (non bloquant si le
+// sous-contenant est incomplet : l'avertissement est affiché par l'écran). Un contenant sans parent n'a pas de présence. Cocher est refusé si le
+// contenant (ou celui qui le porte) est déjà utilisé pour un autre événement actif, comme pour les articles ; décocher est toujours permis.
+export function marquerContenantPresent(etat, { checklist_contenant_id, present }) {
+  const tx = new Tx(etat);
+  const x = tx.lire('checklist_contenants', checklist_contenant_id);
+  if (!x) return refus('INTROUVABLE', 'Contenant introuvable.');
+  if (typeof present !== 'boolean') return refus('PRESENCE_INVALIDE', 'Valeur de présence invalide.');
+  const e = C.evenementDeChecklist(tx, x.checklist_id);
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  if (!x.parent_id) return refus('SANS_PARENT', 'Ce contenant n\'est rangé dans aucun autre contenant.');
+  if (present && !x.present) {
+    const vus = new Set();
+    for (let cc = x; cc && !vus.has(cc.id); cc = cc.parent_id ? tx.lire('checklist_contenants', cc.parent_id) : null) {
+      vus.add(cc.id);
+      const utilise = C.contenantUtilisePar(tx, cc.contenant_id, e.id);
+      if (utilise.length) {
+        const ct = tx.lire('contenants', cc.contenant_id);
+        return refus('CONTENANT_UTILISE_AILLEURS', 'Le contenant « ' + (ct ? ct.nom : '') + ' » est déjà utilisé pour ' + utilise.map((u) => '« ' + u.nom + ' »').join(', ') + '.',
+          { contenant_id: cc.contenant_id, evenements: utilise });
+      }
+    }
+  }
+  if (!!x.present === present) return termine(tx, { present, aucun_changement: true });
+  tx.put('checklist_contenants', { ...x, present });
+  return termine(tx, { present });
 }
 
 function creerBesoinTx(tx, { checklist_id, ref, quantite, groupe_id = null, provenance = { type: 'perso' }, note = null }) {
@@ -513,7 +542,7 @@ export function supprimerContenantChecklist(etat, { checklist_contenant_id }) {
     tx.delete('checklist_placements', p.id);
     fusionnerOuCreer(tx, p.besoin_id, null, p.quantite, p.quantite_cochee);
   }
-  for (const f of tx.lister('checklist_contenants', (y) => y.parent_id === x.id)) tx.put('checklist_contenants', { ...f, parent_id: x.parent_id });
+  for (const f of tx.lister('checklist_contenants', (y) => y.parent_id === x.id)) tx.put('checklist_contenants', { ...f, parent_id: x.parent_id, ...(f.present ? { present: false } : {}) }); // les sous-contenants changent de parent : présence remise à zéro
   for (const b of tx.lister('checklist_besoins', (y) => y.contenant_associe_id === x.contenant_id && y.checklist_id === x.checklist_id)) {
     tx.put('checklist_besoins', { ...b, contenant_associe_id: null });
   }

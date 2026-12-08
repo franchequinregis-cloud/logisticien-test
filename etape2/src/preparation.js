@@ -69,8 +69,9 @@ export function preparationAffichable(vue, checklist_id) {
     const sous = cc.filter((y) => y.parent_id === x.id).map(noeud);
     const requis = lignes.reduce((n, l) => n + l.quantite, 0) + sous.reduce((n, s) => n + s.requis, 0);
     const cochees = lignes.reduce((n, l) => n + l.cochees, 0) + sous.reduce((n, s) => n + s.cochees, 0);
-    return { id: x.id, parent_id: x.parent_id ?? null, contenant_id: x.contenant_id, utilise_par: utilisesAilleurs(vue, x.contenant_id, checklist_id), nom: inv ? inv.nom : '(contenant supprimé)', type_nom: inv ? inv.typeNom : null,
-      lignes, sous, requis, cochees, vide: requis === 0, pret: requis > 0 && cochees >= requis };
+    const presences_manquantes = sous.reduce((n, s) => n + (s.present ? 0 : 1) + s.presences_manquantes, 0);
+    return { id: x.id, parent_id: x.parent_id ?? null, present: !!(x.parent_id && x.present), presences_manquantes, contenant_id: x.contenant_id, utilise_par: utilisesAilleurs(vue, x.contenant_id, checklist_id), nom: inv ? inv.nom : '(contenant supprimé)', type_nom: inv ? inv.typeNom : null,
+      lignes, sous, requis, cochees, vide: requis === 0, pret: (requis > 0 || sous.length > 0) && cochees >= requis && presences_manquantes === 0 };
   };
   const contenants = cc.filter((x) => !x.parent_id).map(noeud);
   const horsBrut = placements.filter((p) => p.checklist_contenant_id === null).map(ligne);
