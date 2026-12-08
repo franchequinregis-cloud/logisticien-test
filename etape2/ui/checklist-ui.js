@@ -10,9 +10,10 @@ import { cleRef } from '../src/ids.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
+import { texteExemplaires } from './accords.js';
 
 export const etatChecklistInitial = () => ({
-  evenement_id: null, mode: 'liste', vue: 'groupe', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
+  evenement_id: null, mode: 'liste', vue: 'preparation', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
   modele: { onglet: null, q: '', choisi: null, cles: null, doublons: null, erreur: null },
   article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
@@ -23,7 +24,11 @@ const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
 export function pageChecklist(ctx, e) {
   const { el, S } = ctx; const E = S.evt;
-  if (!E.cl || E.cl.evenement_id !== e.id) E.cl = { ...etatChecklistInitial(), evenement_id: e.id };
+  if (!E.cl || E.cl.evenement_id !== e.id) {
+    E.cl = { ...etatChecklistInitial(), evenement_id: e.id };
+    // Vue ouverte par défaut : « Préparation par contenant » ; check-list vide : « Par groupe » (rien à montrer par contenant).
+    if (!K.checklistAffichable(S.etat, V.checklistDeEvenement(S.etat, e.id).id).nb_lignes) E.cl.vue = 'groupe';
+  }
   const CL = E.cl; const actif = e.statut === 'actif';
   const racine = el('div', { 'data-id': 'zone-checklist' });
   const sports = ctx.donnees.sports || []; const references = ctx.donnees.references || [];
@@ -164,7 +169,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
-        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + l.cochees + '/' + l.quantite + ' cochés' : '') + (l.note ? ' · ' + l.note : ''))),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.note ? ' · ' + l.note : ''))),
       ouvert && actif ? detailLigne(l, vue) : null);
   }
   function groupeEl(g, vue) {
@@ -183,7 +188,7 @@ export function pageChecklist(ctx, e) {
           dessiner(); } }, 'Enregistrer'),
         el('button', { class: 'sec', 'data-id': 'groupe-renommer-annuler', onclick: () => { CL.groupe.renommer = null; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
     } else {
-      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')', g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, ' · ' + g.cochees + '/' + g.requis + ' cochés') : null),
+      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')', g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, ' · ' + texteExemplaires(g.cochees, g.requis)) : null),
         actif && g.id ? el('div', { class: 'actions' },
           el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
           el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: async () => {
@@ -228,7 +233,7 @@ export function pageChecklist(ctx, e) {
     const vue = K.checklistAffichable(S.etat, idChecklist());
     return [
       el('p', { class: 'note', 'data-id': 'checklist-resume' }, vue.nb_lignes ? pluriel(vue.nb_lignes, 'ligne') + ' dans la check-list.' : 'La check-list est vide.'),
-      CL.message ? el('p', { class: 'ok', role: 'status', 'data-id': 'message-checklist' }, CL.message) : null,
+      toast(),
       CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
       actif ? el('div', { class: 'actions' },
         el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
@@ -373,10 +378,28 @@ export function pageChecklist(ctx, e) {
   function selecteurVue() {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
       onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
-    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'));
+    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-groupe', 'Par groupe', 'groupe'));
+  }
+  // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes
+  // (4 s par défaut ; `outils.dureeMessage` pour les tests) ou au toucher. Les refus restent sous la ligne concernée.
+  const dureeMessage = (ctx.outils && ctx.outils.dureeMessage) || 4000;
+  function toast() {
+    if (!CL.message) { CL.messageProgramme = null; return null; }
+    const texteMsg = CL.message;
+    const n = el('div', { class: 'toast-info', role: 'status', 'data-id': 'message-checklist', onclick: () => masquer(texteMsg, CL.messageNo) }, texteMsg);
+    CL.toastEl = n;
+    // Chaque affichage a son numéro : l'ancien minuteur d'un message déjà effacé ne doit pas masquer un message identique réaffiché plus tard.
+    if (CL.messageProgramme !== texteMsg) { CL.messageProgramme = texteMsg; const no = CL.messageNo = (CL.messageNo || 0) + 1; setTimeout(() => masquer(texteMsg, no), dureeMessage); }
+    return n;
+  }
+  function masquer(texteMsg, no) {
+    if (CL.message !== texteMsg || CL.messageNo !== no) return;
+    CL.message = null; CL.messageProgramme = null;
+    const n = CL.toastEl; CL.toastEl = null;
+    if (n) { n.setAttribute('hidden', 'hidden'); n.style.display = 'none'; } // sans redessiner : on ne perd ni le champ en cours ni le défilement
   }
   const messages = () => [
-    CL.message ? el('p', { class: 'ok', role: 'status', 'data-id': 'message-checklist' }, CL.message) : null,
+    toast(),
     CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
   ];
   function contenu() {

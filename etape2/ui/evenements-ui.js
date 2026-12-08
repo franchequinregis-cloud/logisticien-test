@@ -4,6 +4,7 @@
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
 import { pageChecklist } from './checklist-ui.js';
+import { texteArticlesCoches } from './accords.js';
 
 export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null });
 export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; }
@@ -19,7 +20,7 @@ export function texteDates(e) {
   return t;
 }
 export function nomsSports(e, sports) { return e.sport_ids.map((id) => { const s = sports.find((x) => x.id === id); return s ? s.nom : id; }); }
-export function texteProgression(p) { return p.requis === 0 ? 'Check-list vide' : p.coche + ' / ' + p.requis + ' articles cochés (' + p.pourcentage + ' %)'; }
+export function texteProgression(p) { return p.requis === 0 ? 'Check-list vide' : texteArticlesCoches(p.coche, p.requis) + ' (' + p.pourcentage + ' %)'; }
 const STATUT_TEXTE = { termine: 'Terminé', annule: 'Annulé' };
 
 // ---------- Formulaire : brouillon ----------

@@ -85,6 +85,8 @@
   .case-coche.partielle { border-color:#E59C3B; background:#FFF3E0; color:#9A5B00; }
   .case-coche.complete { border-color:#2E8B57; background:#2E8B57; color:#fff; }
   .case-coche:disabled { opacity:.6; }
+  .case-coche.appui-long { box-shadow:0 0 0 4px var(--champagne); transform:scale(1.06); }
+  .toast-info { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 46px); max-width:696px; margin-inline:auto; z-index:40; background:#173653; color:#fff; border-radius:10px; padding:10px 14px; font-size:.9rem; box-shadow:0 4px 14px rgba(0,0,0,.28); }
   .contenant-prep .contenant-prep { margin-left:12px; }
   .ligne.choisi { border-color:var(--sport); background:#EAF3FB; }
   .qte-ligne input { width:90px; text-align:center; }
@@ -111,6 +113,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=23"></script>
+<script type="module" src="./app.js?v=24"></script>
 </body>
 </html>

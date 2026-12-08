@@ -5,6 +5,7 @@ import * as Ops from '../src/operations.js';
 import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
+import { texteArticlesCoches } from './accords.js';
 
 export const etatPreparationInitial = () => ({ selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
@@ -31,8 +32,17 @@ export function vuePreparation(h) {
     }
     dessiner();
   }
+  // Signe visible de l'appui long (décision du 07/12) : surbrillance brève de la case + vibration quand le téléphone le permet.
+  // La surbrillance est reportée sur la case redessinée après l'écriture (la case d'origine est remplacée).
+  const dureeSignal = (ctx.outils && ctx.outils.dureeSignal) || 300;
+  const vibrer = (ctx.outils && ctx.outils.vibrer) || (() => { try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30); } catch (_) { /* vibration indisponible ou désactivée */ } });
+  function signalerAppuiLong(l) {
+    PR.signal = l.placement_id; vibrer();
+    setTimeout(() => { PR.signal = null; if (PR.signalEl) { PR.signalEl.classList.remove('appui-long'); PR.signalEl = null; } }, dureeSignal);
+  }
   async function retirerUn(l) {
     if (l.cochees <= 0) return;
+    signalerAppuiLong(l);
     PR.erreur = null; CL.message = null;
     const r = await ctx.ecrire((etat) => Ops.cocher(etat, { placement_id: l.placement_id, quantite_cochee: l.cochees - 1 }));
     if (!r.ok) PR.erreur = { id: l.placement_id, message: r.message };
@@ -42,6 +52,7 @@ export function vuePreparation(h) {
     const b = el('button', { class: 'case-coche' + (l.complete ? ' complete' : (l.cochees > 0 ? ' partielle' : '')), 'data-id': 'coche-' + l.placement_id,
       'aria-label': (l.complete ? 'Décocher ' : 'Cocher ') + l.nom + ' (' + l.cochees + ' sur ' + l.quantite + ')', 'aria-pressed': l.complete ? 'true' : 'false', disabled: actif ? null : true },
       l.complete ? '✓' : (l.quantite > 1 ? l.cochees + '/' + l.quantite : ''));
+    if (PR.signal === l.placement_id) { b.classList.add('appui-long'); PR.signalEl = b; }
     let minuteur = null; let long = false;
     const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
     b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
@@ -99,7 +110,7 @@ export function vuePreparation(h) {
         el('h2', {}, n.nom, n.type_nom ? el('span', { class: 'note' }, ' · ' + n.type_nom) : null),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
-      el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? n.cochees + ' / ' + n.requis + ' articles cochés' : 'Vide'),
+      el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
       actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
       ouvert && actif ? panneauOptions(n) : null,
       n.lignes.map(ligneEl),
@@ -176,7 +187,7 @@ export function vuePreparation(h) {
   // ---------- Assemblage ----------
   const { requis, coche } = data.progression;
   return [
-    el('p', { class: 'note', 'data-id': 'prep-progression' }, requis ? coche + ' / ' + requis + ' articles cochés' : 'Aucun article à préparer pour l\'instant.'),
+    el('p', { class: 'note', 'data-id': 'prep-progression' }, requis ? texteArticlesCoches(coche, requis) : 'Aucun article à préparer pour l\'instant.'),
     actif && requis ? el('p', { class: 'note', 'data-id': 'indication-coche' }, 'Appui court sur une case : cocher un exemplaire de plus. Appui long : en décocher un.') : null,
     ...messages(),
     actif ? el('div', { class: 'actions' },
@@ -188,7 +199,7 @@ export function vuePreparation(h) {
       el('button', { class: 'lien', 'data-id': 'prep-vers-groupe', onclick: () => { CL.vue = 'groupe'; dessiner(); } }, 'Aller à la vue par groupe')) : null,
     data.contenants.map(noeudEl),
     data.hors.length ? el('section', { class: 'carte', 'data-id': 'prep-hors' }, el('h2', {}, 'Hors contenant'),
-      el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, data.hors_cochees + ' / ' + data.hors_requis + ' articles cochés'),
+      el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, texteArticlesCoches(data.hors_cochees, data.hors_requis)),
       data.hors.map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, g.lignes.map(ligneEl))))
       : (data.contenants.length && requis ? el('p', { class: 'note', 'data-id': 'prep-tout-range' }, 'Tout est rangé dans un contenant.') : null),
     !data.contenants.length && !data.hors.length && !data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-vide' }, 'La check-list est vide : ajoute des articles ou un modèle dans la vue « Par groupe ».') : null,
