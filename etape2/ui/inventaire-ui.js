@@ -2,7 +2,7 @@
 // (brouillon, enregistré seulement par « Valider », abandonné par « Annuler »). Erreurs affichées dans la carte de l'article.
 import * as Ops from '../src/operations.js';
 import { UNITES } from '../src/unites.js';
-import { champTexte, champSelect, champCategorie, categorieFinale } from './champs.js';
+import { champTexte, champSelect, champStock, champCategorie, categorieFinale } from './champs.js';
 import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
 import { cleRef } from '../src/ids.js';
 import { planifierRepere } from './repere.js';
@@ -182,8 +182,8 @@ export function pageInventaire(ctx) {
       champSelect(el, f, 'type', choix(['Réutilisable', 'Consommable']), { libelle: 'Type', id: 'creation-type', surChangement: () => montrer(null) }),
       champSelect(el, f, 'unite', choix(UNITES), { libelle: 'Unité', id: 'creation-unite', surChangement: () => montrer(null) }),
       champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true, surChangement: () => montrer(null) }),
-      champTexte(el, f, 'stock_reel', { libelle: 'Stock réel (facultatif, vide = Non renseigné)', id: 'creation-stock_reel', maxlength: 12, surChangement: () => montrer(null) }),
-      champTexte(el, f, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'creation-stock_souhaite', maxlength: 12, surChangement: () => montrer(null) }),
+      champStock(el, f, 'stock_reel', { libelle: 'Stock réel (facultatif, vide = Non renseigné)', id: 'creation-stock_reel', unite: () => f.unite, surChangement: () => montrer(null), erreur: montrer }),
+      champStock(el, f, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'creation-stock_souhaite', unite: () => f.unite, surChangement: () => montrer(null), erreur: montrer }),
       erreurNode,
       el('div', { class: 'actions' },
         el('button', { 'data-id': 'creer-article', onclick: async () => {

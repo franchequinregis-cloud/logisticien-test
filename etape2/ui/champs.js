@@ -1,5 +1,5 @@
 // Champs de formulaire réutilisables. Chaque champ écrit dans un objet « brouillon » (b) : rien n'est enregistré avant la validation.
-import { categoriesFormulaire, correspond } from '../src/inventaire-vue.js';
+import { categoriesFormulaire, correspond, appliquerBouton, lireSaisie } from '../src/inventaire-vue.js';
 
 export const NOUVELLE_CATEGORIE = '__nouvelle__';
 
@@ -10,6 +10,25 @@ export function champTexte(el, b, cle, { libelle, placeholder = '', maxlength = 
     : el('input', { type: 'text', maxlength, placeholder, value: b[cle], 'data-id': id, 'aria-label': libelle });
   champ.addEventListener('input', saisie); champ.addEventListener('change', saisie);
   return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), champ);
+}
+// Champ de stock avec boutons − / + (étape 4c-3f, demande de Régis) en plus de la saisie directe. Mêmes règles que dans l'Inventaire :
+// vide = « Non renseigné » ; + depuis « Non renseigné » donne 1 ; − depuis « Non renseigné » ne fait rien ; jamais sous 0 ; entier pour unité et paire.
+// `unite()` donne l'unité choisie au moment de l'appui (le champ Unité du formulaire peut changer).
+export function champStock(el, b, cle, { libelle, id, unite = () => '', surChangement = () => {}, erreur = () => {} }) {
+  const champ = el('input', { type: 'text', inputmode: 'decimal', maxlength: 12, placeholder: 'Non renseigné', value: b[cle], 'data-id': id, 'aria-label': libelle });
+  const saisie = (e) => { b[cle] = e.target.value; surChangement(); };
+  champ.addEventListener('input', saisie); champ.addEventListener('change', saisie);
+  const pas = (sens) => {
+    const r = lireSaisie(b[cle], unite());
+    if (!r.ok) return erreur(libelle + ' : ' + r.message);
+    const v = appliquerBouton(r.valeur, sens);
+    b[cle] = v === null ? '' : String(v).replace('.', ','); champ.value = b[cle]; surChangement();
+  };
+  return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle),
+    el('div', { class: 'stepper' },
+      el('button', { class: 'pm', type: 'button', 'aria-label': 'Moins : ' + libelle, 'data-id': 'moins-' + id, onclick: () => pas(-1) }, '−'),
+      champ,
+      el('button', { class: 'pm', type: 'button', 'aria-label': 'Plus : ' + libelle, 'data-id': 'plus-' + id, onclick: () => pas(+1) }, '+')));
 }
 // options : [{ v, l }]
 export function champSelect(el, b, cle, options, { libelle, id, desactive = false, surChangement = () => {} }) {

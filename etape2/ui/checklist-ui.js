@@ -11,9 +11,12 @@ import { formaterQuantite, listeContenants, groupesContenants, typesContenants }
 import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
 import { texteExemplaires } from './accords.js';
+import { planifierReperes } from './repere.js';
 
 export const etatChecklistInitial = () => ({
   evenement_id: null, mode: 'liste', vue: 'preparation', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
+  // Repère (4c-3f) : éléments à localiser à la prochaine apparition de la liste ; `repereNoeuds` : leurs noeuds, collectés pendant le dessin.
+  cibles: { besoins: new Set(), groupe: null, contenants: new Set() }, repereNoeuds: [], listeAffichee: false,
   modele: { onglet: null, q: '', choisi: null, cles: null, doublons: null, erreur: null },
   article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
@@ -33,7 +36,18 @@ export function pageChecklist(ctx, e) {
   const racine = el('div', { 'data-id': 'zone-checklist' });
   const sports = ctx.donnees.sports || []; const references = ctx.donnees.references || [];
   const idChecklist = () => V.checklistDeEvenement(S.etat, e.id).id;
-  const dessiner = () => racine.replaceChildren(...[contenu()].flat(Infinity).filter(Boolean)); // à plat : un navigateur refuse un tableau comme enfant
+  const dessiner = () => {
+    CL.repereNoeuds = []; CL.listeAffichee = false;
+    racine.replaceChildren(...[contenu()].flat(Infinity).filter(Boolean)); // à plat : un navigateur refuse un tableau comme enfant
+    // Repère : une fois la liste affichée, on centre l'écran sur ce qui vient d'arriver (une seule fois) et on le surligne.
+    if (CL.listeAffichee) {
+      if (CL.repereNoeuds.length) planifierReperes(CL.repereNoeuds, ctx.outils);
+      CL.cibles = { besoins: new Set(), groupe: null, contenants: new Set() }; CL.repereNoeuds = [];
+    }
+  };
+  // Besoins de la check-list avec leur quantité : sert à repérer ce qu'un ajout a créé ou augmenté.
+  const besoinsQ = () => new Map(S.etat.lister('checklist_besoins', (b) => b.checklist_id === idChecklist()).map((b) => [b.id, b.quantite_requise]));
+  const reperesDepuis = (avant) => { for (const [id, q] of besoinsQ()) if (!avant.has(id) || avant.get(id) !== q) CL.cibles.besoins.add(id); };
   const ouvrirMode = (mode) => { CL.mode = mode; CL.message = null; CL.erreur = null; dessiner(); };
   const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; dessiner(); };
 
@@ -165,12 +179,14 @@ export function pageChecklist(ctx, e) {
   }
   function ligneEl(l, vue) {
     const ouvert = CL.ouvert === l.besoin_id;
-    return el('div', { class: 'article', 'data-id': 'ligne-' + l.besoin_id },
+    const racineLigne = el('div', { class: 'article', 'data-id': 'ligne-' + l.besoin_id },
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
         el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.note ? ' · ' + l.note : ''))),
       ouvert && actif ? detailLigne(l, vue) : null);
+    if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
+    return racineLigne;
   }
   function groupeEl(g, vue) {
     const idg = g.id || 'hors';
@@ -196,9 +212,11 @@ export function pageChecklist(ctx, e) {
             if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.erreur = null; CL.message = 'Groupe « ' + g.nom + ' » supprimé.'; }
             dessiner(); } }, 'Supprimer')) : null);
     }
-    return el('section', { class: 'carte', 'data-id': 'groupe-' + idg }, entete,
+    const sectionGroupe = el('section', { class: 'carte', 'data-id': 'groupe-' + idg }, entete,
       erreurG ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-groupe-' + idg }, erreurG) : null,
       g.lignes.length ? g.lignes.map((l) => ligneEl(l, vue)) : el('p', { class: 'note' }, 'Aucune ligne dans ce groupe.'));
+    if (CL.cibles.groupe && CL.cibles.groupe === g.id) CL.repereNoeuds.push(sectionGroupe);
+    return sectionGroupe;
   }
   function panneauGroupeNouveau() {
     const inp = el('input', { type: 'text', maxlength: 200, value: CL.groupe.nom, placeholder: 'Nom du groupe (ex. Vélo, Soins)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'groupe-nom' });
@@ -211,6 +229,7 @@ export function pageChecklist(ctx, e) {
         el('button', { 'data-id': 'groupe-creer', onclick: async () => {
           const r = await ctx.ecrire((etat) => K.ajouterGroupe(etat, { checklist_id: idChecklist(), nom: CL.groupe.nom }));
           if (!r.ok) { CL.groupe.erreur = { id: 'nouveau', message: r.message }; return dessiner(); }
+          CL.cibles.groupe = r.groupe_id; // à repérer dans la vue par groupe
           CL.message = 'Groupe « ' + CL.groupe.nom.trim() + ' » créé.'; CL.groupe.nouveau = false; CL.groupe.nom = ''; CL.groupe.erreur = null; dessiner(); } }, 'Créer le groupe'),
         el('button', { class: 'sec', 'data-id': 'groupe-annuler', onclick: () => { CL.groupe.nouveau = false; CL.groupe.nom = ''; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
   }
@@ -301,8 +320,10 @@ export function pageChecklist(ctx, e) {
         if (d.length) { Mo_.doublons = d.map((r) => (S.etat.article(r) || { nom: cleRef(r) }).nom); return dessiner(); }
       }
       Mo_.doublons = null;
+      const avant = besoinsQ();
       const r = await ctx.ecrire((etat) => K.ajouterModele(etat, { checklist_id: idChecklist(), modele, source: Mo_.choisi.source, cles, references }));
       if (!r.ok) { Mo_.erreur = r.message; return dessiner(); }
+      reperesDepuis(avant); // lignes ajoutées ou dont la quantité a augmenté
       CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele;
       CL.message = '« ' + modele.nom + ' » ajouté : ' + pluriel(r.ajoutes, 'ligne') + ' ajoutée' + (r.ajoutes > 1 ? 's' : '')
         + (r.fusionnes ? ', ' + pluriel(r.fusionnes, 'quantité') + ' augmentée' + (r.fusionnes > 1 ? 's' : '') : '') + '.';
@@ -340,9 +361,11 @@ export function pageChecklist(ctx, e) {
     const resultats = el('div', { 'data-id': 'resultats-article' });
     async function ajouter(r, fusionner) {
       const groupe_id = A.groupe_id === '' ? null : A.groupe_id;
+      const avant = besoinsQ();
       const res = await ctx.ecrire((etat) => K.ajouterArticle(etat, { checklist_id: idChecklist(), ref: r.ref, quantite: 1, groupe_id, fusionner }));
       if (!res.ok && res.code === 'DOUBLON') { A.doublon = { ref: r.ref, nom: r.nom, quantite: res.quantite_actuelle }; A.erreur = null; return dessiner(); }
       A.doublon = null;
+      if (res.ok) reperesDepuis(avant); // repérés au retour sur la liste (« Terminé » ou « Retour »)
       if (!res.ok) { A.erreur = res.message; A.dernier = null; } else { A.erreur = null; A.dernier = fusionner ? 'Quantité augmentée : ' + r.nom : 'Ajouté : ' + r.nom; }
       dessiner();
     }
@@ -405,7 +428,8 @@ export function pageChecklist(ctx, e) {
   function contenu() {
     if (CL.mode === 'modele' && actif) return vueModele();
     if (CL.mode === 'article' && actif) return vueArticle();
-    if (CL.vue === 'preparation') return [selecteurVue(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })];
+    if (CL.vue === 'preparation') { CL.listeAffichee = true; return [selecteurVue(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })]; }
+    CL.listeAffichee = true;
     return [selecteurVue(), vueListe()];
   }
   dessiner();

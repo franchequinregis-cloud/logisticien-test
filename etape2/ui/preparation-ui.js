@@ -124,7 +124,7 @@ export function vuePreparation(h) {
   const basculerPli = (id) => { if (PR.deplies.has(id)) PR.deplies.delete(id); else PR.deplies.add(id); dessiner(); };
   function noeudEl(n) {
     const ouvert = PR.options === n.id; const deplie = estDeplie(n.id);
-    return el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
+    const sectionContenant = el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
       el('div', { class: 'entete-groupe' },
         el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
           (deplie ? '▾ ' : '▸ ') + n.nom)),
@@ -140,6 +140,8 @@ export function vuePreparation(h) {
         n.lignes.map(ligneEl),
         !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
         n.sous.map(noeudEl)] : null);
+    if (CL.cibles.contenants.has(n.id)) CL.repereNoeuds.push(sectionContenant); // 4c-3f : contenant qu'on vient d'ajouter
+    return sectionContenant;
   }
 
   // ---------- Ajouter un contenant ----------
@@ -182,7 +184,7 @@ export function vuePreparation(h) {
           const c = choisi(); if (!c) { erreur.textContent = 'Choisis un contenant.'; return; }
           const r = await ctx.ecrire((etat) => Ops.ajouterContenantChecklist(etat, { checklist_id: idChecklist(), contenant_id: c.id, parent_id: A.parent === '' ? null : A.parent }));
           if (!r.ok) { erreur.textContent = r.message; return; }
-          PR.deplies.add(r.id); if (A.parent) PR.deplies.add(A.parent); // le contenant ajouté (et celui qui le reçoit) s'ouvrent : on vient pour le remplir
+          PR.deplies.add(r.id); CL.cibles.contenants.add(r.id); if (A.parent) PR.deplies.add(A.parent); // le contenant ajouté (et celui qui le reçoit) s'ouvrent : on vient pour le remplir
           PR.ajout = null; CL.erreur = null; CL.message = 'Contenant « ' + c.nom + ' » ajouté à la check-list.'; dessiner(); } }, 'Ajouter') : null,
         el('button', { class: 'sec', 'data-id': 'prep-ajout-annuler', onclick: () => { PR.ajout = null; dessiner(); } }, 'Annuler')));
   }

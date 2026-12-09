@@ -6,12 +6,13 @@ import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
 import { champTexte, champSelect } from './champs.js';
 import { brancherGlisser } from './glisser.js';
+import { planifierReperes } from './repere.js';
 
 const HORS = '__hors__';
 
 export function demarrerEdition(V, modele) {
   V.edition = { id: modele.id, b: M.brouillonDe(modele), ligne: null, ajout: null, ouvertes: new Set(), erreurs: new Map(), global: null,
-    confirmSuppr: null, destSuppr: '', abandon: false, quitter: null, nomGroupe: '' };
+    confirmSuppr: null, destSuppr: '', abandon: false, quitter: null, nomGroupe: '', cibleLignes: new Set(), cibleGroupe: null, repereNoeuds: [] };
   V.confirmer = false;
 }
 // Vrai si on édite un modèle dont le brouillon diffère de l'enregistré (il faut alors confirmer avant de quitter).
@@ -68,7 +69,7 @@ export function pageEdition(ctx) {
   // replaceChildren n'accepte pas null (un navigateur écrirait « null ») : on filtre.
   const remplir = (n, ...fils) => { n.replaceChildren(...fils.flat().filter(Boolean)); return n; };
   function majZone() {
-    cartes.clear();
+    cartes.clear(); E.repereNoeuds = [];
     zone.replaceChildren(el('div', {}, b.groupes.map(carteGroupe),
       el('section', { class: 'carte' }, el('h2', {}, 'Nouveau groupe'),
         el('input', { type: 'text', maxlength: 200, value: E.nomGroupe, placeholder: 'Nom du groupe (ex. Vêtements, Nutrition)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'nouveau-groupe-nom',
@@ -77,7 +78,10 @@ export function pageEdition(ctx) {
         el('button', { class: 'sec', 'data-id': 'ajouter-groupe', onclick: () => {
           const r = M.ajouterGroupe(b, { nom: E.nomGroupe });
           if (!r.ok) { erreur('nouveau-groupe', r.message); return majZone(); }
-          erreur('nouveau-groupe'); E.nomGroupe = ''; E.ouvertes.add(r.groupe_id); majZone(); } }, 'Ajouter le groupe'))));
+          erreur('nouveau-groupe'); E.nomGroupe = ''; E.ouvertes.add(r.groupe_id); E.cibleGroupe = r.groupe_id; majZone(); } }, 'Ajouter le groupe'))));
+    // Repère (4c-3f) : le groupe créé, ou les lignes ajoutées au « Terminé » du panneau d'ajout, sont centrés et surlignés une seule fois.
+    if (E.repereNoeuds.length) planifierReperes(E.repereNoeuds, ctx.outils);
+    E.cibleLignes = new Set(); E.cibleGroupe = null; E.repereNoeuds = [];
   }
 
   // Un groupe = un en-tête compact TOUJOURS visible (titre qui ouvre / ferme, poignée ⠿) et un contenu qui n'apparaît que s'il est ouvert :
@@ -94,6 +98,7 @@ export function pageEdition(ctx) {
     const entete = el('div', { class: 'groupe-entete' }, poignee, titre);
     const carte = el('div', { class: 'groupe-edition', 'data-id': 'groupe-edition-' + g.id }); // le bloc entier est déplacé : en-tête + contenu
     cartes.set(g.id, carte);
+    if (E.cibleGroupe && E.cibleGroupe === g.id) E.repereNoeuds.push(carte);
     if (poignee) brancherGlisser(poignee, { courant: carte, elements: () => ord.map((x) => cartes.get(x.id)).filter(Boolean),
       surDepot: (vers) => apres(M.deplacerGroupe(b, { groupe_id: g.id, vers }), g.id) });
     if (!ouvert) return remplir(carte, entete);
@@ -144,6 +149,7 @@ export function pageEdition(ctx) {
       pastilles);
     const rangee = el('div', { class: 'article' + (ouverte ? ' en-edition' : ''), 'data-id': 'ligne-edition-' + l.id }); // le bloc entier est déplacé
     rangees.set(l.id, rangee);
+    if (E.cibleLignes.has(l.id)) E.repereNoeuds.push(rangee);
     if (poignee) brancherGlisser(poignee, { courant: rangee, elements: () => g.lignes.map((x) => rangees.get(x.id)).filter(Boolean),
       surDepot: (vers) => { const r = M.deplacerLigne(b, { ligne_id: l.id, vers_groupe_id: idCible(g), vers }); erreur(l.id, r.ok ? null : r.message); majLignes(); } });
     if (!ouverte) return remplir(rangee, entete);
@@ -189,6 +195,7 @@ export function pageEdition(ctx) {
         el('button', { 'data-id': 'ajouter-' + cleRef(r.ref), onclick: () => {
           const res = M.ajouterLigne(S.etat, b, { groupe_id: g.id, ref: r.ref });
           if (!res.ok) { info.className = 'erreur-champ'; info.textContent = res.message; return; }
+          (A.ajouts || (A.ajouts = [])).push(res.ligne_id);
           info.className = 'ok'; A.dernier = 'Ajouté : ' + r.nom; info.textContent = A.dernier; majLignes(); } }, 'Ajouter'))),
         total > l.length ? el('p', { class: 'note' }, total + ' résultats : affine ta recherche pour voir les autres.') : null));
     };
@@ -196,7 +203,7 @@ export function pageEdition(ctx) {
     return el('div', { class: 'carte', 'data-id': 'panneau-ajout-' + g.id }, el('h2', {}, 'Ajouter un article'),
       el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'recherche-article', oninput: (e) => { A.q = e.target.value; majResultats(); } }),
       info, resultats,
-      el('button', { class: 'sec', 'data-id': 'terminer-ajout', onclick: () => { E.ajout = null; majZone(); } }, 'Terminé'));
+      el('button', { class: 'sec', 'data-id': 'terminer-ajout', onclick: () => { E.cibleLignes = new Set(A.ajouts || []); E.ajout = null; majZone(); } }, 'Terminé'));
   }
 
   const barreHaut = el('div', { class: 'actions', 'data-id': 'barre-edition' },
