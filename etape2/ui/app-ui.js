@@ -157,7 +157,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre, outils: out }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
   }
   function rendre() {

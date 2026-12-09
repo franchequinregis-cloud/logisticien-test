@@ -5,6 +5,7 @@ import { UNITES } from '../src/unites.js';
 import { champTexte, champSelect, champCategorie, categorieFinale } from './champs.js';
 import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
 import { cleRef } from '../src/ids.js';
+import { planifierRepere } from './repere.js';
 import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite } from '../src/inventaire-vue.js';
 
 const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', stock_reel: '', stock_souhaite: '' });
@@ -15,7 +16,7 @@ export function reinitialiserBrouillons(V) {
   if (V.mode === 'creation') V.mode = 'liste';
 }
 export const etatInventaireInitial = () => ({
-  mode: 'liste', q: '', qa: '', ouvertes: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
+  mode: 'liste', q: '', qa: '', aReperer: null, repereEl: null, ouvertes: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
   edition: new Set(), brouillons: new Map(), erreurCarte: null, ajoutesCles: [],
   vue: 'articles', formArticle: nouveauFormArticle(), message: null, cont: etatContenantsInitial() });
 
@@ -125,16 +126,21 @@ export function pageInventaire(ctx) {
     const groupes = groupesInventaire(S.etat, V.q);
     const total = groupes.reduce((n, g) => n + g.lignes.length, 0);
     if (!total) {
+      V.aReperer = null; // rien à repérer (liste vide ou recherche sans résultat) : on n'y revient pas plus tard
       return el('p', { class: 'note', 'data-id': 'vide' }, V.q ? 'Aucun article ne correspond à cette recherche.'
         : 'Ton inventaire est vide. Ajoute des articles depuis la bibliothèque, puis renseigne tes quantités.');
     }
-    return el('div', {}, groupes.map((g) => {
+    // L'élément qu'on vient de créer est repéré (défilement + surbrillance) une seule fois, après son insertion dans la page.
+    const resultat = el('div', {}, groupes.map((g) => {
       // Replié par défaut ; pendant une recherche, les catégories qui contiennent un résultat sont ouvertes (sans toucher à l'état mémorisé).
       const d = el('details', { class: 'categorie', open: V.q.trim() !== '' || V.ouvertes.has(g.categorie), 'data-id': 'cat-' + g.categorie },
-        el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'), ...g.lignes.map(carteArticle));
+        el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'), ...g.lignes.map((l) => { const n = carteArticle(l); if (V.aReperer === l.cle) V.repereEl = n; return n; }));
       d.addEventListener('toggle', (e) => { if (V.q.trim() !== '') return; if (e.target.hasAttribute('open')) V.ouvertes.add(g.categorie); else V.ouvertes.delete(g.categorie); });
       return d;
     }));
+    if (V.repereEl) planifierRepere(V.repereEl, ctx.outils);
+    V.repereEl = null; V.aReperer = null;
+    return resultat;
   }
   function zoneAjout() {
     const groupes = groupesBibliotheque(S.etat, V.qa);
@@ -189,7 +195,7 @@ export function pageInventaire(ctx) {
           const r = await ctx.ecrire((etat) => Ops.creerArticlePerso(etat, { nom: f.nom, categorie: categorieFinale(f), type: f.type, unite: f.unite,
             description: f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
           if (!r.ok) return montrer(r.message);
-          V.ouvertes.add(categorieFinale(f)); // la catégorie de l'article créé s'ouvre : on le voit tout de suite
+          V.ouvertes.add(categorieFinale(f)); V.aReperer = cleRef(r.ref); // la catégorie de l'article créé s'ouvre et on défile jusqu'à lui
           V.message = 'Article « ' + f.nom.trim() + ' » créé.'; V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Créer l\'article'),
         el('button', { class: 'sec', 'data-id': 'annuler-creation', onclick: () => { V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Annuler')));
   }

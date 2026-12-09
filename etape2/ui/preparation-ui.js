@@ -127,7 +127,7 @@ export function vuePreparation(h) {
     return el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
       el('div', { class: 'entete-groupe' },
         el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
-          (deplie ? '▾ ' : '▸ ') + n.nom), n.type_nom ? el('span', { class: 'note' }, ' · ' + n.type_nom) : null),
+          (deplie ? '▾ ' : '▸ ') + n.nom)),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
       el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
