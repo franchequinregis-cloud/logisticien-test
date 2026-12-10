@@ -58,6 +58,19 @@ export function vueChoisirArticle(h) {
       el('span', { class: 'note' }, (o.est_generique ? '« ' + o.nom + ' » · ' : '') + detail(o)));
   });
 
+  // ----- avertissement de manque (non bloquant) : le stock de l'article choisi est renseigné et la check-list en demanderait davantage -----
+  // On compte ce que la check-list demande déjà pour cet article, plus les exemplaires remplacés ; les autres évènements relèvent des alertes de manque (4c-4).
+  const choisi = info.options.find((o) => cleRef(o.ref) === C.choix);
+  let avertissement = null;
+  if (choisi && max >= 1 && typeof choisi.stock_reel === 'number') {
+    const total = choisi.deja_dans_la_checklist + C.q;
+    if (total > choisi.stock_reel) {
+      avertissement = el('p', { class: 'alerte', role: 'status', 'data-id': 'choisir-avertissement' },
+        'Attention : le stock de « ' + choisi.nom + ' » est de ' + formaterQuantite(choisi.stock_reel, unite) + ' ; avec ce remplacement, la check-list en demande '
+        + formaterQuantite(total, unite) + ' (il en manquera ' + formaterQuantite(total - choisi.stock_reel, unite) + '). Tu peux remplacer quand même.');
+    }
+  }
+
   // ----- création d'une variante (nom + stock ; le reste est hérité de l'article de la bibliothèque) -----
   let creation;
   if (C.creation) {
@@ -99,6 +112,7 @@ export function vueChoisirArticle(h) {
       quantite,
       info.options.length ? el('div', { 'data-id': 'choisir-options' }, el('h2', {}, 'Remplacer par'), options)
         : el('p', { class: 'note', 'data-id': 'choisir-aucune-variante' }, 'Tu n\'as pas encore de variante de « ' + info.generique.nom + ' » dans ton inventaire. Crée-en une ci-dessous.'),
+      avertissement,
       C.info ? el('p', { class: 'ok', role: 'status', 'data-id': 'choisir-info' }, C.info) : null,
       creation, erreur,
       el('div', { class: 'actions' },
