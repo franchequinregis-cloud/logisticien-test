@@ -6,6 +6,7 @@ import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
+import { ouvrirChoisirArticle } from './variante-ui.js';
 
 // `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
 export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
@@ -16,7 +17,7 @@ export function vuePreparation(h) {
   const { el, S } = ctx; const PR = CL.prep;
   const delaiLong = (ctx.outils && ctx.outils.dureeAppuiLong) || 500;
   const data = P.preparationAffichable(S.etat, idChecklist());
-  const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.note ? ' · ' + l.note : '');
+  const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '');
   const aplatir = (noeuds, niveau = 0) => noeuds.flatMap((n) => [{ ...n, niveau }, ...aplatir(n.sous, niveau + 1)]);
   const tous = aplatir(data.contenants);
   const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
@@ -29,7 +30,9 @@ export function vuePreparation(h) {
     if (!r.ok) { PR.erreur = { id: l.placement_id, message: r.message }; CL.message = null; }
     else {
       CL.erreur = null;
-      CL.message = r.inventaire_ajoute ? '« ' + l.nom + ' » a été ajouté à ton inventaire (stock non renseigné) : renseigne son stock pour activer le contrôle de réservation.' : null;
+      // Générique coché alors que le profil a des variantes : on propose de préciser l'article (la coche est passée, rien n'a été ajouté à l'inventaire).
+      CL.message = r.inventaire_ajoute ? '« ' + l.nom + ' » a été ajouté à ton inventaire (stock non renseigné) : renseigne son stock pour activer le contrôle de réservation.'
+        : (r.variantes_disponibles > 0 ? 'Tu as ' + pluriel(r.variantes_disponibles, 'variante') + ' de « ' + l.nom + ' » : touche « Choisir mon article » sous la ligne pour préciser laquelle tu emportes.' : null);
     }
     dessiner();
   }
@@ -73,6 +76,7 @@ export function vuePreparation(h) {
     return el('div', { class: 'prep-ligne', 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
+        actif && (l.nb_variantes > 0 || l.est_variante) && !sel ? el('div', {}, el('button', { class: 'lien', 'data-id': 'prep-choisir-' + l.placement_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-coche-' + l.placement_id }, erreur) : null));
   }
 

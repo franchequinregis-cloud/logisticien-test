@@ -162,11 +162,30 @@ export function modeleDepuisChecklist(etat, { checklist_id, nom = null, sports }
   if (!besoins.length) return refus('CHECKLIST_VIDE', 'La check-list est vide : il n\'y a rien à enregistrer.');
   const sport_id = (ev.sport_ids || ['multisports']).find((id) => sports.some((s) => s.id === id));
   if (!sport_id) return refus('SPORT_INCONNU', 'Aucun sport connu pour cet événement.');
-  const ligne = (b) => ({ id: nouvelId(), ref: b.ref, quantite: b.quantite_requise, statut: 'Indispensable', note: b.note || null });
+  // Le modèle reste générique (décision du 10/12) : une variante redevient l'article de la bibliothèque dont elle dérive ;
+  // deux lignes qui deviennent le même article dans un groupe (ex. G10 × 1 + générique × 1) se regroupent en une seule.
+  const refModele = (b) => (b.ref.source === 'perso' ? C.refGenerique(tx, b.ref) : null) || b.ref;
+  const lignesDe = (liste) => {
+    const out = []; const parCle = new Map();
+    for (const b of liste) {
+      const ref = refModele(b);
+      const contenant = !!(tx.article(ref) || {}).peut_etre_contenant;
+      const k = cleRef(ref);
+      const deja = !contenant && parCle.get(k);
+      if (deja) {
+        deja.quantite += b.quantite_requise;
+        if (b.note) { const j = deja.note ? (deja.note === b.note ? deja.note : deja.note + ' ; ' + b.note) : b.note; if (j.length <= LIMITES.note) deja.note = j; }
+        continue;
+      }
+      const l = { id: nouvelId(), ref, quantite: b.quantite_requise, statut: 'Indispensable', note: b.note || null };
+      out.push(l); if (!contenant) parCle.set(k, l);
+    }
+    return out;
+  };
   const groupes = tx.lister('checklist_groupes', (g) => g.checklist_id === checklist_id).sort((a, b) => a.ordre - b.ordre)
-    .map((g, i) => ({ id: nouvelId(), nom: g.nom, ordre: i + 1, lignes: besoins.filter((b) => b.groupe_id === g.id).map(ligne) }));
+    .map((g, i) => ({ id: nouvelId(), nom: g.nom, ordre: i + 1, lignes: lignesDe(besoins.filter((b) => b.groupe_id === g.id)) }));
   const sansGroupe = besoins.filter((b) => (b.groupe_id ?? null) === null);
-  if (sansGroupe.length) groupes.push({ id: nouvelId(), nom: NOM_HORS_GROUPE, hors_groupe: true, ordre: groupes.length + 1, lignes: sansGroupe.map(ligne) });
+  if (sansGroupe.length) groupes.push({ id: nouvelId(), nom: NOM_HORS_GROUPE, hors_groupe: true, ordre: groupes.length + 1, lignes: lignesDe(sansGroupe) });
   const nomFinal = nomDisponible(tx.lister('modeles_perso').map((m) => m.nom), nom || ev.nom);
   const brouillon = { id: 'nouveau', nom: nomFinal, sport_id, description: '', groupes };
   const v = validerModele(tx, brouillon, { sports }); if (!v.ok) return v;
@@ -189,7 +208,9 @@ export function checklistAffichable(vue, checklist_id) {
     const contenant = a && a.peut_etre_contenant;
     const c = contenant && b.contenant_associe_id ? vue.lire('contenants', b.contenant_associe_id) : null;
     const cochees = contenant ? 0 : C.placementsDeBesoin(vue, b.id).reduce((n, p) => n + p.quantite_cochee, 0);
+    const iv = C.infoVariantes(vue, b.ref);
     return { besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: b.quantite_requise, cochees, note: b.note || null,
+      est_variante: iv.est_variante, generique_nom: iv.generique_nom, nb_variantes: iv.nb_variantes,
       provenance: b.provenance || null, est_contenant: !!contenant, contenant_associe_id: contenant ? (b.contenant_associe_id || null) : null, contenant_associe_nom: c ? c.nom : null };
   };
   const groupes = vue.lister('checklist_groupes', (g) => g.checklist_id === checklist_id).sort((a, b) => a.ordre - b.ordre)
@@ -198,4 +219,26 @@ export function checklistAffichable(vue, checklist_id) {
   const sans = besoins.filter((b) => (b.groupe_id ?? null) === null).map(ligne);
   if (sans.length) groupes.push(totauxGroupe({ id: null, nom: NOM_HORS_GROUPE, hors_groupe: true, lignes: sans }));
   return { groupes, nb_lignes: besoins.length };
+}
+
+// ---------- « Choisir mon article » (lot des variantes) ----------
+// Ce qu'on peut choisir pour une ligne : les variantes de son article (sauf celle déjà utilisée) et l'article de la bibliothèque lui-même
+// (`dans_inventaire` dit s'il est dans l'inventaire : l'écran décide quoi montrer). Chaque option indique le stock réel et le nombre d'exemplaires
+// déjà demandés dans cette check-list. Les exemplaires non cochés de la ligne sont ceux que l'on peut remplacer.
+export function optionsChoisirArticle(vue, besoin_id) {
+  const b = vue.lire('checklist_besoins', besoin_id);
+  if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  const G = C.refGenerique(vue, b.ref);
+  const lib = G ? vue.bib.get(G.id) : null;
+  if (!G || !lib || lib.peut_etre_contenant) return refus('PAS_DE_VARIANTE', 'Cette ligne n\'a pas de variantes.');
+  const dansCl = (ref) => { const x = C.besoinsDeChecklist(vue, b.checklist_id).find((y) => y.id !== b.id && cleRef(y.ref) === cleRef(ref)); return x ? x.quantite_requise : 0; };
+  const option = (ref, nom, generique) => { const inv = C.trouverInventaire(vue, ref); return { ref, nom, est_generique: generique, dans_inventaire: !!inv, stock_reel: inv ? inv.stock_reel : null, deja_dans_la_checklist: dansCl(ref) }; };
+  const options = [];
+  for (const v of C.variantesEnInventaire(vue, G.id).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'))) {
+    const ref = { source: 'perso', id: v.id };
+    if (cleRef(ref) !== cleRef(b.ref)) options.push(option(ref, v.nom, false));
+  }
+  if (cleRef(G) !== cleRef(b.ref)) options.push(option(G, lib.nom, true));
+  const ps = C.placementsDeBesoin(vue, b.id);
+  return { ok: true, generique: { ref: G, nom: lib.nom }, courant: b.ref, quantite: b.quantite_requise, remplacables: ps.reduce((n, p) => n + (p.quantite - p.quantite_cochee), 0), options };
 }

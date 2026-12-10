@@ -12,6 +12,7 @@ import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
 import { texteExemplaires } from './accords.js';
 import { planifierReperes } from './repere.js';
+import { vueChoisirArticle, ouvrirChoisirArticle } from './variante-ui.js';
 
 export const etatChecklistInitial = () => ({
   evenement_id: null, mode: 'liste', vue: 'preparation', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
@@ -21,7 +22,7 @@ export const etatChecklistInitial = () => ({
   article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
   ligne: { retirer: null, erreur: null, associer: null },
-  enreg: null,
+  enreg: null, choisir: null,
 });
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -49,7 +50,7 @@ export function pageChecklist(ctx, e) {
   const besoinsQ = () => new Map(S.etat.lister('checklist_besoins', (b) => b.checklist_id === idChecklist()).map((b) => [b.id, b.quantite_requise]));
   const reperesDepuis = (avant) => { for (const [id, q] of besoinsQ()) if (!avant.has(id) || avant.get(id) !== q) CL.cibles.besoins.add(id); };
   const ouvrirMode = (mode) => { CL.mode = mode; CL.message = null; CL.erreur = null; dessiner(); };
-  const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; dessiner(); };
+  const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; CL.choisir = null; dessiner(); };
 
   // Bannière fixe au-dessus des onglets du bas (confirmations), comme pour les modèles et les évènements.
   const bandeauConfirm = (id, texte, ...boutons) => el('div', { class: 'bandeau-fixe', 'data-id': 'bandeau-' + id },
@@ -164,6 +165,7 @@ export function pageChecklist(ctx, e) {
         el('button', { class: 'sec', 'data-id': 'ligne-plus-' + l.besoin_id, 'aria-label': 'Plus', onclick: () => changerQuantite(l.quantite + 1) }, '+')),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Groupe'), selGroupe),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Note'), champNote),
+      !l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
       l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
         onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', q: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
         l.contenant_associe_id ? 'Changer de contenant' : 'Associer un contenant')) : null,
@@ -183,7 +185,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
-        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.note ? ' · ' + l.note : ''))),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : ''))),
       ouvert && actif ? detailLigne(l, vue) : null);
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
     return racineLigne;
@@ -428,6 +430,7 @@ export function pageChecklist(ctx, e) {
   function contenu() {
     if (CL.mode === 'modele' && actif) return vueModele();
     if (CL.mode === 'article' && actif) return vueArticle();
+    if (CL.mode === 'choisir' && actif && CL.choisir) return vueChoisirArticle({ ctx, CL, dessiner, retourListe, idChecklist });
     if (CL.vue === 'preparation') { CL.listeAffichee = true; return [selecteurVue(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })]; }
     CL.listeAffichee = true;
     return [selecteurVue(), vueListe()];

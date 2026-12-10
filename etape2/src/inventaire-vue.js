@@ -36,7 +36,8 @@ export function groupesInventaire(etat, requete = '') {
     const a = etat.article(i.ref);
     if (!a || !correspond(a.nom, requete)) continue;
     lignes.push({ ref: i.ref, cle: cleRef(i.ref), nom: a.nom, categorie: a.categorie, unite: a.unite, perso: i.ref.source === 'perso', id: i.ref.id, type: a.type, description: i.ref.source === 'perso' ? (etat.lire('articles_perso', i.ref.id) || {}).description || '' : '',
-      fige: i.ref.source === 'perso' && articleUtiliseDansEtat(etat, i.ref),
+      variante_de_nom: i.ref.source === 'perso' ? (() => { const p = etat.lire('articles_perso', i.ref.id); const l = p && p.variante_de ? etat.bib.get(p.variante_de) : null; return l ? l.nom : null; })() : null,
+      fige: i.ref.source === 'perso' && (articleUtiliseDansEtat(etat, i.ref) || !!(etat.lire('articles_perso', i.ref.id) || {}).variante_de),
       stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: manques.get(cleRef(i.ref)) || 0 });
   }
   return grouper(lignes);

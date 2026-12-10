@@ -40,10 +40,11 @@ export function pageInventaire(ctx) {
     const montrer = (m) => { V.erreurCarte = m ? { cle: k, message: m } : null; erreurNode.textContent = m || ''; };
     if (V.erreurCarte && V.erreurCarte.cle === k) erreurNode.textContent = V.erreurCarte.message;
     const nom = el('div', { class: 'article-nom' }, ligne.nom, ligne.perso ? el('span', { class: 'badge' }, 'Personnel') : null);
+    const mentionVariante = ligne.variante_de_nom ? el('div', { class: 'note', 'data-id': 'variante-de-' + k }, 'variante de ' + ligne.variante_de_nom) : null;
 
     if (!enEdition) {
       const confirmation = V.confirmer === k;
-      return el('div', { class: 'article', 'data-id': 'article-' + k }, nom,
+      return el('div', { class: 'article', 'data-id': 'article-' + k }, nom, mentionVariante,
         ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
         ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
@@ -97,7 +98,7 @@ export function pageInventaire(ctx) {
         champSelect(el, b.f, 'type', [{ v: 'Réutilisable', l: 'Réutilisable' }, { v: 'Consommable', l: 'Consommable' }], { libelle: 'Type', id: 'fiche-type-' + k, desactive: ligne.fige, surChangement: eff }),
         champSelect(el, b.f, 'unite', unites.map((u) => ({ v: u, l: u })), { libelle: 'Unité', id: 'fiche-unite-' + k, desactive: ligne.fige, surChangement: () => { eff(); majZone(); } }),
         champTexte(el, b.f, 'description', { libelle: 'Description (facultative)', id: 'fiche-description-' + k, maxlength: 2000, multiligne: true, surChangement: eff }),
-        ligne.fige ? el('p', { class: 'note' }, 'Type et unité figés : cet article sert déjà dans une check-list ou un modèle.') : null);
+        ligne.fige ? el('p', { class: 'note', 'data-id': 'fige-' + k }, ligne.variante_de_nom ? 'Type et unité figés : ce sont ceux de « ' + ligne.variante_de_nom + ' ».' : 'Type et unité figés : cet article sert déjà dans une check-list ou un modèle.') : null);
     };
     const valider = async () => {
       const r1 = lireSaisie(b.stock_reel, uniteCourante()), r2 = lireSaisie(b.stock_souhaite, uniteCourante());

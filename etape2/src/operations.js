@@ -429,6 +429,62 @@ export function deplacerPlacement(etat, args) {
   return termine(tx, r.aucun_changement ? { aucun_changement: true } : {});
 }
 
+// ---------- Substitution : « Choisir mon article » (lot des variantes, 10/12) ----------
+// Remplace `quantite` exemplaires d'une ligne par une variante du même article (ou par l'article générique lui-même, pour revenir en arrière).
+// - Seuls des exemplaires NON cochés sont remplacés (sinon : « décoche d'abord »).
+// - Les exemplaires remplacés sont pris d'abord « Hors contenant », puis dans les contenants dans l'ordre de la check-list ; ils restent dans le même contenant.
+// - La ligne se scinde si seule une partie est remplacée ; si la variante est déjà dans la check-list, sa quantité augmente (jamais de doublon).
+// - Rien n'est modifié dans le modèle d'origine ; la ligne créée porte la provenance « substitution ».
+export function substituerBesoin(etat, { besoin_id, ref_cible, quantite }) {
+  const tx = new Tx(etat);
+  const b = tx.lire('checklist_besoins', besoin_id);
+  if (!b) return refus('INTROUVABLE', 'Besoin introuvable.');
+  if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const G = C.refGenerique(tx, b.ref);
+  const lib = G ? tx.base.bib.get(G.id) : null;
+  if (!G || !lib || lib.peut_etre_contenant) return refus('PAS_DE_VARIANTE', 'Cette ligne n\'a pas de variantes.');
+  if (!ref_cible || typeof ref_cible !== 'object') return refus('CIBLE_INVALIDE', 'Choisis un article.');
+  if (cleRef(ref_cible) === cleRef(b.ref)) return refus('MEME_ARTICLE', 'Cette ligne utilise déjà cet article.');
+  let cible = null;
+  if (cleRef(ref_cible) === cleRef(G)) cible = G;
+  else if (ref_cible.source === 'perso') {
+    const v = tx.lire('articles_perso', ref_cible.id);
+    if (v && v.variante_de === G.id) cible = { source: 'perso', id: v.id };
+  }
+  if (!cible) return refus('CIBLE_INVALIDE', 'Cet article n\'est pas une variante de « ' + lib.nom + ' ».');
+  if (cible.source === 'perso' && !C.trouverInventaire(tx, cible)) return refus('HORS_INVENTAIRE', 'Cet article n\'est plus dans ton inventaire.');
+  const k = quantite === undefined ? b.quantite_requise : quantite;
+  if (!entier(k) || k < 1 || k > b.quantite_requise) return refus('QUANTITE_INVALIDE', 'Quantité à remplacer invalide.');
+  const ps = C.placementsDeBesoin(tx, b.id).map((p) => ({ ...p }));
+  const ordreContenant = (p) => { const x = p.checklist_contenant_id ? tx.lire('checklist_contenants', p.checklist_contenant_id) : null; return x ? x.ordre : -1; };
+  ps.sort((x, y) => (x.checklist_contenant_id === null ? 0 : 1) - (y.checklist_contenant_id === null ? 0 : 1) || ordreContenant(x) - ordreContenant(y) || x.ordre - y.ordre);
+  const libres = ps.reduce((n, p) => n + (p.quantite - p.quantite_cochee), 0);
+  if (libres < k) return refus('EXEMPLAIRES_COCHES', 'Des exemplaires sont déjà cochés : décoche-les d\'abord (' + libres + ' exemplaire(s) non coché(s) seulement).', { non_coches: libres });
+  let reste = k; const prises = [];
+  for (const p of ps) {
+    if (reste === 0) break;
+    const t = Math.min(reste, p.quantite - p.quantite_cochee);
+    if (t > 0) { prises.push({ vers: p.checklist_contenant_id, q: t }); p.quantite -= t; reste -= t; }
+  }
+  for (const p of ps) { if (p.quantite === 0) tx.delete('checklist_placements', p.id); else tx.put('checklist_placements', p); }
+  const existant = C.besoinsDeChecklist(tx, b.checklist_id).find((x) => x.id !== b.id && cleRef(x.ref) === cleRef(cible));
+  let cibleId;
+  if (existant) {
+    if (existant.quantite_requise + k > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité serait trop grande.');
+    cibleId = existant.id;
+    tx.put('checklist_besoins', { ...existant, quantite_requise: existant.quantite_requise + k, note: fusionNote(existant.note, b.note) });
+  } else {
+    const entiere = k === b.quantite_requise;
+    const ordre = entiere ? b.ordre : C.besoinsDeChecklist(tx, b.checklist_id).reduce((m, x) => Math.max(m, x.ordre), 0) + 1;
+    cibleId = nouvelId();
+    tx.put('checklist_besoins', { id: cibleId, checklist_id: b.checklist_id, ref: cible, quantite_requise: k, groupe_id: b.groupe_id ?? null, provenance: { type: 'substitution' }, note: b.note || null, ordre });
+  }
+  for (const x of prises) fusionnerOuCreer(tx, cibleId, x.vers, x.q, 0);
+  if (k === b.quantite_requise) tx.delete('checklist_besoins', b.id);
+  else tx.put('checklist_besoins', { ...b, quantite_requise: b.quantite_requise - k });
+  return termine(tx, { besoin_id: cibleId, besoin_source_supprime: k === b.quantite_requise });
+}
+
 // Cocher / décocher : fixe le nombre d'exemplaires cochés d'un placement.
 // Un article réservé par un autre événement reste dans la check-list mais n'est pas cochable.
 export function cocher(etat, { placement_id, quantite_cochee }) {
@@ -442,7 +498,7 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
   const e = tx.lire('evenements', cl.evenement_id);
   if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const a = tx.article(b.ref);
-  let inventaireAjoute = false; let stockNonRenseigne = false;
+  let inventaireAjoute = false; let stockNonRenseigne = false; let variantesDisponibles = 0;
   if (q > p.quantite_cochee && p.checklist_contenant_id) {
     // On ne coche pas dans un contenant (ni dans celui qui le porte) déjà utilisé, c'est-à-dire déjà garni de matériel coché, pour un autre événement actif.
     const vus = new Set();
@@ -458,11 +514,16 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
   }
   if (q > p.quantite_cochee && a && !a.peut_etre_contenant) {
     let inv = C.trouverInventaire(tx, b.ref);
-    if (!inv) { // règle A : l'article est ajouté à l'inventaire, stock « non renseigné », sans blocage
-      inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
-      inventaireAjoute = true;
+    if (!inv) {
+      // Variantes (décision du 10/12) : si le profil possède déjà au moins une variante de cet article, on n'ajoute pas le générique à l'inventaire
+      // (il ferait doublon avec ses vraies variantes) : la coche passe, sans contrôle de stock, et l'écran propose « Choisir mon article ».
+      if (b.ref.source === 'bibliotheque') variantesDisponibles = C.variantesEnInventaire(tx, b.ref.id).length;
+      if (!variantesDisponibles) { // règle A : l'article est ajouté à l'inventaire, stock « non renseigné », sans blocage
+        inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
+        inventaireAjoute = true;
+      }
     }
-    if (inv.stock_reel === null) stockNonRenseigne = true;
+    if (!inv || inv.stock_reel === null) stockNonRenseigne = true;
     else {
       const ailleurs = C.cocheesAilleurs(tx, b.ref, e.id);
       const dejaIci = C.cocheesParEvenement(tx, b.ref).get(e.id) || 0;
@@ -475,7 +536,7 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
     }
   }
   tx.put('checklist_placements', { ...p, quantite_cochee: q });
-  return termine(tx, { inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne });
+  return termine(tx, { inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne, variantes_disponibles: variantesDisponibles });
 }
 
 // ---------- Quantités, retrait, contenants de la check-list ----------
@@ -653,21 +714,36 @@ function reserve(tx, ref) {
 }
 
 // Crée un article personnel ET sa ligne d'inventaire (stock « non renseigné » par défaut).
-export function creerArticlePerso(etat, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null }) {
+export function creerArticlePerso(etat, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null, variante_de = null }) {
   const pid = exigerProfil(etat);
+  if (variante_de !== null) { // variante d'un article de la bibliothèque : catégorie, type et unité sont hérités et figés
+    const lib = etat.bib.get(variante_de);
+    if (!lib || lib.retire) return refus('VARIANTE_INVALIDE', 'Cet article de la bibliothèque est introuvable.');
+    if (lib.peut_etre_contenant) return refus('VARIANTE_CONTENANT', 'Les contenants se gèrent à part : une variante n\'est pas possible pour un contenant.');
+    if (typeof nom === 'string' && nomNorm(nom) === nomNorm(lib.nom)) return refus('VARIANTE_NOM', 'Donne un nom plus précis que « ' + lib.nom + ' » (par exemple la marque ou le modèle).');
+    categorie = lib.categorie; type = lib.type; unite = lib.unite;
+  }
   if (!texte(nom, LIMITES.nom)) return refus('NOM_VIDE', 'Le nom de l\'article est obligatoire.');
   if (!texte(categorie, LIMITES.categorie)) return refus('CATEGORIE_VIDE', 'Choisis une catégorie.');
   if (!TYPES_ARTICLE.includes(type)) return refus('TYPE_INVALIDE', 'Le type est Réutilisable ou Consommable.');
   if (!texte(unite, LIMITES.unite)) return refus('UNITE_VIDE', 'L\'unité est obligatoire.');
   if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
   if (!nombreOuNull(stock_reel) || !nombreOuNull(stock_souhaite)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
+  for (const v of [stock_reel, stock_souhaite]) if (typeof v === 'number' && uniteEntiere(unite) && !Number.isInteger(v)) return refus('STOCK_ENTIER', 'Cet article se compte en nombre entier.');
   const tx = new Tx(etat);
   const d = doublon(tx, { nom, type, unite });
   if (d) return d;
   const id = nouvelId();
-  tx.put('articles_perso', { id, profil_id: pid, nom: nom.trim(), categorie: categorieCanonique(tx.base, categorie), type, unite: unite.trim(), description: description && description.trim() ? description.trim() : null });
+  tx.put('articles_perso', { id, profil_id: pid, nom: nom.trim(), categorie: categorieCanonique(tx.base, categorie), type, unite: unite.trim(), description: description && description.trim() ? description.trim() : null,
+    ...(variante_de !== null ? { variante_de } : {}) });
   tx.put('inventaire_articles', { id: nouvelId(), profil_id: pid, ref: refPerso(id), stock_reel, stock_souhaite });
   return termine(tx, { id, ref: refPerso(id) });
+}
+
+// Crée une variante (article personnel rattaché à un article de la bibliothèque) et sa ligne d'inventaire.
+export function creerVariante(etat, { variante_de, nom, description = null, stock_reel = null, stock_souhaite = null }) {
+  if (typeof variante_de !== 'string' || !variante_de) return refus('VARIANTE_INVALIDE', 'Cet article de la bibliothèque est introuvable.');
+  return creerArticlePerso(etat, { nom, description, stock_reel, stock_souhaite, variante_de });
 }
 
 // Modifie un article personnel (undefined = inchangé). Le type et l'unité ne changent plus dès que l'article sert quelque part.
@@ -685,6 +761,7 @@ export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, de
     if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
     n.description = description && description.trim() ? description.trim() : null;
   }
+  if (a.variante_de && (n.type !== a.type || cle(n.unite) !== cle(a.unite))) return refus('VARIANTE_FIGEE', 'Le type et l\'unité d\'une variante sont ceux de l\'article de la bibliothèque : ils ne changent pas.');
   if ((n.type !== a.type || cle(n.unite) !== cle(a.unite)) && articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert déjà dans une check-list ou un modèle : son type et son unité ne peuvent plus changer.');
   if (uniteEntiere(n.unite) && cle(n.unite) !== cle(a.unite)) {
     const inv = C.trouverInventaire(tx, refPerso(id));

@@ -183,3 +183,26 @@ export function proposerConsommations(vue, evenementId) {
   }
   return [...parRef.values()];
 }
+
+// ---------- Variantes (lot du 10/12) ----------
+// Un article personnel peut être rattaché (`variante_de`) à un article de la bibliothèque : l'article « générique ».
+// Renvoie la référence du générique pour une référence donnée : l'article de bibliothèque lui-même, ou celui dont l'article perso est une variante ; null sinon.
+export function refGenerique(vue, ref) {
+  if (!ref) return null;
+  if (ref.source === 'bibliotheque') return { source: 'bibliotheque', id: ref.id };
+  const p = vue.lire('articles_perso', ref.id);
+  return p && p.variante_de ? { source: 'bibliotheque', id: p.variante_de } : null;
+}
+export function variantesDe(vue, bibId) { return vue.lister('articles_perso', (a) => a.variante_de === bibId); }
+// Variantes qui figurent dans l'inventaire du profil (une variante retirée de l'inventaire n'est plus proposée).
+export function variantesEnInventaire(vue, bibId) {
+  return variantesDe(vue, bibId).filter((a) => trouverInventaire(vue, { source: 'perso', id: a.id }));
+}
+// Ce que les écrans montrent d'une ligne au sujet des variantes : est-ce une variante, de quel article, combien de variantes en inventaire.
+// Les contenants et les articles perso ordinaires n'ont pas de variantes (tout à zéro).
+export function infoVariantes(vue, ref) {
+  const gen = refGenerique(vue, ref);
+  const lib = gen ? vue.bib.get(gen.id) : null;
+  if (!gen || !lib || lib.peut_etre_contenant) return { est_variante: false, generique_nom: null, nb_variantes: 0 };
+  return { est_variante: ref.source === 'perso', generique_nom: ref.source === 'perso' ? lib.nom : null, nb_variantes: variantesEnInventaire(vue, gen.id).length };
+}
