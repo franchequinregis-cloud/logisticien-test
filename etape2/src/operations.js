@@ -523,7 +523,11 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
         inventaireAjoute = true;
       }
     }
-    if (!inv || inv.stock_reel === null) stockNonRenseigne = true;
+    if (!inv || inv.stock_reel === null) {
+      stockNonRenseigne = true;
+      // Générique sans stock connu (absent de l'inventaire, ou présent en « non renseigné ») : on signale les variantes (décision du 10/12).
+      if (!variantesDisponibles && b.ref.source === 'bibliotheque') variantesDisponibles = C.variantesEnInventaire(tx, b.ref.id).length;
+    }
     else {
       const ailleurs = C.cocheesAilleurs(tx, b.ref, e.id);
       const dejaIci = C.cocheesParEvenement(tx, b.ref).get(e.id) || 0;

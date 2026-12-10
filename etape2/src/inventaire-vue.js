@@ -1,6 +1,6 @@
 // Étape 2c : ce que l'écran « Inventaire » affiche, calculé à partir de l'état. Logique pure, sans écran ni base.
 import { cleRef } from './ids.js';
-import { articlesAAcheter } from './calculs.js';
+import { articlesAAcheter, variantesEnInventaire } from './calculs.js';
 import { uniteEntiere } from './unites.js';
 import { categoriesConnues, articleUtiliseDansEtat } from './operations.js';
 import { contenantMobilise } from './calculs.js';
@@ -37,6 +37,7 @@ export function groupesInventaire(etat, requete = '') {
     if (!a || !correspond(a.nom, requete)) continue;
     lignes.push({ ref: i.ref, cle: cleRef(i.ref), nom: a.nom, categorie: a.categorie, unite: a.unite, perso: i.ref.source === 'perso', id: i.ref.id, type: a.type, description: i.ref.source === 'perso' ? (etat.lire('articles_perso', i.ref.id) || {}).description || '' : '',
       variante_de_nom: i.ref.source === 'perso' ? (() => { const p = etat.lire('articles_perso', i.ref.id); const l = p && p.variante_de ? etat.bib.get(p.variante_de) : null; return l ? l.nom : null; })() : null,
+      variantes_noms: i.ref.source === 'bibliotheque' ? variantesEnInventaire(etat, i.ref.id).map((v) => v.nom).sort((x, y) => x.localeCompare(y, 'fr')) : [],
       fige: i.ref.source === 'perso' && (articleUtiliseDansEtat(etat, i.ref) || !!(etat.lire('articles_perso', i.ref.id) || {}).variante_de),
       stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: manques.get(cleRef(i.ref)) || 0 });
   }

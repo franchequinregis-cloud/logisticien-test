@@ -40,11 +40,13 @@ export function pageInventaire(ctx) {
     const montrer = (m) => { V.erreurCarte = m ? { cle: k, message: m } : null; erreurNode.textContent = m || ''; };
     if (V.erreurCarte && V.erreurCarte.cle === k) erreurNode.textContent = V.erreurCarte.message;
     const nom = el('div', { class: 'article-nom' }, ligne.nom, ligne.perso ? el('span', { class: 'badge' }, 'Personnel') : null);
+    const nv = (ligne.variantes_noms || []).length;
+    const mentionVariantes = nv ? el('div', { class: 'note', 'data-id': 'variantes-' + k }, nv + ' variante' + (nv > 1 ? 's' : '') + ' : ' + (nv > 5 ? ligne.variantes_noms.slice(0, 5).join(', ') + ' et ' + (nv - 5) + ' autre' + (nv - 5 > 1 ? 's' : '') : ligne.variantes_noms.join(', '))) : null;
     const mentionVariante = ligne.variante_de_nom ? el('div', { class: 'note', 'data-id': 'variante-de-' + k }, 'variante de ' + ligne.variante_de_nom) : null;
 
     if (!enEdition) {
       const confirmation = V.confirmer === k;
-      return el('div', { class: 'article', 'data-id': 'article-' + k }, nom, mentionVariante,
+      return el('div', { class: 'article', 'data-id': 'article-' + k }, nom, mentionVariante, mentionVariantes,
         ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
         ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
@@ -114,7 +116,7 @@ export function pageInventaire(ctx) {
       }
       V.edition.delete(k); V.brouillons.delete(k); V.erreurCarte = null; majZone();
     };
-    return el('div', { class: 'article en-edition', 'data-id': 'article-' + k }, nom,
+    return el('div', { class: 'article en-edition', 'data-id': 'article-' + k }, nom, mentionVariante, mentionVariantes,
       ligne.perso ? ficheChamps() : null,
       el('div', { class: 'stocks' }, champEdition('stock_reel', 'Stock réel'), champEdition('stock_souhaite', 'Stock souhaité')),
       erreurNode,
