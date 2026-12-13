@@ -2,240 +2,125 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#173653">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<title>#LOGISTICIEN — Test technique</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>#LOGISTICIEN</title>
 <style>
-  :root { --fond:#E8EDF1; --nuit:#173653; --sport:#2878B8; --glace:#B9DDF0; --champagne:#B7A98A; --ok:#2e7d32; --ko:#c0392b; }
+  :root { --fond:#E8EDF1; --nuit:#173653; --sport:#2878B8; --glacier:#B9DDF0; --champagne:#B7A98A; --ko:#c0392b; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--fond); color:#1d2b36; }
-  header { background:var(--nuit); color:#fff; padding:18px 16px; }
-  header h1 { margin:0; font-size:1.4rem; color:var(--champagne); }
-  header p { margin:4px 0 0; font-size:.9rem; opacity:.9; }
-  main { padding:12px; max-width:640px; margin:0 auto; }
-  section { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  h2 { margin:0 0 8px; font-size:1.05rem; color:var(--nuit); }
-  button, label.bouton { display:inline-block; background:var(--sport); color:#fff; border:0; border-radius:8px; padding:10px 14px; font-size:1rem; margin:4px 6px 4px 0; }
-  button.secondaire { background:var(--glace); color:var(--nuit); }
-  input[type=text] { width:100%; padding:10px; font-size:1rem; border:1px solid #b8c4cc; border-radius:8px; margin-bottom:6px; }
-  input[type=file] { display:none; }
-  .etat { font-size:.95rem; line-height:1.45; margin-top:6px; word-break:break-word; }
-  .ok { color:var(--ok); font-weight:600; } .ko { color:var(--ko); font-weight:600; }
-  ul { padding-left:18px; margin:6px 0 0; } li { margin-bottom:2px; }
-  pre { background:#f3f6f8; padding:8px; border-radius:8px; overflow:auto; max-height:180px; font-size:.8rem; }
+  html, body { margin:0; background:var(--fond); color:var(--nuit); font-family: system-ui, sans-serif; }
+  #racine { max-width:720px; margin-inline:auto; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px)); }
+  main { padding:calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
+  main.plein { padding-top:calc(40px + env(safe-area-inset-top, 0px)); }
+  .marque { font-size:1.4rem; font-weight:700; text-align:center; margin-bottom:18px; color:var(--nuit); letter-spacing:.5px; }
+  h1 { font-size:1.3rem; margin:6px 0 10px; }
+  h2 { font-size:1rem; margin:0 0 8px; border-left:4px solid var(--champagne); padding-left:8px; }
+  .carte { background:#fff; border-radius:12px; padding:14px; margin:10px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .note { font-size:.85rem; opacity:.8; }
+  input[type=text], input[type=date], input[type=time] { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; margin:6px 0; color:var(--nuit); }
+  button { background:var(--sport); color:#fff; border:0; border-radius:10px; padding:12px 14px; font-size:1rem; min-height:44px; margin:4px 0; }
+  button.sec { background:var(--glacier); color:var(--nuit); }
+  button.ligne { display:block; width:100%; text-align:left; background:var(--fond); color:var(--nuit); }
+  button.ligne.actif { border:2px solid var(--champagne); }
+  button.lien { background:none; color:var(--sport); text-decoration:underline; padding:8px 0; min-height:0; }
+  button:disabled { opacity:.5; }
+  .erreur { background:#fdecea; color:var(--ko); border:1px solid var(--ko); border-radius:8px; padding:10px; margin:8px 12px; }
+  .article { border-top:1px solid var(--fond); padding:10px 0; }
+  .article-nom { font-weight:600; margin-bottom:4px; }
+  .alerte { font-size:.8rem; background:#f4efe3; border-left:3px solid var(--champagne); padding:4px 8px; border-radius:4px; margin:4px 0; }
+  .erreur-champ { color:var(--ko); font-size:.85rem; margin:6px 0; }
+  .erreur-champ:empty { display:none; }
+  .stock-info { margin:2px 0; }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+  .article.en-edition { background:#f6fafd; border-left:3px solid var(--sport); padding-left:8px; }
+  .stocks { display:flex; flex-wrap:wrap; gap:12px; }
+  .stock { flex:1 1 150px; }
+  .stock-titre { font-size:.8rem; opacity:.8; }
+  .stepper { display:flex; align-items:center; gap:6px; }
+  .stepper input { width:auto; flex:1; min-width:0; text-align:center; margin:0; padding:10px 4px; }
+  button.pm { width:44px; padding:0; margin:0; font-size:1.4rem; flex:none; }
+  .legende { font-size:.8rem; opacity:.85; margin-top:2px; }
+  details.categorie { margin:8px 0; }
+  details.categorie > summary { font-weight:600; padding:10px 0; min-height:44px; cursor:pointer; }
+  .ligne-ajout { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--fond); }
+  .ligne-actions { margin:6px 0; }
+  .confirm { margin-top:6px; font-size:.9rem; }
+  button.danger { background:var(--ko); }
+  .segment { display:flex; gap:6px; margin:6px 0 10px; }
+  button.seg { flex:1; background:var(--glacier); color:var(--nuit); margin:0; }
+  button.seg.actif { background:var(--sport); color:#fff; }
+  .champ { margin:8px 0; }
+  .champ-lib { display:block; font-size:.8rem; opacity:.8; margin-bottom:2px; }
+  select, textarea { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; background:#fff; color:var(--nuit); font-family:inherit; }
+  select:disabled { opacity:.6; }
+  .badge { display:inline-block; font-size:.7rem; font-weight:500; background:var(--glacier); color:var(--nuit); border-radius:10px; padding:1px 8px; margin-left:8px; vertical-align:middle; }
+  .badge.indispensable { background:#fbe4e1; color:#8a2b21; border:1px solid #e8b4ad; font-weight:600; }
+  .ligne-article { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .ligne-corps { flex:1; min-width:0; }
+  .pastilles { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none; max-width:45%; }
+  .pastilles .badge { margin-left:0; white-space:nowrap; }
+  button.nom-ligne { text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; padding:6px 0; min-height:44px; width:100%; }
+  .profil-actif { position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; align-items:center; gap:8px; background:var(--fond, #E8EDF1); margin:-12px -12px 8px; padding:6px 12px; border-bottom:1px solid #d3dbe2; font-size:.9rem; color:var(--nuit); }
+  .pastille-profil { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:.85rem; flex:none; color:#fff; }
+  .pp0 { background:#173653; } .pp1 { background:#2878B8; } .pp2 { background:#B7A98A; color:#173653; } .pp3 { background:#3E7C5F; } .pp4 { background:#6B5B95; } .pp5 { background:#B9DDF0; color:#173653; border:1px solid #2878B8; }
+  .bandeau-fixe { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom, 0px)); max-width:720px; margin-inline:auto; background:#fff; border-top:3px solid var(--champagne); padding:12px 14px; box-shadow:0 -4px 14px rgba(0,0,0,.18); z-index:30; }
+  .barre-selection { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom, 0px)); max-width:720px; margin-inline:auto; background:#fff; border-top:3px solid var(--champagne); padding:10px 14px; box-shadow:0 -4px 14px rgba(0,0,0,.18); z-index:30; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .barre-selection .barre-compte { font-weight:600; }
+  .espace-barre { height:84px; }
+  .groupe-entete { display:flex; align-items:center; gap:6px; }
+  .groupe-entete .titre-groupe { flex:1; text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; min-height:48px; padding:6px 0; }
+  .poignee { touch-action:none; -webkit-user-select:none; user-select:none; cursor:grab; width:40px; min-height:44px; flex:none; background:none; color:var(--sport); font-size:1.5rem; line-height:1; padding:0; margin:0; border-radius:8px; }
+  .glisse { position:relative; z-index:20; background:#fff; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,.28); opacity:.95; }
+  .deplace { transition: transform .15s ease; }
+  .groupe-edition.glisse .groupe-corps { display:none; }
+  .groupe-corps { padding-left:6px; border-left:3px solid var(--glacier); margin-bottom:10px; }
+  .badge.a-cloturer { background:#fff3dc; border:1px solid #e0b34f; color:#7a5200; }
+  .badge.termine { background:#e4f1e4; color:#256029; border:1px solid #b5d6b5; }
+  .badge.annule { background:#eceff1; color:#4a5560; border:1px solid #cfd6db; }
+  .case { display:flex; align-items:center; gap:8px; padding:10px 0; font-size:1rem; }
+  .case input { width:22px; height:22px; }
+  .info-ligne { margin:8px 0; }
+  .heure-ligne { display:flex; align-items:center; gap:8px; }
+  .qte-ligne { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .prep-ligne { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--glacier); }
+  .prep-texte { flex:1; min-width:0; }
+  .case-coche { min-width:56px; min-height:56px; border-radius:12px; border:2px solid var(--glacier); background:#fff; color:var(--nuit); font-size:1.1rem; font-weight:700;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .case-coche.partielle { border-color:#E59C3B; background:#FFF3E0; color:#9A5B00; }
+  .case-coche.complete { border-color:#2E8B57; background:#2E8B57; color:#fff; }
+  .case-coche:disabled { opacity:.6; }
+  .case-coche.appui-long { box-shadow:0 0 0 4px var(--champagne); transform:scale(1.06); }
+  .repli { background:none; border:0; padding:4px 0; font:inherit; font-weight:700; color:inherit; text-align:left; cursor:pointer; }
+  .repere { background:#fff3c4; box-shadow:0 0 0 3px #e0c25a; border-radius:8px; transition:background .4s; }
+  .case-presence { border:1.5px solid #8fa3b3; background:#fff; color:#173653; border-radius:8px; padding:6px 10px; margin:2px 0 6px; font-size:.92rem; }
+  .case-presence.coche { background:#dff1e4; border-color:#4c9a60; }
+  .case-presence:disabled { opacity:.6; }
+  .toast-info { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 46px); max-width:696px; margin-inline:auto; z-index:40; background:#173653; color:#fff; border-radius:10px; padding:10px 14px; font-size:.9rem; box-shadow:0 4px 14px rgba(0,0,0,.28); }
+  .contenant-prep .contenant-prep { margin-left:12px; }
+  .ligne.choisi { border-color:var(--sport); background:#EAF3FB; }
+  .qte-ligne input { width:90px; text-align:center; }
+  .qte-ligne button { min-width:44px; }
+  .detail-ligne { padding:4px 0 8px; border-top:1px solid var(--glacier); margin-top:6px; }
+  .entete-groupe { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .ligne-modele { display:block; margin:6px 0; }
+  .heure-ligne select { flex:1; margin:6px 0; }
+  .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
+  .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
+  .fiche { border-bottom:1px solid var(--fond); margin-bottom:8px; padding-bottom:4px; }
+  .rappel { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; background:#f4efe3; border-left:3px solid var(--champagne); border-radius:6px; padding:8px 10px; margin:8px 0; font-size:.9rem; }
+  .rappel button { margin:0; }
+  .ligne-apercu { margin:4px 0; }
+  input[type=file] { width:100%; margin:6px 0; }
+  .barre { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--nuit); padding-bottom:env(safe-area-inset-bottom, 0px); max-width:720px; margin-inline:auto; }
+  .ligne-modele { display:flex; align-items:stretch; gap:6px; margin:6px 0; }
+  .ligne-modele .ligne { flex:1; margin:0; }
+  button.etoile { font-size:1.6rem; width:48px; margin:0; padding:0; text-decoration:none; text-align:center; flex:none; }
+  .onglet { flex:1; background:none; color:var(--glacier); border-radius:0; margin:0; padding:8px 2px; display:flex; flex-direction:column; align-items:center; font-size:.7rem; min-height:56px; }
+  .onglet .ico { font-size:1.3rem; line-height:1.2; }
+  .onglet.actif { color:#fff; border-top:3px solid var(--champagne); }
 </style>
 </head>
 <body>
-<header>
-  <h1>#LOGISTICIEN</h1>
-  <p>Test technique — version test-2 (aucune donnée métier)</p>
-</header>
-<main>
-  <section>
-    <h2>1. Installation et réseau</h2>
-    <div class="etat" id="etat-install">…</div>
-    <div class="etat" id="etat-sw">…</div>
-    <div class="etat" id="etat-reseau">…</div>
-  </section>
-
-  <section>
-    <h2>2. Stockage</h2>
-    <button id="btn-persist">Demander le stockage persistant</button>
-    <div class="etat" id="etat-stockage">…</div>
-  </section>
-
-  <section>
-    <h2>3. Données locales</h2>
-    <input type="text" id="champ-note" placeholder="Écris une note de test">
-    <button id="btn-ajouter">Ajouter la note</button>
-    <button id="btn-effacer" class="secondaire">Tout effacer</button>
-    <div class="etat" id="etat-notes">…</div>
-  </section>
-
-  <section>
-    <h2>4. Envoyer et importer un fichier</h2>
-    <button id="btn-partager-texte">1. Partager du texte</button>
-    <button id="btn-partager-txt">2. Partager un fichier .txt</button>
-    <button id="btn-partager-json">3. Partager un fichier .json</button>
-    <button id="btn-telecharger" class="secondaire">4. Télécharger un fichier .json</button>
-    <label class="bouton" for="fichier">5. Importer un fichier</label>
-    <input type="file" id="fichier" accept=".json,.txt,application/json,text/plain">
-    <div class="etat" id="etat-partage"></div>
-    <div class="etat" id="etat-import"></div>
-  </section>
-
-  <section id="section-recu" hidden>
-    <h2>5. Fichier reçu par le menu Partager</h2>
-    <div class="etat" id="etat-recu"></div>
-  </section>
-</main>
-
-<script>
-(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function ok(t) { return '<span class="ok">' + t + '</span>'; }
-  function ko(t) { return '<span class="ko">' + t + '</span>'; }
-
-  // 1. Installation, service worker, réseau
-  function majInstall() {
-    var autonome = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    $('etat-install').innerHTML = 'Mode d\'affichage : ' + (autonome ? ok('application installée (mode autonome)') : '<b>navigateur (non installée)</b>');
-  }
-  function majReseau() {
-    $('etat-reseau').innerHTML = 'Réseau : ' + (navigator.onLine ? ok('connecté') : ko('hors connexion'));
-  }
-  async function majSW() {
-    if (!('serviceWorker' in navigator)) { $('etat-sw').innerHTML = 'Service worker : ' + ko('non disponible'); return; }
-    try {
-      await navigator.serviceWorker.register('sw.js');
-      var reg = await navigator.serviceWorker.ready;
-      var cle = (await caches.keys()).filter(function (k) { return k.indexOf('logisticien-test-') === 0; }).join(', ');
-      var cache = !!cle;
-      $('etat-sw').innerHTML = 'Service worker : ' + ok('actif') + ' — fichiers en cache : ' + (cache ? ok('oui (' + esc(cle) + ')') : ko('non')) +
-        ' — page contrôlée : ' + (navigator.serviceWorker.controller ? ok('oui') : '<b>pas encore (recharge la page)</b>');
-    } catch (e) {
-      $('etat-sw').innerHTML = 'Service worker : ' + ko('erreur — ' + esc(e.message));
-    }
-  }
-  window.addEventListener('online', majReseau);
-  window.addEventListener('offline', majReseau);
-
-  // 2. Stockage persistant
-  async function majStockage() {
-    var t = '';
-    if (navigator.storage && navigator.storage.persisted) {
-      var p = await navigator.storage.persisted();
-      t += 'Stockage persistant : ' + (p ? ok('accordé') : '<b>non accordé</b>') + '<br>';
-    } else { t += 'Stockage persistant : ' + ko('non disponible') + '<br>'; }
-    if (navigator.storage && navigator.storage.estimate) {
-      var e = await navigator.storage.estimate();
-      t += 'Utilisé : ' + (e.usage / 1024).toFixed(0) + ' Ko — quota : ' + (e.quota / 1048576).toFixed(0) + ' Mo';
-    }
-    $('etat-stockage').innerHTML = t;
-  }
-  $('btn-persist').addEventListener('click', async function () {
-    try {
-      var r = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false;
-      await majStockage();
-      $('etat-stockage').innerHTML += '<br>Réponse à la demande : ' + (r ? ok('accordé') : ko('refusé'));
-    } catch (e) { $('etat-stockage').innerHTML = ko('erreur — ' + esc(e.message)); }
-  });
-
-  // 3. Données locales (IndexedDB)
-  function ouvrirBase() {
-    return new Promise(function (resolve, reject) {
-      var r = indexedDB.open('logisticien-test', 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore('notes', { keyPath: 'id', autoIncrement: true }); };
-      r.onsuccess = function () { resolve(r.result); };
-      r.onerror = function () { reject(r.error); };
-    });
-  }
-  function fin(t) {
-    return new Promise(function (resolve, reject) { t.oncomplete = resolve; t.onerror = function () { reject(t.error); }; t.onabort = function () { reject(t.error); }; });
-  }
-  async function afficherNotes() {
-    try {
-      var db = await ouvrirBase();
-      var req = db.transaction('notes').objectStore('notes').getAll();
-      var notes = await new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; });
-      var h = 'Notes enregistrées : <b>' + notes.length + '</b>';
-      if (notes.length) h += '<ul>' + notes.map(function (n) { return '<li>' + esc(n.texte) + ' <small>(' + esc(n.date.slice(0, 19).replace('T', ' ')) + ')</small></li>'; }).join('') + '</ul>';
-      $('etat-notes').innerHTML = h;
-    } catch (e) { $('etat-notes').innerHTML = ko('erreur — ' + esc(e.message)); }
-  }
-  $('btn-ajouter').addEventListener('click', async function () {
-    try {
-      var db = await ouvrirBase();
-      var t = db.transaction('notes', 'readwrite');
-      t.objectStore('notes').add({ date: new Date().toISOString(), texte: $('champ-note').value || '(sans texte)' });
-      await fin(t);
-      $('champ-note').value = '';
-      afficherNotes();
-    } catch (e) { $('etat-notes').innerHTML = ko('erreur — ' + esc(e.message)); }
-  });
-  $('btn-effacer').addEventListener('click', async function () {
-    try {
-      var db = await ouvrirBase();
-      var t = db.transaction('notes', 'readwrite');
-      t.objectStore('notes').clear();
-      await fin(t);
-      afficherNotes();
-    } catch (e) { $('etat-notes').innerHTML = ko('erreur — ' + esc(e.message)); }
-  });
-
-  // 4. Partage et import de fichier
-  function contenuTest() {
-    return JSON.stringify({ format: 'logisticien-test', cree_le: new Date().toISOString(), message: 'Fichier de test du partage', lignes: ['article 1', 'article 2'] }, null, 2);
-  }
-  function detail(e) { return (e && e.name ? e.name : 'erreur') + (e && e.message ? ' — ' + e.message : ''); }
-  async function essai(libelle, donnees) {
-    var zone = $('etat-partage');
-    if (!navigator.share) { zone.innerHTML = ko('navigator.share est absent.'); return; }
-    var activation = navigator.userActivation ? String(navigator.userActivation.isActive) : 'inconnu';
-    var peut = navigator.canShare ? String(navigator.canShare(donnees)) : 'canShare absent';
-    try {
-      await navigator.share(donnees);
-      zone.innerHTML = ok(libelle + ' : menu Partager ouvert.');
-    } catch (e) {
-      if (e && e.name === 'AbortError') { zone.innerHTML = libelle + ' : partage annulé (le menu s\'est bien ouvert).'; return; }
-      zone.innerHTML = ko(libelle + ' : échec') + '<br>' + esc(detail(e)) + '<br>canShare : ' + esc(peut) + ' — activation utilisateur : ' + esc(activation);
-    }
-  }
-  $('btn-partager-texte').addEventListener('click', function () {
-    essai('Texte', { title: 'Test #LOGISTICIEN', text: 'Test de partage #LOGISTICIEN' });
-  });
-  $('btn-partager-txt').addEventListener('click', function () {
-    essai('Fichier .txt', { files: [new File([contenuTest()], 'logisticien-test.txt', { type: 'text/plain' })] });
-  });
-  $('btn-partager-json').addEventListener('click', function () {
-    essai('Fichier .json', { files: [new File([contenuTest()], 'logisticien-test.json', { type: 'application/json' })] });
-  });
-  $('btn-telecharger').addEventListener('click', function () {
-    var blob = new Blob([contenuTest()], { type: 'application/json' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'logisticien-test.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
-    $('etat-partage').innerHTML = ok('Téléchargement lancé.') + ' Cherche « logisticien-test.json » dans le dossier Téléchargements du téléphone.';
-  });
-  function afficherFichier(zone, nom, taille, texte) {
-    var verdict;
-    try { var o = JSON.parse(texte); verdict = ok('JSON valide') + (o && o.format ? ' — format : ' + esc(o.format) : ''); }
-    catch (e) { verdict = ko('JSON non valide') + ' — ' + esc(e.message); }
-    zone.innerHTML = 'Fichier : <b>' + esc(nom) + '</b> (' + taille + ' octets)<br>' + verdict + '<pre>' + esc(texte.slice(0, 600)) + '</pre>';
-  }
-  $('fichier').addEventListener('change', async function (e) {
-    var f = e.target.files[0];
-    if (!f) return;
-    try { afficherFichier($('etat-import'), f.name, f.size, await f.text()); }
-    catch (err) { $('etat-import').innerHTML = ko('Lecture impossible — ' + esc(err.message)); }
-    e.target.value = '';
-  });
-
-  // 5. Fichier reçu via le menu Partager (share target)
-  async function afficherRecu() {
-    if (location.search.indexOf('recu=1') === -1) return;
-    $('section-recu').hidden = false;
-    try {
-      var c = await caches.open('recu-test');
-      var r = await c.match('recu.json');
-      if (!r) { $('etat-recu').innerHTML = ko('Rien trouvé.'); return; }
-      var d = await r.json();
-      if (d.erreur) { $('etat-recu').innerHTML = ko('Erreur : ' + esc(d.erreur)); return; }
-      afficherFichier($('etat-recu'), d.nom + ' [' + d.type + ']', d.taille, d.texte);
-      history.replaceState(null, '', location.pathname);
-    } catch (e) { $('etat-recu').innerHTML = ko('Erreur — ' + esc(e.message)); }
-  }
-
-  majInstall(); majReseau(); majSW(); majStockage(); afficherNotes(); afficherRecu();
-})();
-</script>
+<div id="racine">Chargement…</div>
+<script type="module" src="./app.js?v=33"></script>
 </body>
 </html>
