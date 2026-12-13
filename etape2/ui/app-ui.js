@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { pageAchats, etatAchatsInitial } from './achats-ui.js';
 import { sectionSauvegarde, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
 import { articlesAAcheter } from '../src/calculs.js';
-import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons } from './inventaire-ui.js';
+import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons, brouillonAjoutEnCours } from './inventaire-ui.js';
 import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
 import { brouillonEnCours } from './modeles-edition-ui.js';
 import { pageEvenements, etatEvenementsInitial, reinitEvenements, brouillonEvenementEnCours, blocAccueilEvenements, ouvrirCreation } from './evenements-ui.js';
@@ -66,6 +66,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function aller(route) {
     // Modification d'un modèle avec des changements non validés : on reste sur place et on demande confirmation avant d'abandonner.
     if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = route; S.mod.edition.abandon = false; rendre(); return false; }
+    // Sélection d'articles de la bibliothèque non validée (étape 3 des variantes) : même règle.
+    if (S.route === 'inventaire' && brouillonAjoutEnCours(S.inv)) { S.inv.quitter = route; S.inv.abandon = false; rendre(); return false; }
     // Même règle pour le formulaire d'un évènement.
     if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = route; S.evt.edition.abandon = false; rendre(); return false; }
     S.route = route; S.erreur = null;
@@ -157,7 +159,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre, outils: out }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
   }
   function rendre() {
@@ -172,6 +174,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       const r = (location.hash || '').slice(1);
       if (S.ecran === 'app' && ROUTES.some((x) => x.id === r) && r !== S.route) {
         // Retour arrière du téléphone pendant une modification non validée : on demande confirmation et on remet l'adresse de l'écran.
+        if (S.route === 'inventaire' && brouillonAjoutEnCours(S.inv)) { S.inv.quitter = r; S.inv.abandon = false; try { location.hash = 'inventaire'; } catch (_) {} rendre(); return; }
         if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = r; S.mod.edition.abandon = false; try { location.hash = 'modeles'; } catch (_) {} rendre(); return; }
         if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = r; S.evt.edition.abandon = false; try { location.hash = 'evenements'; } catch (_) {} rendre(); return; }
         S.route = r; rendre(); }

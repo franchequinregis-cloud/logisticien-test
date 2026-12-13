@@ -6,11 +6,16 @@ import { champTexte, champSelect, champStock, champCategorie, categorieFinale } 
 import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
 import { cleRef } from '../src/ids.js';
 import { planifierRepere } from './repere.js';
-import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite } from '../src/inventaire-vue.js';
+import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite, messageAjout } from '../src/inventaire-vue.js';
 
 const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', stock_reel: '', stock_souhaite: '' });
+// Vrai s'il y a une sélection d'articles de la bibliothèque non validée (il faut alors confirmer avant de quitter).
+export const brouillonAjoutEnCours = (V) => (V.mode === 'ajout' || V.mode === 'ajout-page') && V.sel.size > 0;
 export function reinitialiserBrouillons(V) {
   V.edition.clear(); V.brouillons.clear(); V.erreurCarte = null; V.confirmer = null; V.ajoutesCles = []; V.formArticle = nouveauFormArticle(); reinitContenants(V.cont);
+  // étape 3 des variantes : la sélection non validée est abandonnée en quittant l'écran (la confirmation a eu lieu avant)
+  V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; V.depuisCarte = false;
+  if (V.mode === 'ajout-page') V.mode = 'liste';
   // 4c-3d : en quittant l'onglet, les catégories se replient (elles s'ouvrent seules pour montrer un article ajouté ou une recherche)
   V.ouvertes.clear(); V.ouvertesAjout.clear();
   if (V.mode === 'creation') V.mode = 'liste';
@@ -18,6 +23,7 @@ export function reinitialiserBrouillons(V) {
 export const etatInventaireInitial = () => ({
   mode: 'liste', q: '', qa: '', aReperer: null, repereEl: null, ouvertes: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
   edition: new Set(), brouillons: new Map(), erreurCarte: null, ajoutesCles: [],
+  sel: new Map(), depuisCarte: false, abandon: false, quitter: null, erreurAjout: null, bandeau: null, bandeauProg: null, bandeauEl: null,
   vue: 'articles', formArticle: nouveauFormArticle(), message: null, cont: etatContenantsInitial() });
 
 const texteStock = (v) => (v === null ? '' : String(v).replace('.', ','));
@@ -61,6 +67,10 @@ export function pageInventaire(ctx) {
               el('button', { class: 'sec', 'data-id': 'annuler-retrait-' + k, onclick: () => { V.confirmer = null; majZone(); } }, 'Annuler'))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = null; V.edition.add(k); majZone(); } }, 'Modifier'),
+              !ligne.perso && ligne.ref && ligne.ref.source === 'bibliotheque'
+                ? el('button', { class: 'sec', 'data-id': 'creer-variante-' + k, onclick: () => {
+                    V.sel = new Map([[k, nouveauBloc(ligne.ref, true)]]); V.mode = 'ajout-page'; V.depuisCarte = true; V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Créer une variante')
+                : null,
               el('button', { class: 'lien', 'data-id': 'retirer-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = k; majZone(); } }, ligne.perso ? 'Supprimer l\'article' : 'Retirer de l\'inventaire')));
     }
 
@@ -154,14 +164,115 @@ export function pageInventaire(ctx) {
       const d = el('details', { class: 'categorie', open: recherche || V.ouvertesAjout.has(g.categorie), 'data-id': 'cat-ajout-' + g.categorie },
         el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'),
         ...g.lignes.map((l) => el('div', { class: 'ligne-ajout', 'data-id': 'ligne-ajout-' + l.cle },
-          el('span', {}, l.nom), el('button', { class: 'sec', 'data-id': 'ajouter-' + l.cle, 'aria-label': 'Ajouter ' + l.nom,
-            onclick: async () => {
-              const r = await ctx.ecrire((etat) => Ops.definirStock(etat, { ref: l.ref }));
-              if (!r.ok) { S.erreur = r.message; return ctx.rendre(); }
-              V.ajoutes += 1; V.ajoutesCles.push(l.cle); majZone(); } }, 'Ajouter'))));
+          el('span', {}, l.nom),
+          el('button', { class: V.sel.has(l.cle) ? '' : 'sec', 'data-id': 'ajouter-' + l.cle, 'aria-pressed': V.sel.has(l.cle) ? 'true' : 'false', 'aria-label': (V.sel.has(l.cle) ? 'Retirer de la sélection : ' : 'Sélectionner : ') + l.nom,
+            onclick: () => { if (V.sel.has(l.cle)) V.sel.delete(l.cle); else V.sel.set(l.cle, nouveauBloc(l.ref, false)); majZone(); majFixe(); } },
+            V.sel.has(l.cle) ? '✓ Sélectionné' : 'Sélectionner'))));
       d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) V.ouvertesAjout.add(g.categorie); else V.ouvertesAjout.delete(g.categorie); });
       return d;
     }));
+  }
+  // ---------- Ajouter depuis la bibliothèque (étape 3 des variantes) : sélection, puis page unique, puis une seule écriture ----------
+  function nouveauBloc(ref, force) {
+    const a = S.etat.article(ref);
+    return { cle: cleRef(ref), id: ref.id, nom: a.nom, categorie: a.categorie, type: a.type, unite: a.unite,
+      stock_reel: '', stock_souhaite: '', perso: !!force, force: !!force, nomVar: '', desc: '' };
+  }
+  const remplir = (n, ...fils) => { n.replaceChildren(...fils.flat(Infinity).filter(Boolean)); return n; }; // replaceChildren n'accepte pas null
+  const bandeauAjout = el('div', { 'data-id': 'bandeau-ajout' });
+  const barreAjout = el('div', { 'data-id': 'barre-ajout' });
+  function abandonner() {
+    const vers = V.quitter;
+    V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; V.mode = 'liste'; V.depuisCarte = false; V.qa = '';
+    if (vers && ctx.aller) ctx.aller(vers); else ctx.rendre();
+  }
+  function demanderAbandon() {
+    if (!V.sel.size) { V.mode = 'liste'; V.depuisCarte = false; V.qa = ''; return ctx.rendre(); }
+    V.abandon = true; majFixe();
+  }
+  function versPageUnique() { if (!V.sel.size) return; V.mode = 'ajout-page'; V.abandon = false; V.erreurAjout = null; ctx.rendre(); }
+  async function validerAjout() {
+    const lignes = [];
+    for (const b of V.sel.values()) {
+      const r1 = lireSaisie(b.stock_reel, b.unite), r2 = lireSaisie(b.stock_souhaite, b.unite);
+      if (!r1.ok) { V.erreurAjout = '« ' + b.nom + ' » : stock réel : ' + r1.message; return majFixe(); }
+      if (!r2.ok) { V.erreurAjout = '« ' + b.nom + ' » : stock souhaité : ' + r2.message; return majFixe(); }
+      const l = { id: b.id, stock_reel: r1.valeur, stock_souhaite: r2.valeur };
+      if (b.perso) l.variante = { nom: b.nomVar, description: b.desc.trim() || null };
+      lignes.push(l);
+    }
+    const r = await ctx.ecrire((etat) => Ops.ajouterArticlesInventaire(etat, { lignes }));
+    if (!r.ok) { V.erreurAjout = r.message; return majFixe(); }
+    V.bandeau = messageAjout(r.crees.map((c) => c.nom));
+    V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; V.mode = 'liste'; V.depuisCarte = false; V.qa = '';
+    ctx.rendre(); // aucune catégorie ni article n'est ouvert : seul le bandeau confirme
+  }
+  // Bannière fixe (confirmation d'abandon, erreur de Valider) et barre fixe (sélection, ou Valider / Annuler), collées au-dessus des onglets.
+  function majFixe() {
+    const confirme = V.abandon || V.quitter;
+    const alerte = V.erreurAjout;
+    const bandeauAffiche = !!(confirme || alerte);
+    bandeauAjout.setAttribute('class', bandeauAffiche ? 'bandeau-fixe' : '');
+    remplir(bandeauAjout,
+      alerte ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-ajout' }, alerte,
+        el('button', { class: 'lien', 'data-id': 'fermer-erreur-ajout', onclick: () => { V.erreurAjout = null; majFixe(); } }, 'OK')) : null,
+      confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-ajout' }, 'Abandonner la sélection ? Rien n\'a été ajouté à ton inventaire. ',
+        el('button', { class: 'danger', 'data-id': 'confirmer-abandon-ajout', onclick: abandonner }, 'Oui, abandonner'),
+        el('button', { class: 'sec', 'data-id': 'continuer-ajout', onclick: () => { V.abandon = false; V.quitter = null; majFixe(); } }, 'Continuer')) : null);
+    barreAjout.setAttribute('class', bandeauAffiche ? '' : 'barre-selection');
+    const n = V.sel.size;
+    remplir(barreAjout, bandeauAffiche ? null : V.mode === 'ajout-page'
+      ? [el('button', { 'data-id': 'valider-ajout', onclick: validerAjout }, 'Valider (' + n + ')'),
+         el('button', { class: 'sec', 'data-id': 'annuler-ajout-page', onclick: demanderAbandon }, 'Annuler')]
+      : [el('span', { class: 'barre-compte', 'data-id': 'compte-selection' }, n ? n + ' article' + (n > 1 ? 's' : '') + ' sélectionné' + (n > 1 ? 's' : '') : 'Aucun article sélectionné'),
+         el('button', { 'data-id': 'terminer-ajout', disabled: n === 0, onclick: versPageUnique }, 'Terminer')]);
+  }
+  // Bandeau de confirmation après l'ajout : texte seul, disparaît au toucher ou après 8 s ; il ne déplace rien (position fixe).
+  function toastAjout() {
+    if (!V.bandeau) return null;
+    const t = V.bandeau;
+    const n = el('div', { class: 'toast-info', role: 'status', 'data-id': 'bandeau-ajout-ok', onclick: () => cacherToast(t) }, t);
+    V.bandeauEl = n;
+    if (V.bandeauProg !== t) { V.bandeauProg = t; setTimeout(() => cacherToast(t), (ctx.outils && ctx.outils.dureeBandeau) || 8000); }
+    return n;
+  }
+  function cacherToast(t) {
+    if (V.bandeau !== t) return;
+    V.bandeau = null; V.bandeauProg = null;
+    const n = V.bandeauEl; V.bandeauEl = null;
+    if (n) { n.setAttribute('hidden', 'hidden'); n.style.display = 'none'; } // sans redessiner : on ne perd ni le défilement ni la saisie
+  }
+  function pageRenseigner() {
+    const conteneurs = new Map();
+    const contenuBloc = (b) => {
+      const eff = () => { if (V.erreurAjout) { V.erreurAjout = null; majFixe(); } };
+      const erreur = (m) => { V.erreurAjout = m ? '« ' + b.nom + ' » : ' + m : null; majFixe(); };
+      return [
+        el('h2', {}, b.nom),
+        el('p', { class: 'note', 'data-id': 'infos-' + b.cle }, b.categorie + ' · ' + b.type + ' · unité : ' + b.unite),
+        champStock(el, b, 'stock_reel', { libelle: 'Stock réel (vide = Non renseigné)', id: 'ajout-stock_reel-' + b.cle, unite: () => b.unite, surChangement: eff, erreur }),
+        champStock(el, b, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'ajout-stock_souhaite-' + b.cle, unite: () => b.unite, surChangement: eff, erreur }),
+        b.perso ? el('div', { class: 'fiche' },
+          champTexte(el, b, 'nomVar', { libelle: 'Nom précis (marque, modèle…)', id: 'ajout-nom-' + b.cle, placeholder: 'Par exemple : Salomon G10', surChangement: eff }),
+          champTexte(el, b, 'desc', { libelle: 'Description (facultative)', id: 'ajout-description-' + b.cle, maxlength: 2000, multiligne: true, surChangement: eff }),
+          el('p', { class: 'note', 'data-id': 'note-variante-' + b.cle }, 'Ton article sera une variante de « ' + b.nom + ' » : même catégorie, type et unité. « ' + b.nom + ' » lui-même n\'est pas ajouté à ton inventaire.')) : null,
+        el('div', { class: 'actions' },
+          b.force ? null : el('button', { class: 'sec', 'data-id': 'personnaliser-' + b.cle, 'aria-pressed': b.perso ? 'true' : 'false',
+            onclick: () => { b.perso = !b.perso; eff(); remplir(conteneurs.get(b.cle), contenuBloc(b)); } }, b.perso ? 'Ne pas personnaliser' : 'Personnaliser'),
+          el('button', { class: 'lien', 'data-id': 'retirer-sel-' + b.cle, onclick: () => {
+            V.sel.delete(b.cle); V.erreurAjout = null;
+            if (!V.sel.size) { V.mode = V.depuisCarte ? 'liste' : 'ajout'; V.depuisCarte = false; }
+            ctx.rendre(); } }, 'Retirer de la sélection'))];
+    };
+    const blocs = [...V.sel.values()].map((b) => {
+      const c = el('section', { class: 'carte bloc-ajout', 'data-id': 'bloc-' + b.cle });
+      conteneurs.set(b.cle, c); remplir(c, contenuBloc(b)); return c;
+    });
+    majFixe();
+    return el('div', {}, el('h1', {}, V.depuisCarte ? 'Nouvelle variante' : 'Renseigner mes articles'),
+      el('p', { class: 'note' }, 'Rien n\'entre dans ton inventaire avant « Valider ». « Personnaliser » crée ton propre article (par exemple ta marque) rattaché à celui de la bibliothèque.'),
+      V.depuisCarte ? null : el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'retour-selection', onclick: () => { V.mode = 'ajout'; V.abandon = false; V.erreurAjout = null; ctx.rendre(); } }, 'Modifier la sélection')),
+      ...blocs, el('div', { class: 'espace-barre' }), bandeauAjout, barreAjout);
   }
   function majZone() { zone.replaceChildren(V.mode === 'ajout' ? zoneAjout() : zoneListe()); }
 
@@ -205,16 +316,18 @@ export function pageInventaire(ctx) {
 
   if (V.vue === 'contenants') return el('div', {}, el('h1', {}, 'Inventaire'), onglets, pageContenants(ctx));
   if (V.mode === 'creation') return el('div', {}, el('h1', {}, 'Nouvel article'), pageCreation());
+  if (V.mode === 'ajout-page') return pageRenseigner();
   if (V.mode === 'ajout') {
+    majFixe();
     return el('div', {}, el('h1', {}, 'Ajouter à mon inventaire'),
-      el('p', { class: 'note' }, 'Appuie sur « Ajouter » : l\'article rejoint ton inventaire avec un stock « Non renseigné ». En appuyant sur « Terminé », les articles ajoutés s\'ouvrent en modification pour saisir tes quantités (« Annuler » les laisse en « Non renseigné »). Les sacs, valises et autres contenants se gèrent à part (sous-étape 2d).'),
-      el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'terminer-ajout', onclick: () => { V.mode = 'liste'; V.qa = ''; /* les articles ajoutés s'ouvrent en modification : leur catégorie aussi */ for (const c of V.ajoutesCles) { const inv = S.etat.lister('inventaire_articles').find((i) => cleRef(i.ref) === c); if (inv) { V.edition.add(c); const a = S.etat.article(inv.ref); if (a) V.ouvertes.add(a.categorie); } } V.ajoutesCles = []; ctx.rendre(); } }, 'Terminé' + (V.ajoutes ? ' (' + V.ajoutes + ' ajouté' + (V.ajoutes > 1 ? 's' : '') + ')' : ''))),
-      champRecherche, zone);
+      el('p', { class: 'note' }, 'Touche « Sélectionner » sur les articles voulus (tu peux chercher et changer de catégorie), puis « Terminer » : tu renseigneras tes quantités sur une seule page. Rien n\'entre dans ton inventaire avant « Valider ». Les sacs, valises et autres contenants se gèrent à part (onglet Contenants).'),
+      el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'annuler-ajout', onclick: demanderAbandon }, 'Annuler')),
+      champRecherche, zone, el('div', { class: 'espace-barre' }), bandeauAjout, barreAjout);
   }
   const msg = V.message; V.message = null;
-  return el('div', {}, el('h1', {}, 'Inventaire'), onglets, msg ? el('p', { class: 'ok', 'data-id': 'message-article' }, msg) : null,
+  return el('div', {}, el('h1', {}, 'Inventaire'), onglets, toastAjout(), msg ? el('p', { class: 'ok', 'data-id': 'message-article' }, msg) : null,
     el('div', { class: 'ligne-actions actions' },
-      el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.ajoutesCles = []; V.qa = ''; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque'),
+      el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.ajoutesCles = []; V.qa = ''; V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque'),
       el('button', { class: 'sec', 'data-id': 'ouvrir-creation', onclick: () => { V.mode = 'creation'; ctx.rendre(); } }, 'Créer un article perso')),
     champRecherche, zone);
 }

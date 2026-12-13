@@ -718,8 +718,16 @@ function reserve(tx, ref) {
 }
 
 // Crée un article personnel ET sa ligne d'inventaire (stock « non renseigné » par défaut).
-export function creerArticlePerso(etat, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null, variante_de = null }) {
+export function creerArticlePerso(etat, params) {
   const pid = exigerProfil(etat);
+  const tx = new Tx(etat);
+  const r = creerArticlePersoDansTx(tx, pid, params);
+  if (!r.ok) return r;
+  return termine(tx, { id: r.id, ref: r.ref });
+}
+// Corps de la création, dans une transaction fournie : permet de créer plusieurs articles en un seul tout-ou-rien (3a, 11/12/2026).
+function creerArticlePersoDansTx(tx, pid, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null, variante_de = null }) {
+  const etat = tx.base;
   if (variante_de !== null) { // variante d'un article de la bibliothèque : catégorie, type et unité sont hérités et figés
     const lib = etat.bib.get(variante_de);
     if (!lib || lib.retire) return refus('VARIANTE_INVALIDE', 'Cet article de la bibliothèque est introuvable.');
@@ -734,20 +742,58 @@ export function creerArticlePerso(etat, { nom, categorie, type, unite, descripti
   if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
   if (!nombreOuNull(stock_reel) || !nombreOuNull(stock_souhaite)) return refus('STOCK_INVALIDE', 'Le stock doit être un nombre positif ou nul, ou « non renseigné ».');
   for (const v of [stock_reel, stock_souhaite]) if (typeof v === 'number' && uniteEntiere(unite) && !Number.isInteger(v)) return refus('STOCK_ENTIER', 'Cet article se compte en nombre entier.');
-  const tx = new Tx(etat);
   const d = doublon(tx, { nom, type, unite });
   if (d) return d;
   const id = nouvelId();
   tx.put('articles_perso', { id, profil_id: pid, nom: nom.trim(), categorie: categorieCanonique(tx.base, categorie), type, unite: unite.trim(), description: description && description.trim() ? description.trim() : null,
     ...(variante_de !== null ? { variante_de } : {}) });
   tx.put('inventaire_articles', { id: nouvelId(), profil_id: pid, ref: refPerso(id), stock_reel, stock_souhaite });
-  return termine(tx, { id, ref: refPerso(id) });
+  return { ok: true, id, ref: refPerso(id) };
 }
 
 // Crée une variante (article personnel rattaché à un article de la bibliothèque) et sa ligne d'inventaire.
 export function creerVariante(etat, { variante_de, nom, description = null, stock_reel = null, stock_souhaite = null }) {
   if (typeof variante_de !== 'string' || !variante_de) return refus('VARIANTE_INVALIDE', 'Cet article de la bibliothèque est introuvable.');
   return creerArticlePerso(etat, { nom, description, stock_reel, stock_souhaite, variante_de });
+}
+
+// Ajoute plusieurs articles à l'inventaire en UNE opération, tout ou rien (étape 3 des variantes, 11/12/2026).
+// lignes : [{ id (article de la bibliothèque), stock_reel?, stock_souhaite?, variante?: { nom, description? } }]
+//  - sans variante : l'article de la bibliothèque entre dans l'inventaire (refusé s'il y est déjà) ;
+//  - avec variante : une variante est créée (mêmes règles que creerVariante) et le générique n'est PAS ajouté à l'inventaire.
+// Une erreur nomme l'article fautif et n'écrit rien. Un même article de la bibliothèque ne peut figurer qu'une fois dans le lot.
+export const LIMITE_LOT_AJOUT = 200;
+export function ajouterArticlesInventaire(etat, { lignes }) {
+  const pid = exigerProfil(etat);
+  if (!Array.isArray(lignes) || !lignes.length) return refus('LOT_VIDE', 'Aucun article à ajouter.');
+  if (lignes.length > LIMITE_LOT_AJOUT) return refus('LOT_TROP_GRAND', 'Trop d\'articles d\'un coup (' + LIMITE_LOT_AJOUT + ' au plus).');
+  const tx = new Tx(etat);
+  const vus = new Set(); const crees = [];
+  for (const l of lignes) {
+    const lib = l && typeof l.id === 'string' ? etat.bib.get(l.id) : null;
+    if (!lib || lib.retire) return refus('ARTICLE_INCONNU', 'Un article de la liste est introuvable dans la bibliothèque.');
+    const nom = '« ' + lib.nom + ' » : ';
+    if (lib.peut_etre_contenant) return refus('CONTENANT', nom + 'un contenant se gère à part (onglet Contenants).', { article: lib.nom });
+    if (vus.has(lib.id)) return refus('DOUBLON_LOT', nom + 'cet article figure deux fois dans la sélection.', { article: lib.nom });
+    vus.add(lib.id);
+    const stock_reel = l.stock_reel === undefined ? null : l.stock_reel;
+    const stock_souhaite = l.stock_souhaite === undefined ? null : l.stock_souhaite;
+    if (l.variante) {
+      const r = creerArticlePersoDansTx(tx, pid, { nom: l.variante.nom, description: l.variante.description ?? null, stock_reel, stock_souhaite, variante_de: lib.id });
+      if (!r.ok) return refus(r.code, nom + r.message, { article: lib.nom });
+      crees.push({ nom: l.variante.nom.trim(), ref: r.ref, variante: true });
+      continue;
+    }
+    for (const v of [stock_reel, stock_souhaite]) {
+      if (!nombreOuNull(v)) return refus('STOCK_INVALIDE', nom + 'le stock doit être un nombre positif ou nul, ou « non renseigné ».', { article: lib.nom });
+      if (typeof v === 'number' && uniteEntiere(lib.unite) && !Number.isInteger(v)) return refus('STOCK_ENTIER', nom + 'cet article se compte en nombre entier.', { article: lib.nom });
+    }
+    const ref = { source: 'bibliotheque', id: lib.id };
+    if (C.trouverInventaire(tx, ref)) return refus('DEJA_INVENTAIRE', nom + 'cet article est déjà dans ton inventaire.', { article: lib.nom });
+    tx.put('inventaire_articles', { id: nouvelId(), profil_id: pid, ref, stock_reel, stock_souhaite });
+    crees.push({ nom: lib.nom, ref, variante: false });
+  }
+  return termine(tx, { crees });
 }
 
 // Modifie un article personnel (undefined = inchangé). Le type et l'unité ne changent plus dès que l'article sert quelque part.

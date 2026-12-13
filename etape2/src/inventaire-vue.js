@@ -109,3 +109,15 @@ export function groupesContenants(etat, requete = '') {
   return [...m.entries()].map(([titre, lignes]) => ({ titre, lignes }))
     .sort((a, b) => (a.titre === sansType) - (b.titre === sansType) || a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' }));
 }
+
+// Message de confirmation après « Valider » dans « Ajouter depuis la bibliothèque » (étape 3 des variantes, texte seul) :
+// 1 article : phrase au singulier ; 2 à 6 : tous les noms ; au-delà de 6 : 6 noms puis « et n autres ».
+export const MAX_NOMS_BANDEAU = 6;
+export function messageAjout(noms) {
+  const n = noms.length;
+  if (n === 1) return 'L\'article « ' + noms[0] + ' » a été ajouté à ton inventaire.';
+  const liste = n <= MAX_NOMS_BANDEAU
+    ? (n === 2 ? noms[0] + ' et ' + noms[1] : noms.slice(0, -1).join(', ') + ' et ' + noms[n - 1])
+    : noms.slice(0, MAX_NOMS_BANDEAU).join(', ') + ' et ' + (n - MAX_NOMS_BANDEAU) + ' autre' + (n - MAX_NOMS_BANDEAU > 1 ? 's' : '');
+  return n + ' articles ont été ajoutés à ton inventaire : ' + liste + '.';
+}
