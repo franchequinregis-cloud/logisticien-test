@@ -188,6 +188,23 @@ export function choisirPriorite(etat, { evenement_id, priorite }) {
   return termine(tx);
 }
 
+// Fixe l'ordre de priorité d'évènements à égalité exacte (4c-4) : le premier de la liste est prioritaire (0), puis 1, 2…
+// Une seule opération pour tous, tout ou rien ; seuls des évènements actifs sont acceptés.
+export function ordonnerPriorites(etat, { evenement_ids }) {
+  if (!Array.isArray(evenement_ids) || evenement_ids.length < 2) return refus('PRIORITE_INVALIDE', 'Il faut au moins deux évènements à départager.');
+  if (new Set(evenement_ids).size !== evenement_ids.length) return refus('PRIORITE_INVALIDE', 'Un évènement figure deux fois.');
+  const tx = new Tx(etat);
+  const evs = [];
+  for (const id of evenement_ids) {
+    const e = tx.lire('evenements', id);
+    if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+    if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+    evs.push(e);
+  }
+  evs.forEach((e, i) => tx.put('evenements', { ...e, priorite: i }));
+  return termine(tx);
+}
+
 export function ajouterContenantChecklist(etat, { checklist_id, contenant_id, parent_id = null }) {
   const tx = new Tx(etat);
   if (tx.lister('checklists', (c) => c.id === checklist_id).length && C.evenementDeChecklist(tx, checklist_id).statut !== 'actif') {

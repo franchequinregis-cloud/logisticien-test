@@ -13,6 +13,7 @@ import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
 import { texteExemplaires } from './accords.js';
 import { planifierReperes } from './repere.js';
 import { vueChoisirArticle, ouvrirChoisirArticle } from './variante-ui.js';
+import { panneauManques, alerteLigne } from './manques-ui.js';
 
 export const etatChecklistInitial = () => ({
   evenement_id: null, mode: 'liste', vue: 'preparation', prep: etatPreparationInitial(), ouvert: null, message: null, erreur: null,
@@ -23,6 +24,7 @@ export const etatChecklistInitial = () => ({
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
   ligne: { retirer: null, erreur: null, associer: null },
   enreg: null, choisir: null,
+  manques: { ouvert: false, prio: null }, // 4c-4 : panneau des manques prévisionnels replié par défaut ; `prio` : article dont on choisit la priorité
 });
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -37,8 +39,11 @@ export function pageChecklist(ctx, e) {
   const racine = el('div', { 'data-id': 'zone-checklist' });
   const sports = ctx.donnees.sports || []; const references = ctx.donnees.references || [];
   const idChecklist = () => V.checklistDeEvenement(S.etat, e.id).id;
+  let manques = [];
   const dessiner = () => {
     CL.repereNoeuds = []; CL.listeAffichee = false;
+    manques = actif ? K.manquesPourEvenement(S.etat, e.id) : []; // alertes prévisionnelles (4c-4), recalculées à chaque affichage
+    if (!manques.length) { CL.manques.prio = null; CL.manques.ouvert = false; }
     racine.replaceChildren(...[contenu()].flat(Infinity).filter(Boolean)); // à plat : un navigateur refuse un tableau comme enfant
     // Repère : une fois la liste affichée, on centre l'écran sur ce qui vient d'arriver (une seule fois) et on le surligne.
     if (CL.listeAffichee) {
@@ -186,6 +191,7 @@ export function pageChecklist(ctx, e) {
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
         el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : ''))),
+      (() => { const m = manques.find((x) => x.cle === cleRef(l.ref)); return m && !l.est_contenant ? alerteLigne(el, m, l.besoin_id) : null; })(),
       ouvert && actif ? detailLigne(l, vue) : null);
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
     return racineLigne;
@@ -431,9 +437,10 @@ export function pageChecklist(ctx, e) {
     if (CL.mode === 'modele' && actif) return vueModele();
     if (CL.mode === 'article' && actif) return vueArticle();
     if (CL.mode === 'choisir' && actif && CL.choisir) return vueChoisirArticle({ ctx, CL, dessiner, retourListe, idChecklist });
-    if (CL.vue === 'preparation') { CL.listeAffichee = true; return [selecteurVue(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })]; }
+    const synthese = () => panneauManques({ ctx, e, CL, actif, dessiner, manques });
+    if (CL.vue === 'preparation') { CL.listeAffichee = true; return [selecteurVue(), synthese(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })]; }
     CL.listeAffichee = true;
-    return [selecteurVue(), vueListe()];
+    return [selecteurVue(), synthese(), vueListe()];
   }
   dessiner();
   return racine;

@@ -3,6 +3,7 @@
 // bloc des évènements de l'accueil. La check-list de l'évènement est dans checklist-ui.js (4b) ; Météo, GPX et Documents arrivent en 4g.
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
+import * as K from '../src/checklist.js';
 import { pageChecklist } from './checklist-ui.js';
 import { texteArticlesCoches } from './accords.js';
 
@@ -45,13 +46,14 @@ export function pageEvenements(ctx) {
 }
 
 // ---------- Liste ----------
-function carteEvenement(ctx, e, { aCloturer = false } = {}) {
+function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
   const badge = e.statut !== 'actif' ? STATUT_TEXTE[e.statut] : (aCloturer ? 'À clôturer' : null);
   return el('button', { class: 'ligne evenement', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; ctx.rendre(); } },
     el('span', { class: 'article-nom' }, e.nom),
     badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
+    manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
     el('br'), el('span', { class: 'note' }, texteDates(e)),
     meta ? el('br') : null, meta ? el('span', { class: 'note' }, meta) : null,
     e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null);
@@ -62,10 +64,11 @@ function pageListe(ctx) {
   const actifs = V.evenementsActifs(S.etat);
   const aClore = new Set(V.aCloturer(S.etat, ctx.outils.aujourdhui()).map((e) => e.id));
   const arch = V.archives(S.etat);
+  const enManque = K.evenementsEnManque(S.etat);
   return el('div', {}, el('h1', {}, 'Événements'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenements' }, msg) : null,
     el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouvel-evenement', onclick: () => { ouvrirCreation(E); ctx.rendre(); } }, 'Créer un évènement')),
-    actifs.length ? el('div', { 'data-id': 'liste-evenements' }, actifs.map((e) => carteEvenement(ctx, e, { aCloturer: aClore.has(e.id) })))
+    actifs.length ? el('div', { 'data-id': 'liste-evenements' }, actifs.map((e) => carteEvenement(ctx, e, { aCloturer: aClore.has(e.id), manque: enManque.has(e.id) })))
       : el('p', { class: 'note', 'data-id': 'aucun-evenement' }, 'Aucun événement programmé.'),
     arch.length ? el('section', { class: 'carte', 'data-id': 'archives' },
       el('button', { class: 'lien', 'data-id': 'archives-bascule', 'aria-expanded': E.archives ? 'true' : 'false', onclick: () => { E.archives = !E.archives; ctx.rendre(); } },

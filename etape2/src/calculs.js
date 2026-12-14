@@ -147,20 +147,30 @@ export function manquePrevisionnel(vue) {
       m.set(e.id, (m.get(e.id) || 0) + b.quantite_requise);
     }
   }
+  // Règle (4c-4, 13/12/2026) : un consommable se cumule toujours (ce qui est consommé ne revient pas) ; un réutilisable ne se cumule qu'avec les
+  // évènements antérieurs dont les dates se chevauchent (début à fin, au jour près ; deux évènements le même jour se chevauchent).
+  // Le calcul est volontairement prudent : il compare l'évènement à chaque évènement antérieur qui le chevauche.
+  const fin = (x) => x.date_fin || x.date_debut;
+  const chevauche = (x, y) => x.date_debut <= fin(y) && y.date_debut <= fin(x);
   const alertes = [];
   for (const { ref, parEvenement } of besoinsParRef.values()) {
     const stock = stockReel(vue, ref);
     if (stock === null) continue;
-    let reste = stock;
-    for (const e of evs) {
-      if (!parEvenement.has(e.id)) continue;
-      const requis = parEvenement.get(e.id);
-      const manque = Math.max(0, requis - Math.max(0, reste));
-      if (manque > 0) {
-        const egaux = evs.filter((x) => x.id !== e.id && cmp(x, e) === 0 && parEvenement.has(x.id));
-        alertes.push({ evenement_id: e.id, ref, requis, disponible: Math.max(0, reste), manque, ex_aequo: egaux.length > 0 });
+    const consommable = vue.article(ref).type === 'Consommable';
+    const concernes = evs.filter((e) => parEvenement.has(e.id));
+    for (let i = 0; i < concernes.length; i++) {
+      const e = concernes[i]; const requis = parEvenement.get(e.id);
+      const avant = []; let pris = 0;
+      for (let j = 0; j < i; j++) {
+        const f = concernes[j];
+        if (consommable || chevauche(e, f)) { const q = parEvenement.get(f.id); avant.push({ evenement_id: f.id, quantite: q }); pris += q; }
       }
-      reste -= requis;
+      const disponible = Math.max(0, stock - pris);
+      const manque = Math.max(0, requis - disponible);
+      if (manque > 0) {
+        const egaux = concernes.filter((x) => x.id !== e.id && cmp(x, e) === 0);
+        alertes.push({ evenement_id: e.id, ref, requis, disponible, manque, ex_aequo: egaux.length > 0, egaux: egaux.map((x) => x.id), avant });
+      }
     }
   }
   return alertes;

@@ -242,3 +242,16 @@ export function optionsChoisirArticle(vue, besoin_id) {
   const ps = C.placementsDeBesoin(vue, b.id);
   return { ok: true, generique: { ref: G, nom: lib.nom }, courant: b.ref, quantite: b.quantite_requise, remplacables: ps.reduce((n, p) => n + (p.quantite - p.quantite_cochee), 0), options };
 }
+
+// ---------- Manques prévisionnels (4c-4) : ce que les écrans affichent ----------
+// Pour un évènement actif : un objet par article en risque de manque, avec les noms des évènements qui consomment le stock avant lui et ceux à égalité.
+export function manquesPourEvenement(vue, evenement_id) {
+  const nomEv = (id) => { const x = vue.lire('evenements', id); return x ? { id, nom: x.nom, date: x.date_debut, heure: x.heure_debut || null } : { id, nom: '(évènement inconnu)', date: null, heure: null }; };
+  return C.manquePrevisionnel(vue).filter((a) => a.evenement_id === evenement_id).map((a) => {
+    const art = vue.article(a.ref);
+    return { cle: cleRef(a.ref), ref: a.ref, nom: art ? art.nom : '(article inconnu)', unite: art ? art.unite : null, requis: a.requis, disponible: a.disponible, manque: a.manque,
+      avant: a.avant.map((x) => ({ ...nomEv(x.evenement_id), quantite: x.quantite })), ex_aequo: a.ex_aequo, egaux: a.egaux.map(nomEv) };
+  }).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+}
+// Identifiants des évènements actifs qui ont au moins un manque prévu (pastille de la liste des évènements).
+export function evenementsEnManque(vue) { return new Set(C.manquePrevisionnel(vue).map((a) => a.evenement_id)); }
