@@ -10,6 +10,7 @@ import { cleRef } from '../src/ids.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
+import { vueChargement } from './chargement-ui.js';
 import { texteExemplaires } from './accords.js';
 import { planifierReperes } from './repere.js';
 import { vueChoisirArticle, ouvrirChoisirArticle } from './variante-ui.js';
@@ -24,6 +25,7 @@ export const etatChecklistInitial = () => ({
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
   ligne: { retirer: null, erreur: null, associer: null },
   enreg: null, choisir: null,
+  charg: { erreur: null, signal: null, signalEl: null }, // 4d-2 : vue « Chargement »
   manques: { ouvert: false, prio: null }, // 4c-4 : panneau des manques prévisionnels replié par défaut ; `prio` : article dont on choisit la priorité
 });
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
@@ -409,7 +411,7 @@ export function pageChecklist(ctx, e) {
   function selecteurVue() {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
       onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
-    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-groupe', 'Par groupe', 'groupe'));
+    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
   }
   // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes
   // (4 s par défaut ; `outils.dureeMessage` pour les tests) ou au toucher. Les refus restent sous la ligne concernée.
@@ -438,6 +440,7 @@ export function pageChecklist(ctx, e) {
     if (CL.mode === 'article' && actif) return vueArticle();
     if (CL.mode === 'choisir' && actif && CL.choisir) return vueChoisirArticle({ ctx, CL, dessiner, retourListe, idChecklist });
     const synthese = () => panneauManques({ ctx, e, CL, actif, dessiner, manques });
+    if (CL.vue === 'chargement') return [selecteurVue(), vueChargement({ ctx, e, CL, actif, dessiner, idChecklist, messages })];
     if (CL.vue === 'preparation') { CL.listeAffichee = true; return [selecteurVue(), synthese(), vuePreparation({ ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages })]; }
     CL.listeAffichee = true;
     return [selecteurVue(), synthese(), vueListe()];

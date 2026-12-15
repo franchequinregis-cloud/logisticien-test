@@ -6,6 +6,8 @@ import * as V from '../src/evenements.js';
 import * as K from '../src/checklist.js';
 import { pageChecklist } from './checklist-ui.js';
 import { texteArticlesCoches } from './accords.js';
+import { statutEvenement } from '../src/chargement.js';
+import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 
 export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null });
 export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; }
@@ -54,9 +56,11 @@ function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
     el('span', { class: 'article-nom' }, e.nom),
     badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
     manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
+    e.statut === 'actif' ? badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'statut-' + e.id) : null,
     el('br'), el('span', { class: 'note' }, texteDates(e)),
     meta ? el('br') : null, meta ? el('span', { class: 'note' }, meta) : null,
-    e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null);
+    e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null,
+    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null);
 }
 function pageListe(ctx) {
   const { el, S } = ctx; const E = S.evt;
@@ -92,6 +96,8 @@ function pageFiche(ctx, e) {
     ligne('Adresse', e.adresse, 'info-adresse'),
     e.participants.length ? el('div', { class: 'info-ligne', 'data-id': 'info-participants' }, el('span', { class: 'champ-lib' }, 'Participants (' + e.participants.length + ')'), el('div', {}, e.participants.join(', '))) : null,
     ligne('Check-list', texteProgression(V.progressionEvenement(S.etat, e.id)), 'info-progression'),
+    actif ? ligne('Statut', badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'info-statut-badge'), 'info-statut') : null,
+    actif ? ligne('Chargement', texteChargementStatut(statutEvenement(S.etat, e.id)), 'info-chargement') : null,
     e.statut === 'annule' ? el('p', { class: 'note' }, 'Évènement annulé : il n\'est plus modifiable et ne réserve plus de matériel.') : null,
     e.statut === 'termine' ? el('p', { class: 'note' }, 'Évènement terminé : il n\'est plus modifiable.') : null,
     passe ? el('p', { class: 'alerte', 'data-id': 'note-a-cloturer' }, 'La date de cet évènement est passée et il n\'est pas encore clôturé : son matériel reste réservé. La clôture sera proposée dans une prochaine version.') : null);
@@ -242,7 +248,9 @@ export function blocAccueilEvenements(ctx) {
       el('button', { class: 'ligne', 'data-id': 'accueil-principal', onclick: () => ctx.versEvenement(a.principal.id) },
         el('span', { class: 'article-nom' }, a.principal.nom), el('br'),
         el('span', { class: 'note' }, [texteDates(a.principal), nomsSports(a.principal, sports).join(', ')].filter(Boolean).join(' · ')), el('br'),
-        el('span', { class: 'note', 'data-id': 'accueil-progression' }, texteProgression(V.progressionEvenement(S.etat, a.principal.id)))))
+        el('span', { class: 'note', 'data-id': 'accueil-progression' }, texteProgression(V.progressionEvenement(S.etat, a.principal.id))),
+        badgeStatut(el, statutEvenement(S.etat, a.principal.id).statut, 'accueil-statut'),
+        texteChargementStatut(statutEvenement(S.etat, a.principal.id)) ? el('span', { class: 'note', 'data-id': 'accueil-chargement' }, ' · ' + texteChargementStatut(statutEvenement(S.etat, a.principal.id))) : null))
       : el('section', { class: 'carte', 'data-id': 'accueil-aucun' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'), creer),
     a.suivants.length ? el('section', { class: 'carte', 'data-id': 'accueil-suivants' }, el('h2', {}, 'À venir'),

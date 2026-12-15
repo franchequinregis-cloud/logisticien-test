@@ -227,6 +227,13 @@ function ajouterContenantTx(tx, checklist_id, contenant_id, parent_id) {
   return termine(tx, { id: r.id });
 }
 
+// Chargement (4d-1) : seuls les contenants du premier niveau portent un champ `charge`. Un contenant est « chargé » s'il l'est lui-même ou si le\n// contenant racine qui le porte l'est.
+export function chargeEffective(tx, cc) {
+  const vus = new Set(); let c = cc;
+  while (c && c.parent_id && !vus.has(c.id)) { vus.add(c.id); c = tx.lire('checklist_contenants', c.parent_id); }
+  return !!(c && c.charge);
+}
+
 // Imbrication : placer un contenant de la check-list dans un autre (sous-contenant) ou à la racine.
 export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) {
   const tx = new Tx(etat);
@@ -241,7 +248,10 @@ export function imbriquerContenant(etat, { checklist_contenant_id, parent_id }) 
     }
   }
   // Changer de parent remet à zéro la présence (4c-3c) : « présent dans son parent » ne vaut que pour le parent où il a été coché.
-  tx.put('checklist_contenants', (x.present && (x.parent_id ?? null) !== parent_id) ? { ...x, parent_id, present: false } : { ...x, parent_id });
+  const change = (x.parent_id ?? null) !== parent_id;
+  // 4d-1 : un contenant qui entre dans un parent perd son propre « chargé » (c'est le parent qui le porte) ; un sous-contenant qui passe à la racine garde l'état de chargement du contenant qui le portait.
+  const nouvelleCharge = change ? (parent_id === null ? chargeEffective(tx, x) : false) : !!x.charge;
+  tx.put('checklist_contenants', { ...x, parent_id, ...((x.present && change) ? { present: false } : {}), ...(nouvelleCharge !== !!x.charge ? { charge: nouvelleCharge } : {}) });
   return termine(tx);
 }
 
@@ -398,14 +408,16 @@ export function associerContenant(etat, { besoin_id, contenant_id }) {
 }
 
 // ---------- Placements : déplacer, cocher ----------
-function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre) {
+// `chargees` (4d-1) : exemplaires déjà chargés dans le véhicule ; ne vaut que pour « Hors contenant » (cibleId null), ignoré sinon.
+function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre, chargees = 0) {
+  const ch = cibleId === null ? chargees : 0;
   const existant = tx.lister('checklist_placements', (p) => p.besoin_id === besoin_id && p.checklist_contenant_id === cibleId)[0];
   if (existant) {
-    tx.put('checklist_placements', { ...existant, quantite: existant.quantite + quantite, quantite_cochee: existant.quantite_cochee + cochees });
+    tx.put('checklist_placements', { ...existant, quantite: existant.quantite + quantite, quantite_cochee: existant.quantite_cochee + cochees, ...(ch ? { quantite_chargee: (existant.quantite_chargee || 0) + ch } : {}) });
     return existant.id;
   }
   const o = ordre || (tx.lister('checklist_placements', (p) => p.checklist_contenant_id === cibleId).reduce((m, p) => Math.max(m, p.ordre), 0) + 1);
-  return tx.put('checklist_placements', { id: nouvelId(), besoin_id, checklist_contenant_id: cibleId, quantite, quantite_cochee: cochees, ordre: o }).id;
+  return tx.put('checklist_placements', { id: nouvelId(), besoin_id, checklist_contenant_id: cibleId, quantite, quantite_cochee: cochees, ordre: o, ...(ch ? { quantite_chargee: ch } : {}) }).id;
 }
 
 // Déplacer tout ou partie d'un placement vers un contenant (null = Hors contenant).
@@ -430,12 +442,18 @@ export function deplacerPlacementTx(tx, { placement_id, vers, quantite, cochees 
   if (!entier(c) || c < 0 || c > Math.min(p.quantite_cochee, q) || (q - c) > (p.quantite - p.quantite_cochee)) {
     return refus('COCHEES_INVALIDES', 'Répartition des exemplaires cochés impossible.');
   }
+  // 4d-1 : le chargement suit la physique. Un article qui quitte « Hors contenant » pour un contenant n'est plus chargé « en direct » (c'est le contenant qui porte
+  // l'état) ; les exemplaires non chargés partent en premier. Un article qui quitte un contenant chargé pour « Hors contenant » reste chargé.
+  const chargeesP = p.checklist_contenant_id === null ? (p.quantite_chargee || 0) : 0;
+  const chargeesRestantes = chargeesP - Math.max(0, q - (p.quantite - chargeesP));
+  let chargeesArrivee = 0;
+  if (vers === null && p.checklist_contenant_id !== null && chargeEffective(tx, tx.lire('checklist_contenants', p.checklist_contenant_id))) chargeesArrivee = q;
   if (q === p.quantite) {
     tx.delete('checklist_placements', p.id);
-    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, p.ordre);
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, p.ordre, chargeesArrivee);
   } else {
-    tx.put('checklist_placements', { ...p, quantite: p.quantite - q, quantite_cochee: p.quantite_cochee - c });
-    fusionnerOuCreer(tx, p.besoin_id, vers, q, c);
+    tx.put('checklist_placements', { ...p, quantite: p.quantite - q, quantite_cochee: p.quantite_cochee - c, ...(chargeesP ? { quantite_chargee: chargeesRestantes } : {}) });
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, undefined, chargeesArrivee);
   }
   return { ok: true };
 }
@@ -481,7 +499,7 @@ export function substituerBesoin(etat, { besoin_id, ref_cible, quantite }) {
   for (const p of ps) {
     if (reste === 0) break;
     const t = Math.min(reste, p.quantite - p.quantite_cochee);
-    if (t > 0) { prises.push({ vers: p.checklist_contenant_id, q: t }); p.quantite -= t; reste -= t; }
+    if (t > 0) { prises.push({ vers: p.checklist_contenant_id, q: t }); p.quantite -= t; reste -= t; if (p.quantite_chargee > p.quantite) p.quantite_chargee = p.quantite; }
   }
   for (const p of ps) { if (p.quantite === 0) tx.delete('checklist_placements', p.id); else tx.put('checklist_placements', p); }
   const existant = C.besoinsDeChecklist(tx, b.checklist_id).find((x) => x.id !== b.id && cleRef(x.ref) === cleRef(cible));
@@ -504,8 +522,15 @@ export function substituerBesoin(etat, { besoin_id, ref_cible, quantite }) {
 
 // Cocher / décocher : fixe le nombre d'exemplaires cochés d'un placement.
 // Un article réservé par un autre événement reste dans la check-list mais n'est pas cochable.
-export function cocher(etat, { placement_id, quantite_cochee }) {
+export function cocher(etat, args) {
   const tx = new Tx(etat);
+  const r = cocherTx(tx, args);
+  if (!r.ok) return r;
+  const { ok: _ok, ...extra } = r;
+  return termine(tx, extra);
+}
+// Version « transaction » : la coche peut être enchaînée à d'autres écritures (chargement d'un article hors contenant, 4d-1).
+export function cocherTx(tx, { placement_id, quantite_cochee }) {
   const p = tx.lire('checklist_placements', placement_id);
   if (!p) return refus('INTROUVABLE', 'Placement introuvable.');
   const q = quantite_cochee;
@@ -536,7 +561,7 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
       // (il ferait doublon avec ses vraies variantes) : la coche passe, sans contrôle de stock, et l'écran propose « Choisir mon article ».
       if (b.ref.source === 'bibliotheque') variantesDisponibles = C.variantesEnInventaire(tx, b.ref.id).length;
       if (!variantesDisponibles) { // règle A : l'article est ajouté à l'inventaire, stock « non renseigné », sans blocage
-        inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
+        inv = tx.put('inventaire_articles', { id: nouvelId(), profil_id: tx.profilId, ref: b.ref, stock_reel: null, stock_souhaite: null });
         inventaireAjoute = true;
       }
     }
@@ -557,7 +582,7 @@ export function cocher(etat, { placement_id, quantite_cochee }) {
     }
   }
   tx.put('checklist_placements', { ...p, quantite_cochee: q });
-  return termine(tx, { inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne, variantes_disponibles: variantesDisponibles });
+  return { ok: true, inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne, variantes_disponibles: variantesDisponibles };
 }
 
 // ---------- Quantités, retrait, contenants de la check-list ----------
@@ -591,7 +616,8 @@ export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = 
       if (r > 0) { p.quantite -= r; p.quantite_cochee -= r; reste -= r; }
     }
     for (const p of ps) {
-      if (p.quantite === 0) tx.delete('checklist_placements', p.id); else tx.put('checklist_placements', p);
+      if (p.quantite === 0) tx.delete('checklist_placements', p.id);
+      else { if (p.quantite_chargee > p.quantite) p.quantite_chargee = p.quantite; tx.put('checklist_placements', p); }
     }
   }
   tx.put('checklist_besoins', { ...b, quantite_requise: quantite });
@@ -620,11 +646,12 @@ export function supprimerContenantChecklist(etat, { checklist_contenant_id }) {
   if (!x) return refus('INTROUVABLE', 'Contenant introuvable.');
   if (C.evenementDeChecklist(tx, x.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const contenus = tx.lister('checklist_placements', (p) => p.checklist_contenant_id === x.id);
+  const etaitCharge = chargeEffective(tx, x); // 4d-1 : le contenu d'un contenant chargé reste chargé quand le contenant quitte la check-list
   for (const p of contenus) {
     tx.delete('checklist_placements', p.id);
-    fusionnerOuCreer(tx, p.besoin_id, null, p.quantite, p.quantite_cochee);
+    fusionnerOuCreer(tx, p.besoin_id, null, p.quantite, p.quantite_cochee, undefined, etaitCharge ? p.quantite : 0);
   }
-  for (const f of tx.lister('checklist_contenants', (y) => y.parent_id === x.id)) tx.put('checklist_contenants', { ...f, parent_id: x.parent_id, ...(f.present ? { present: false } : {}) }); // les sous-contenants changent de parent : présence remise à zéro
+  for (const f of tx.lister('checklist_contenants', (y) => y.parent_id === x.id)) tx.put('checklist_contenants', { ...f, parent_id: x.parent_id, ...(f.present ? { present: false } : {}), ...((x.parent_id === null && etaitCharge) ? { charge: true } : {}) }); // les sous-contenants changent de parent : présence remise à zéro ; à la racine, ils gardent l'état chargé
   for (const b of tx.lister('checklist_besoins', (y) => y.contenant_associe_id === x.contenant_id && y.checklist_id === x.checklist_id)) {
     tx.put('checklist_besoins', { ...b, contenant_associe_id: null });
   }

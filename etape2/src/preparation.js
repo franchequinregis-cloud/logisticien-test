@@ -57,7 +57,7 @@ export function preparationAffichable(vue, checklist_id) {
   const placements = vue.lister('checklist_placements', (p) => parId.has(p.besoin_id) && !aSupprimer.has(p.besoin_id));
   const ligne = (p) => {
     const b = parId.get(p.besoin_id); const a = vue.article(b.ref);
-    return { placement_id: p.id, besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: p.quantite, cochees: p.quantite_cochee,
+    return { placement_id: p.id, besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: p.quantite, cochees: p.quantite_cochee, chargees: p.quantite_chargee || 0,
       complete: p.quantite_cochee >= p.quantite, ...C.infoVariantes(vue, b.ref), note: b.note || null, groupe_id: b.groupe_id ?? null, groupe_nom: b.groupe_id ? (nomGroupe.get(b.groupe_id) || null) : null, _ordre: [p.ordre, b.ordre] };
   };
   const trier = (ls) => ls.sort((x, y) => x._ordre[0] - y._ordre[0] || x._ordre[1] - y._ordre[1]).map(({ _ordre, ...r }) => r);
@@ -70,7 +70,7 @@ export function preparationAffichable(vue, checklist_id) {
     const requis = lignes.reduce((n, l) => n + l.quantite, 0) + sous.reduce((n, s) => n + s.requis, 0);
     const cochees = lignes.reduce((n, l) => n + l.cochees, 0) + sous.reduce((n, s) => n + s.cochees, 0);
     const presences_manquantes = sous.reduce((n, s) => n + (s.present ? 0 : 1) + s.presences_manquantes, 0);
-    return { id: x.id, parent_id: x.parent_id ?? null, present: !!(x.parent_id && x.present), presences_manquantes, contenant_id: x.contenant_id, utilise_par: utilisesAilleurs(vue, x.contenant_id, checklist_id), nom: inv ? inv.nom : '(contenant supprimé)', type_nom: inv ? inv.typeNom : null,
+    return { id: x.id, parent_id: x.parent_id ?? null, charge: !!(!x.parent_id && x.charge), present: !!(x.parent_id && x.present), presences_manquantes, contenant_id: x.contenant_id, utilise_par: utilisesAilleurs(vue, x.contenant_id, checklist_id), nom: inv ? inv.nom : '(contenant supprimé)', type_nom: inv ? inv.typeNom : null,
       lignes, sous, requis, cochees, vide: requis === 0, pret: (requis > 0 || sous.length > 0) && cochees >= requis && presences_manquantes === 0 };
   };
   const contenants = cc.filter((x) => !x.parent_id).map(noeud);

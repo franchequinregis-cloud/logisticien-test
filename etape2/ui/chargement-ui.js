@@ -1,0 +1,106 @@
+// Vue « Chargement » d'un évènement (étape 4d-2) : une case « chargé » par contenant du premier niveau et par exemplaire d'article « Hors contenant ».
+// Un contenant se charge d'un appui (même incomplet : avertissement non bloquant). Un article hors contenant se charge exemplaire par exemplaire
+// (appui court : un de plus, appui long : un de moins) ; le charger le coche aussi dans la préparation. Décharger ne décoche rien.
+import * as G from '../src/chargement.js';
+import { formaterQuantite } from '../src/inventaire-vue.js';
+import { texteArticlesCoches, texteExemplaires, texteElementsCharges, accordCoche } from './accords.js';
+import { badgeStatut } from './statut-ui.js';
+
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
+export function vueChargement(h) {
+  const { ctx, e, CL, actif, dessiner, idChecklist, messages } = h;
+  const { el, S } = ctx; const CH = CL.charg;
+  const data = G.chargementDeChecklist(S.etat, idChecklist());
+  const st = G.statutEvenement(S.etat, e.id);
+  const delaiLong = (ctx.outils && ctx.outils.dureeAppuiLong) || 500;
+  const dureeSignal = (ctx.outils && ctx.outils.dureeSignal) || 300;
+  const vibrer = (ctx.outils && ctx.outils.vibrer) || (() => { try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30); } catch (_) { /* vibration indisponible ou désactivée */ } });
+  const horsLignes = data.hors.flatMap((g) => g.lignes);
+  const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '');
+
+  // ---------- Contenant ----------
+  async function basculerContenant(n) {
+    const veut = !n.charge;
+    CH.erreur = null;
+    const r = await ctx.ecrire((etat) => G.marquerContenantCharge(etat, { checklist_contenant_id: n.id, charge: veut }));
+    if (!r.ok) { CL.erreur = r.message; CL.message = null; dessiner(); return; }
+    CL.erreur = null;
+    if (veut) { // chargement permis même incomplet : simple avertissement
+      const reste = [];
+      if (n.vide) reste.push('il est vide');
+      else {
+        if (n.requis > n.cochees) reste.push(texteArticlesCoches(n.cochees, n.requis));
+        if (n.presences_manquantes > 0) reste.push(pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher');
+      }
+      CL.message = reste.length ? '« ' + n.nom + ' » est chargé, mais incomplet : ' + reste.join(' ; ') + '.' : null;
+    } else CL.message = null;
+    dessiner();
+  }
+  function ligneContenant(n) {
+    const b = el('button', { class: 'case-coche' + (n.charge ? ' chargee' : ''), 'data-id': 'charge-contenant-' + n.id, 'aria-label': (n.charge ? 'Décharger ' : 'Charger ') + n.nom,
+      'aria-pressed': n.charge ? 'true' : 'false', disabled: actif ? null : true, onclick: () => basculerContenant(n) }, n.charge ? '✓' : '');
+    return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + n.id }, b,
+      el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, n.nom),
+        n.pret ? el('span', { class: 'badge ok', 'data-id': 'charg-pret-' + n.id }, 'Prêt à être chargé') : null, el('br'),
+        el('span', { class: 'note', 'data-id': 'charg-compteur-' + n.id }, n.vide ? 'Vide' : (n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Aucun article') + (n.sous_contenants ? ' · avec ' + pluriel(n.sous_contenants, 'sous-contenant') : '')),
+        n.presences_manquantes > 0 ? el('span', { class: 'note', 'data-id': 'charg-presences-' + n.id }, ' · ' + pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null));
+  }
+
+  // ---------- Article hors contenant ----------
+  async function appui(l) {
+    CH.erreur = null;
+    const r = await ctx.ecrire((etat) => G.chargerSuivant(etat, { placement_id: l.placement_id }));
+    if (!r.ok) { CH.erreur = { id: l.placement_id, message: r.message }; CL.message = null; dessiner(); return; }
+    CL.erreur = null;
+    // Charger coche aussi : on le dit (rien n'est caché), et on rappelle l'inventaire si l'article vient d'y entrer.
+    const dits = [];
+    if (r.inventaire_ajoute) dits.push('« ' + l.nom + ' » a été ajouté à ton inventaire (stock non renseigné) : renseigne son stock pour activer le contrôle de réservation.');
+    else if (r.coche_ajoutee > 0) dits.push('« ' + l.nom + ' » : ' + r.coche_ajoutee + ' exemplaire' + (r.coche_ajoutee > 1 ? 's' : '') + ' ' + accordCoche(r.coche_ajoutee) + ' en même temps (il est dans le véhicule).');
+    CL.message = dits.length ? dits.join(' ') : null;
+    dessiner();
+  }
+  function signalerAppuiLong(l) {
+    CH.signal = l.placement_id; vibrer();
+    setTimeout(() => { CH.signal = null; if (CH.signalEl) { CH.signalEl.classList.remove('appui-long'); CH.signalEl = null; } }, dureeSignal);
+  }
+  async function retirerUn(l) {
+    if (l.chargees <= 0) return;
+    signalerAppuiLong(l); CH.erreur = null; CL.message = null;
+    const r = await ctx.ecrire((etat) => G.definirChargement(etat, { placement_id: l.placement_id, quantite_chargee: l.chargees - 1 }));
+    if (!r.ok) CH.erreur = { id: l.placement_id, message: r.message };
+    dessiner();
+  }
+  function caseCharge(l) {
+    const complet = l.chargees >= l.quantite;
+    const b = el('button', { class: 'case-coche' + (complet ? ' chargee' : (l.chargees > 0 ? ' charge-partielle' : '')), 'data-id': 'charge-' + l.placement_id,
+      'aria-label': (complet ? 'Décharger ' : 'Charger ') + l.nom + ' (' + l.chargees + ' sur ' + l.quantite + ')', 'aria-pressed': complet ? 'true' : 'false', disabled: actif ? null : true },
+      complet ? '✓' : (l.quantite > 1 ? l.chargees + '/' + l.quantite : ''));
+    if (CH.signal === l.placement_id) { b.classList.add('appui-long'); CH.signalEl = b; }
+    let minuteur = null; let long = false;
+    const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
+    b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, annuler);
+    b.addEventListener('contextmenu', (ev) => { if (ev.preventDefault) ev.preventDefault(); });
+    b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
+    return b;
+  }
+  function ligneHors(l) {
+    const erreur = CH.erreur && CH.erreur.id === l.placement_id ? CH.erreur.message : null;
+    return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
+      el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)),
+        l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + texteExemplaires(l.cochees, l.quantite)) : null,
+        erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));
+  }
+
+  // ---------- Assemblage ----------
+  return [
+    el('div', { 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
+      el('span', { class: 'note', 'data-id': 'charg-progression' }, data.total ? ' ' + texteElementsCharges(data.charges, data.total) + ' (' + data.pourcentage + ' %)' : ' Rien à charger pour l\'instant.')),
+    actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.') : null,
+    ...messages(),
+    data.contenants.length ? el('section', { class: 'carte', 'data-id': 'charg-contenants' }, el('h2', {}, 'Contenants'), data.contenants.map(ligneContenant)) : null,
+    horsLignes.length ? el('section', { class: 'carte', 'data-id': 'charg-hors' }, el('h2', {}, 'Hors contenant'), horsLignes.map(ligneHors)) : null,
+    !data.total ? el('p', { class: 'note', 'data-id': 'charg-vide' }, 'Ajoute des articles ou des contenants dans la check-list : ils apparaîtront ici pour être chargés.') : null,
+  ];
+}
