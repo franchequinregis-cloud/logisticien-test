@@ -672,6 +672,8 @@ export function cloturerEvenement(etat, { evenement_id, consommations }) {
     : consommations;
   for (const x of liste) {
     if (typeof x.quantite !== 'number' || !(x.quantite >= 0)) return refus('QUANTITE_INVALIDE', 'Quantité consommée invalide.');
+    const art = tx.article(x.ref);
+    if (art && uniteEntiere(art.unite) && !Number.isInteger(x.quantite)) return refus('QUANTITE_ENTIERE', '« ' + art.nom + ' » se compte en nombre entier.', { article: art.nom });
   }
   const deduites = [];
   for (const x of liste) {
