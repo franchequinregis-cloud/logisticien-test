@@ -53,13 +53,14 @@ export function vuePreparation(h) {
     dessiner();
   }
   function caseCoche(l) {
-    const b = el('button', { class: 'case-coche' + (l.complete ? ' complete' : (l.cochees > 0 ? ' partielle' : '')), 'data-id': 'coche-' + l.placement_id,
-      'aria-label': (l.complete ? 'Décocher ' : 'Cocher ') + l.nom + ' (' + l.cochees + ' sur ' + l.quantite + ')', 'aria-pressed': l.complete ? 'true' : 'false', disabled: actif ? null : true },
-      l.complete ? '✓' : (l.quantite > 1 ? l.cochees + '/' + l.quantite : ''));
+    // Grosse quantité (case unique) : tout ou rien, ni compteur « x/y » ni appui long.
+    const b = el('button', { class: 'case-coche' + (l.complete ? ' complete' : (!l.case_unique && l.cochees > 0 ? ' partielle' : '')), 'data-id': 'coche-' + l.placement_id,
+      'aria-label': (l.complete ? 'Décocher ' : 'Cocher ') + l.nom + (l.case_unique ? ' (' + formaterQuantite(l.quantite, l.unite || 'unité') + ')' : ' (' + l.cochees + ' sur ' + l.quantite + ')'), 'aria-pressed': l.complete ? 'true' : 'false', disabled: actif ? null : true },
+      l.complete ? '✓' : (!l.case_unique && l.quantite > 1 ? l.cochees + '/' + l.quantite : ''));
     if (PR.signal === l.placement_id) { b.classList.add('appui-long'); PR.signalEl = b; }
     let minuteur = null; let long = false;
     const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
-    b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
+    if (!l.case_unique) b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, annuler);
     b.addEventListener('contextmenu', (ev) => { if (ev.preventDefault) ev.preventDefault(); });
     b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
@@ -71,7 +72,7 @@ export function vuePreparation(h) {
     const choisie = sel && sel.has(l.placement_id);
     const choix = sel ? el('input', { type: 'checkbox', checked: !!choisie, 'aria-label': 'Sélectionner ' + l.nom, 'data-id': 'sel-' + l.placement_id,
       onchange: (ev) => { if (ev.target.checked) sel.set(l.placement_id, l.quantite); else sel.delete(l.placement_id); PR.erreurSelection = null; dessiner(); } }) : null;
-    const qte = sel && choisie && l.quantite > 1 ? el('input', { type: 'text', inputmode: 'numeric', value: String(sel.get(l.placement_id)), 'aria-label': 'Quantité à déplacer de ' + l.nom, 'data-id': 'sel-qte-' + l.placement_id,
+    const qte = sel && choisie && l.quantite > 1 && !l.case_unique ? el('input', { type: 'text', inputmode: 'numeric', value: String(sel.get(l.placement_id)), 'aria-label': 'Quantité à déplacer de ' + l.nom, 'data-id': 'sel-qte-' + l.placement_id,
       onchange: (ev) => { const t = String(ev.target.value).trim(); if (/^\d+$/.test(t)) sel.set(l.placement_id, Number(t)); else { PR.erreurSelection = 'Quantité à déplacer : un nombre entier d\'au moins 1.'; dessiner(); } } }) : null;
     return el('div', { class: 'prep-ligne', 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
@@ -220,7 +221,7 @@ export function vuePreparation(h) {
   const { requis, coche } = data.progression;
   return [
     el('p', { class: 'note', 'data-id': 'prep-progression' }, requis ? texteArticlesCoches(coche, requis) : 'Aucun article à préparer pour l\'instant.'),
-    actif && requis ? el('p', { class: 'note', 'data-id': 'indication-coche' }, 'Appui court sur une case : cocher un exemplaire de plus. Appui long : en décocher un.') : null,
+    actif && requis ? el('p', { class: 'note', 'data-id': 'indication-coche' }, 'Appui court sur une case : cocher un exemplaire de plus. Appui long : en décocher un.' + (toutesLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se cochent d\'un seul appui.' : '')) : null,
     ...messages(),
     actif ? el('div', { class: 'actions' },
       el('button', { 'data-id': 'prep-ajouter-contenant', onclick: () => { PR.ajout = { q: '', choix: '', parent: '' }; PR.selection = null; dessiner(); } }, 'Ajouter un contenant'),
@@ -243,5 +244,7 @@ export function vuePreparation(h) {
       : (data.contenants.length && requis ? el('p', { class: 'note', 'data-id': 'prep-tout-range' }, 'Tout est rangé dans un contenant.') : null),
     !data.contenants.length && !data.hors.length && !data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-vide' }, 'La check-list est vide : ajoute des articles ou un modèle dans la vue « Par groupe ».') : null,
     barreDeplacement(),
+    // Le bandeau fixe du bas ne doit jamais masquer la dernière ligne : tant qu'il est affiché, on laisse de la place pour défiler plus bas.
+    PR.selection && PR.selection.size ? el('div', { class: 'espace-deplacement', 'data-id': 'espace-deplacement', 'aria-hidden': 'true' }) : null,
   ];
 }

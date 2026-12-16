@@ -1,5 +1,6 @@
 // Calculs : rien n'est stocké, tout est recalculé à partir des quantités.
 import { cleRef } from './ids.js';
+import { unitesLigne } from './caseunique.js';
 
 export const STATUT_CHECKLIST = { A_PREPARER: 'A_PREPARER', EN_COURS: 'EN_COURS', PRET: 'PRET' };
 
@@ -84,8 +85,8 @@ export function progression(vue, checklistId) {
   for (const b of besoinsDeChecklist(vue, checklistId)) {
     const a = vue.article(b.ref);
     if (a && a.peut_etre_contenant) continue; // une ligne « contenant » n'est pas un article à préparer (maître §9.2)
-    requis += b.quantite_requise;
-    for (const p of placementsDeBesoin(vue, b.id)) coche += p.quantite_cochee;
+    const u = unitesLigne(a ? a.unite : null, b.quantite_requise, placementsDeBesoin(vue, b.id)); // case unique : la ligne compte pour 1 article
+    requis += u.requis; coche += u.coche;
   }
   const statut = coche === 0 ? STATUT_CHECKLIST.A_PREPARER
     : (coche >= requis ? STATUT_CHECKLIST.PRET : STATUT_CHECKLIST.EN_COURS);

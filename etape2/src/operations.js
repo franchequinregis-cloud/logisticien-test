@@ -1,6 +1,7 @@
 // Opérations : chacune lit l'état, vérifie les règles et renvoie { ok, changements } ou { ok:false, code, message }.
 // Rien n'est écrit tant que l'appelant n'applique pas les changements (jouer) puis ne les enregistre pas en base.
 import { Tx } from './etat.js';
+import { caseUnique } from './caseunique.js';
 import { uniteEntiere } from './unites.js';
 import { nouvelId, maintenant, cleRef, refPerso, nomCle } from './ids.js';
 import * as C from './calculs.js';
@@ -433,6 +434,8 @@ export function deplacerPlacementTx(tx, { placement_id, vers, quantite, cochees 
   if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const q = quantite === undefined ? p.quantite : quantite;
   if (!entier(q) || q < 1 || q > p.quantite) return refus('QUANTITE_INVALIDE', 'Quantité à déplacer invalide.');
+  const artD = tx.article(b.ref);
+  if (caseUnique(artD ? artD.unite : null, b.quantite_requise) && q !== p.quantite) return refus('CASE_UNIQUE_EN_BLOC', 'Cette ligne se déplace en bloc (une seule case).');
   if (vers !== null) {
     const cible = tx.lire('checklist_contenants', vers);
     if (!cible || cible.checklist_id !== b.checklist_id) return refus('CONTENANT_INVALIDE', 'Contenant introuvable dans cette check-list.');
@@ -597,8 +600,25 @@ export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = 
   if (quantite > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité est trop grande.');
   const delta = quantite - b.quantite_requise;
   if (delta === 0) return termine(tx, { aucun_changement: true });
+  const artQ = tx.article(b.ref); const enBloc = caseUnique(artQ ? artQ.unite : null, quantite);
   if (delta > 0) {
-    fusionnerOuCreer(tx, b.id, null, delta, 0);
+    // Case unique : la ligne reste en un seul morceau, la quantité de plus s'ajoute au premier placement (et la ligne n'est plus entièrement cochée).
+    const premier = enBloc ? C.placementsDeBesoin(tx, b.id).slice().sort((x, y) => x.ordre - y.ordre)[0] : null;
+    if (premier) tx.put('checklist_placements', { ...premier, quantite: premier.quantite + delta });
+    else fusionnerOuCreer(tx, b.id, null, delta, 0);
+  } else if (enBloc) {
+    // Case unique : réduire une ligne cochée ne demande pas de confirmation (rien n'est « exemplaire par exemplaire »), la coche est plafonnée.
+    let reste = -delta;
+    const ps = C.placementsDeBesoin(tx, b.id).map((p) => ({ ...p })).sort((x, y) => (x.checklist_contenant_id === null ? 0 : 1) - (y.checklist_contenant_id === null ? 0 : 1));
+    for (const p of ps) {
+      if (reste === 0) break;
+      const r = Math.min(reste, p.quantite); p.quantite -= r; reste -= r;
+      if (p.quantite_cochee > p.quantite) p.quantite_cochee = p.quantite;
+    }
+    for (const p of ps) {
+      if (p.quantite === 0) tx.delete('checklist_placements', p.id);
+      else { if (p.quantite_chargee > p.quantite) p.quantite_chargee = p.quantite; tx.put('checklist_placements', p); }
+    }
   } else {
     let reste = -delta;
     const ps = C.placementsDeBesoin(tx, b.id).map((p) => ({ ...p })).sort((x, y) => (x.checklist_contenant_id === null ? 0 : 1) - (y.checklist_contenant_id === null ? 0 : 1));

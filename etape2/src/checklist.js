@@ -2,6 +2,7 @@
 // « Enregistrer comme modèle », vue pour l'écran. Mêmes conventions que operations.js : rien n'est écrit par ici,
 // chaque opération renvoie { ok, changements } ou { ok:false, code, message }.
 import { Tx } from './etat.js';
+import { caseUnique, unitesLigne } from './caseunique.js';
 import { nouvelId, maintenant, cleRef, nomCle } from './ids.js';
 import * as C from './calculs.js';
 import * as Ops from './operations.js';
@@ -199,7 +200,7 @@ export function modeleDepuisChecklist(etat, { checklist_id, nom = null, sports }
 // Articles à préparer et exemplaires cochés d'un groupe (les lignes « contenant » ne comptent pas : elles ne se cochent jamais).
 const totauxGroupe = (g) => {
   const ls = g.lignes.filter((l) => !l.est_contenant);
-  return { ...g, requis: ls.reduce((n, l) => n + l.quantite, 0), cochees: ls.reduce((n, l) => n + l.cochees, 0) };
+  return { ...g, requis: ls.reduce((n, l) => n + l.u_requis, 0), cochees: ls.reduce((n, l) => n + l.u_coche, 0) }; // une ligne en case unique compte pour 1 article
 };
 export function checklistAffichable(vue, checklist_id) {
   const besoins = C.besoinsDeChecklist(vue, checklist_id).slice().sort((a, b) => a.ordre - b.ordre);
@@ -209,7 +210,8 @@ export function checklistAffichable(vue, checklist_id) {
     const c = contenant && b.contenant_associe_id ? vue.lire('contenants', b.contenant_associe_id) : null;
     const cochees = contenant ? 0 : C.placementsDeBesoin(vue, b.id).reduce((n, p) => n + p.quantite_cochee, 0);
     const iv = C.infoVariantes(vue, b.ref);
-    return { besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: b.quantite_requise, cochees, note: b.note || null,
+    const u = contenant ? { requis: 0, coche: 0 } : unitesLigne(a ? a.unite : null, b.quantite_requise, C.placementsDeBesoin(vue, b.id));
+    return { case_unique: !contenant && caseUnique(a ? a.unite : null, b.quantite_requise), u_requis: u.requis, u_coche: u.coche, besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: b.quantite_requise, cochees, note: b.note || null,
       est_variante: iv.est_variante, generique_nom: iv.generique_nom, nb_variantes: iv.nb_variantes,
       provenance: b.provenance || null, est_contenant: !!contenant, contenant_associe_id: contenant ? (b.contenant_associe_id || null) : null, contenant_associe_nom: c ? c.nom : null };
   };

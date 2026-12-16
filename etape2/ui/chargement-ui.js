@@ -73,13 +73,14 @@ export function vueChargement(h) {
   }
   function caseCharge(l) {
     const complet = l.chargees >= l.quantite;
-    const b = el('button', { class: 'case-coche' + (complet ? ' chargee' : (l.chargees > 0 ? ' charge-partielle' : '')), 'data-id': 'charge-' + l.placement_id,
-      'aria-label': (complet ? 'Décharger ' : 'Charger ') + l.nom + ' (' + l.chargees + ' sur ' + l.quantite + ')', 'aria-pressed': complet ? 'true' : 'false', disabled: actif ? null : true },
-      complet ? '✓' : (l.quantite > 1 ? l.chargees + '/' + l.quantite : ''));
+    // Grosse quantité (case unique) : tout chargé ou rien, comptée pour 1 élément ; pas de compteur « x/y » ni d'appui long.
+    const b = el('button', { class: 'case-coche' + (complet ? ' chargee' : (!l.case_unique && l.chargees > 0 ? ' charge-partielle' : '')), 'data-id': 'charge-' + l.placement_id,
+      'aria-label': (complet ? 'Décharger ' : 'Charger ') + l.nom + (l.case_unique ? ' (' + formaterQuantite(l.quantite, l.unite || 'unité') + ')' : ' (' + l.chargees + ' sur ' + l.quantite + ')'), 'aria-pressed': complet ? 'true' : 'false', disabled: actif ? null : true },
+      complet ? '✓' : (!l.case_unique && l.quantite > 1 ? l.chargees + '/' + l.quantite : ''));
     if (CH.signal === l.placement_id) { b.classList.add('appui-long'); CH.signalEl = b; }
     let minuteur = null; let long = false;
     const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
-    b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
+    if (!l.case_unique) b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, annuler);
     b.addEventListener('contextmenu', (ev) => { if (ev.preventDefault) ev.preventDefault(); });
     b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
@@ -89,7 +90,7 @@ export function vueChargement(h) {
     const erreur = CH.erreur && CH.erreur.id === l.placement_id ? CH.erreur.message : null;
     return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)),
-        l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + texteExemplaires(l.cochees, l.quantite)) : null,
+        l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + (l.case_unique ? 'pas encore coché' : texteExemplaires(l.cochees, l.quantite))) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));
   }
 
@@ -97,7 +98,7 @@ export function vueChargement(h) {
   return [
     el('div', { 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
       el('span', { class: 'note', 'data-id': 'charg-progression' }, data.total ? ' ' + texteElementsCharges(data.charges, data.total) + ' (' + data.pourcentage + ' %)' : ' Rien à charger pour l\'instant.')),
-    actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.') : null,
+    actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.' + (horsLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se chargent d\'un seul appui.' : '')) : null,
     ...messages(),
     data.contenants.length ? el('section', { class: 'carte', 'data-id': 'charg-contenants' }, el('h2', {}, 'Contenants'), data.contenants.map(ligneContenant)) : null,
     horsLignes.length ? el('section', { class: 'carte', 'data-id': 'charg-hors' }, el('h2', {}, 'Hors contenant'), horsLignes.map(ligneHors)) : null,

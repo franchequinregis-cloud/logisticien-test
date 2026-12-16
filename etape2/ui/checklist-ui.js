@@ -192,7 +192,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
-        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : ''))),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.case_unique ? (l.cochees >= l.quantite ? ' · coché' : '') : (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '')) + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : ''))),
       (() => { const m = manques.find((x) => x.cle === cleRef(l.ref)); return m && !l.est_contenant ? alerteLigne(el, m, l.besoin_id) : null; })(),
       ouvert && actif ? detailLigne(l, vue) : null);
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
@@ -411,7 +411,7 @@ export function pageChecklist(ctx, e) {
   function selecteurVue() {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
       onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
-    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
+    return el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
   }
   // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes
   // (4 s par défaut ; `outils.dureeMessage` pour les tests) ou au toucher. Les refus restent sous la ligne concernée.

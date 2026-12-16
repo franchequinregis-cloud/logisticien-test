@@ -8,6 +8,7 @@ import * as C from './calculs.js';
 import * as Ops from './operations.js';
 import { preparationAffichable } from './preparation.js';
 import { checklistDeEvenement } from './evenements.js';
+import { caseUnique, prochaineValeur } from './caseunique.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -56,11 +57,12 @@ export function definirChargement(etat, { placement_id, quantite_chargee }) {
   return termine(tx, { quantite_chargee: q, ...extra });
 }
 // Un appui = un exemplaire de plus ; l'appui qui suit le dernier exemplaire décharge tout (même principe que la coche).
-export const prochainChargement = (placement) => ((placement.quantite_chargee || 0) >= placement.quantite ? 0 : (placement.quantite_chargee || 0) + 1);
+export const prochainChargement = (placement, enCaseUnique = false) => prochaineValeur(placement.quantite_chargee || 0, placement.quantite, enCaseUnique);
 export function chargerSuivant(etat, { placement_id }) {
   const p = etat.lire('checklist_placements', placement_id);
   if (!p) return refus('INTROUVABLE', 'Placement introuvable.');
-  return definirChargement(etat, { placement_id, quantite_chargee: prochainChargement(p) });
+  const b = etat.lire('checklist_besoins', p.besoin_id); const art = b ? etat.article(b.ref) : null;
+  return definirChargement(etat, { placement_id, quantite_chargee: prochainChargement(p, caseUnique(art ? art.unite : null, b ? b.quantite_requise : 0)) });
 }
 
 // ---------- Lectures ----------
@@ -70,8 +72,8 @@ export function chargementDeChecklist(vue, checklist_id) {
   const horsLignes = prep.hors.flatMap((g) => g.lignes);
   const contenants = prep.contenants.map((n) => ({ id: n.id, contenant_id: n.contenant_id, nom: n.nom, type_nom: n.type_nom, charge: n.charge, requis: n.requis, cochees: n.cochees,
     pret: n.pret, vide: n.vide && n.sous.length === 0, sous_contenants: n.sous.length, presences_manquantes: n.presences_manquantes }));
-  const total = contenants.length + horsLignes.reduce((n, l) => n + l.quantite, 0);
-  const charges = contenants.filter((c) => c.charge).length + horsLignes.reduce((n, l) => n + Math.min(l.chargees, l.quantite), 0);
+  const total = contenants.length + horsLignes.reduce((n, l) => n + l.u_requis, 0); // une ligne en case unique compte pour 1 élément
+  const charges = contenants.filter((c) => c.charge).length + horsLignes.reduce((n, l) => n + l.u_charge, 0);
   return { contenants, hors: prep.hors, total, charges, pourcentage: total ? Math.round((charges / total) * 100) : 0, tout_charge: total > 0 && charges >= total, progression: prep.progression };
 }
 
