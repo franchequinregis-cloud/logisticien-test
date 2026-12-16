@@ -140,16 +140,67 @@ function validerChampsEvenement(c, sports) {
 
 // Création : nom et date de début obligatoires ; fin, horaires, lieu, adresse et participants facultatifs.
 // Sans sport fourni, « Autre / multisports » est retenu. Une check-list vide est créée avec l'événement.
-export function creerEvenement(etat, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [] }) {
+export function creerEvenement(etat, args) {
   const pid = exigerProfil(etat);
+  const tx = new Tx(etat);
+  const r = creerEvenementTx(tx, pid, args);
+  return r.ok ? termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id }) : r;
+}
+// Version « transaction » : permet d'enchaîner d'autres écritures dans la même opération (copie d'une check-list, 4e-2).
+function creerEvenementTx(tx, pid, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [] }) {
   if (sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
   const v = validerChampsEvenement({ nom, date_debut, heure_debut, date_fin, heure_fin, sport_ids: sport_ids === undefined ? [SPORT_PAR_DEFAUT] : sport_ids, lieu, adresse, participants },
     sport_ids === undefined ? undefined : sports);
   if (!v.ok) return v;
-  const tx = new Tx(etat);
   const e = tx.put('evenements', { id: nouvelId(), profil_id: pid, ...v.valeurs, statut: 'actif', priorite: null, cloture_le: null, consommations: [] });
   const cl = tx.put('checklists', { id: nouvelId(), profil_id: pid, evenement_id: e.id });
-  return termine(tx, { evenement_id: e.id, checklist_id: cl.id });
+  return { ok: true, evenement_id: e.id, checklist_id: cl.id };
+}
+
+// « Créer un évènement à partir de celui-ci » (4e-2) : seulement depuis un évènement terminé ou annulé. Les informations viennent du formulaire (pré-rempli
+// par l'écran) ; la check-list d'origine est recopiée en UNE écriture (tout ou rien) : groupes, lignes (quantités, notes, provenance, variantes), contenants
+// associés avec leur imbrication, rangement des articles dans les contenants. Coches, présences de sous-contenants, chargement, statut et priorité
+// repartent à zéro. La copie est indépendante de l'origine, qui n'est jamais modifiée. Une ligne dont l'article n'existe plus n'est pas reprise (comptée) ;
+// un contenant disparu de l'inventaire n'est pas repris et ses articles passent « Hors contenant ».
+export function creerEvenementDepuis(etat, { source_id, ...args }) {
+  const pid = exigerProfil(etat);
+  const tx = new Tx(etat);
+  const src = tx.lire('evenements', source_id);
+  if (!src) return refus('INTROUVABLE', 'Évènement d\'origine introuvable.');
+  if (src.statut === 'actif') return refus('SOURCE_ACTIVE', 'On ne crée un évènement à partir d\'un autre que s\'il est terminé ou annulé.');
+  const r = creerEvenementTx(tx, pid, args);
+  if (!r.ok) return r;
+  const clSrc = tx.lister('checklists', (c) => c.evenement_id === source_id)[0];
+  let copiees = 0; let ignorees = 0;
+  if (clSrc) {
+    const nouvelle = r.checklist_id;
+    const groupes = new Map();
+    for (const g of tx.lister('checklist_groupes', (x) => x.checklist_id === clSrc.id).sort((x, y) => (x.ordre || 0) - (y.ordre || 0))) {
+      groupes.set(g.id, tx.put('checklist_groupes', { ...g, id: nouvelId(), checklist_id: nouvelle }).id);
+    }
+    const ccs = tx.lister('checklist_contenants', (x) => x.checklist_id === clSrc.id);
+    const idCc = new Map(ccs.map((x) => [x.id, nouvelId()]));
+    const ccValides = new Set(ccs.filter((x) => tx.lire('contenants', x.contenant_id)).map((x) => x.id));
+    for (const x of ccs) {
+      if (!ccValides.has(x.id)) continue;
+      const { present: _p, charge: _c, ...reste } = x; // présence et chargement repartent à zéro
+      tx.put('checklist_contenants', { ...reste, id: idCc.get(x.id), checklist_id: nouvelle, parent_id: x.parent_id && ccValides.has(x.parent_id) ? idCc.get(x.parent_id) : null });
+    }
+    for (const b of tx.lister('checklist_besoins', (y) => y.checklist_id === clSrc.id).sort((x, y) => x.ordre - y.ordre)) {
+      if (!tx.article(b.ref)) { ignorees += 1; continue; }
+      const nid = nouvelId();
+      const copie = { ...b, id: nid, checklist_id: nouvelle, groupe_id: b.groupe_id ? (groupes.get(b.groupe_id) ?? null) : null };
+      if (b.contenant_associe_id && !tx.lire('contenants', b.contenant_associe_id)) copie.contenant_associe_id = null;
+      tx.put('checklist_besoins', copie);
+      for (const p of C.placementsDeBesoin(tx, b.id)) {
+        const { quantite_chargee: _q, ...rp } = p;
+        tx.put('checklist_placements', { ...rp, id: nouvelId(), besoin_id: nid, quantite_cochee: 0,
+          checklist_contenant_id: p.checklist_contenant_id && ccValides.has(p.checklist_contenant_id) ? idCc.get(p.checklist_contenant_id) : null });
+      }
+      copiees += 1;
+    }
+  }
+  return termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id, lignes_copiees: copiees, lignes_ignorees: ignorees });
 }
 
 // Modification : seulement un événement actif. Un champ non fourni (undefined) reste inchangé ; null efface

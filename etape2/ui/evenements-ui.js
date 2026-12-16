@@ -33,6 +33,11 @@ function brouillonDe(e) {
   return { nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
     sport_ids: [...e.sport_ids], lieu: e.lieu || '', adresse: e.adresse || '', participants: [...e.participants], saisieParticipant: '' };
 }
+// 4e-2 : formulaire de création pré-rempli depuis un évènement terminé ou annulé (dates à saisir) ; la check-list est recopiée à la validation.
+function ouvrirCreationDepuis(E, e) {
+  const b = brouillonDe(e); b.date_debut = ''; b.date_fin = '';
+  E.edition = { id: null, depuis: e.id, depuisNom: e.nom, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null;
+}
 export function ouvrirCreation(E) { const b = brouillonVide(); E.edition = { id: null, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null; }
 function ouvrirModification(E, e) { const b = brouillonDe(e); E.edition = { id: e.id, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; }
 const videVersNull = (v) => (String(v || '').trim() === '' ? null : v);
@@ -126,6 +131,8 @@ function pageFiche(ctx, e) {
       el('button', { 'data-id': 'modifier-evenement', onclick: () => { ouvrirModification(E, e); ctx.rendre(); } }, 'Modifier'),
       el('button', { 'data-id': 'cloturer-evenement', onclick: () => { ouvrirCloture(E, S.etat, e.id); ctx.rendre(); } }, 'Clôturer l\'évènement'),
       el('button', { class: 'lien', 'data-id': 'annuler-evenement', onclick: () => { E.confirmAnnul = true; ctx.rendre(); } }, 'Annuler l\'évènement')) : null,
+    !actif && E.onglet === 'infos' ? el('div', { class: 'actions' },
+      el('button', { 'data-id': 'creer-depuis', onclick: () => { ouvrirCreationDepuis(E, e); ctx.rendre(); } }, 'Créer un évènement à partir de celui-ci')) : null,
     bandeau);
 }
 
@@ -152,10 +159,10 @@ function pageFormulaire(ctx) {
     if (String(b.nom).trim() !== '' && !b.date_debut) { X.global = 'Indique la date de début.'; return majBarre(); }
     const champs = { nom: b.nom, date_debut: b.date_debut, heure_debut: videVersNull(b.heure_debut), date_fin: videVersNull(b.date_fin), heure_fin: videVersNull(b.heure_fin),
       sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants };
-    const r = await ctx.ecrire((etat) => (creation ? Ops.creerEvenement(etat, champs) : Ops.modifierEvenement(etat, { evenement_id: X.id, ...champs })));
+    const r = await ctx.ecrire((etat) => (creation ? (X.depuis ? Ops.creerEvenementDepuis(etat, { source_id: X.depuis, ...champs }) : Ops.creerEvenement(etat, champs)) : Ops.modifierEvenement(etat, { evenement_id: X.id, ...champs })));
     if (!r.ok) { X.global = r.message; return majBarre(); }
     E.edition = null; E.detail = creation ? r.evenement_id : X.id; E.onglet = 'infos';
-    E.message = creation ? 'Évènement créé.' : 'Évènement modifié.';
+    E.message = creation ? (X.depuis ? 'Évènement créé à partir de « ' + X.depuisNom + ' ».' + (r.lignes_ignorees ? ' ' + r.lignes_ignorees + ' ligne' + (r.lignes_ignorees > 1 ? 's' : '') + ' non reprise' + (r.lignes_ignorees > 1 ? 's' : '') + ' (article introuvable).' : '') : 'Évènement créé.') : 'Évènement modifié.';
     ctx.rendre();
   }
   function annuler() {
@@ -223,7 +230,8 @@ function pageFormulaire(ctx) {
   champParticipant.addEventListener('input', saisieP); champParticipant.addEventListener('change', saisieP);
   majParticipants(); majBarre();
 
-  return el('div', {}, el('h1', {}, creation ? 'Nouvel évènement' : 'Modifier l\'évènement'),
+  return el('div', {}, el('h1', {}, creation ? (X.depuis ? 'Nouvel évènement d\'après « ' + X.depuisNom + ' »' : 'Nouvel évènement') : 'Modifier l\'évènement'),
+    X.depuis ? el('p', { class: 'note', 'data-id': 'note-depuis' }, 'La check-list d\'origine sera recopiée quand tu valides, rangement dans les contenants compris. Les coches et le chargement repartent à zéro. Indique les dates.') : null,
     el('section', { class: 'carte' }, texte('nom', 'Nom de l\'évènement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
