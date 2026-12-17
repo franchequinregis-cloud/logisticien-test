@@ -67,6 +67,16 @@
   .barre-selection .barre-compte { font-weight:600; }
   .espace-barre { height:84px; }
   .espace-deplacement { height:260px; }
+  .case-papier { display:inline-block; flex:none; width:16px; height:16px; border:1.5px solid #173653; border-radius:3px; margin-right:10px; vertical-align:middle; background:#fff; }
+  .feuille h1 { margin-bottom:6px; } .feuille h2 { margin:18px 0 8px; font-size:1.15rem; } .feuille h3 { margin:12px 0 4px; font-size:1rem; }
+  .feuille-info { color:#333; } .feuille-ligne { display:flex; align-items:flex-start; padding:5px 0; } .feuille-note { color:#555; font-size:.92em; }
+  .feuille-contenant { margin:10px 0; } .feuille-contenant.niveau-1, .feuille-contenant.niveau-2 { margin-left:22px; } .feuille-titre-contenant { font-size:1.05rem; }
+  @media print {
+    nav.barre, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .espace-deplacement { display:none !important; }
+    body, html { background:#fff !important; color:#000 !important; }
+    .feuille { max-width:none; margin:0; padding:0; } .feuille-contenant, .feuille-groupe { break-inside:avoid; }
+    .feuille-ligne { padding:3px 0; } .case-papier { border-color:#000; } .feuille-note { color:#000; }
+  }
   .groupe-entete { display:flex; align-items:center; gap:6px; }
   .groupe-entete .titre-groupe { flex:1; text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; min-height:48px; padding:6px 0; }
   .poignee { touch-action:none; -webkit-user-select:none; user-select:none; cursor:grab; width:40px; min-height:44px; flex:none; background:none; color:var(--sport); font-size:1.5rem; line-height:1; padding:0; margin:0; border-radius:8px; }
@@ -128,6 +138,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=38"></script>
+<script type="module" src="./app.js?v=39"></script>
 </body>
 </html>

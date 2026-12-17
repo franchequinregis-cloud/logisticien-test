@@ -9,9 +9,10 @@ import { texteArticlesCoches } from './accords.js';
 import { statutEvenement } from '../src/chargement.js';
 import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 import { pageCloture, ouvrirCloture } from './cloture-ui.js';
+import { pageImpression } from './impression-ui.js';
 
-export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null });
-export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; }
+export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false });
+export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; }
 // Vrai si le formulaire ouvert contient des changements non validés (il faut alors confirmer avant de quitter).
 export function brouillonEvenementEnCours(E) { return !!E.edition && JSON.stringify(E.edition.b) !== E.edition.initial; }
 
@@ -48,6 +49,7 @@ export function pageEvenements(ctx) {
   if (E.detail) {
     const brut = ctx.S.etat.lire('evenements', E.detail);
     if (brut && E.cloture && E.cloture.id === brut.id && brut.statut === 'actif') return pageCloture(ctx, V.lireEvenement(brut));
+    if (brut && E.impression) return pageImpression(ctx, V.lireEvenement(brut));
     if (brut) return pageFiche(ctx, V.lireEvenement(brut));
     E.detail = null;
   }
@@ -59,7 +61,7 @@ function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
   const badge = e.statut !== 'actif' ? STATUT_TEXTE[e.statut] : (aCloturer ? 'À clôturer' : null);
-  return el('button', { class: 'ligne evenement', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; ctx.rendre(); } },
+  return el('button', { class: 'ligne evenement', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); } },
     el('span', { class: 'article-nom' }, e.nom),
     badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
     manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
