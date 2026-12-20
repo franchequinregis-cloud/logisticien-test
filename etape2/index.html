@@ -67,15 +67,28 @@
   .barre-selection .barre-compte { font-weight:600; }
   .espace-barre { height:84px; }
   .espace-deplacement { height:260px; }
-  .case-papier { display:inline-block; flex:none; width:16px; height:16px; border:1.5px solid #173653; border-radius:3px; margin-right:10px; vertical-align:middle; background:#fff; }
-  .feuille h1 { margin-bottom:6px; } .feuille h2 { margin:18px 0 8px; font-size:1.15rem; } .feuille h3 { margin:12px 0 4px; font-size:1rem; }
-  .feuille-info { color:#333; } .feuille-ligne { display:flex; align-items:flex-start; padding:5px 0; } .feuille-note { color:#555; font-size:.92em; }
-  .feuille-contenant { margin:10px 0; } .feuille-contenant.niveau-1, .feuille-contenant.niveau-2 { margin-left:22px; } .feuille-titre-contenant { font-size:1.05rem; }
+  /* Feuille imprimable (4f-0.2) : cases 4,6 mm, décalage des enfants = case + espace (8 mm), quantité avant le nom, entête pleine largeur */
+  .case-papier { display:inline-block; flex:none; width:4.6mm; height:4.6mm; border:.4mm solid #173653; border-radius:.8mm; background:#fff; margin-top:.5mm; }
+  .feuille-entete { display:block; width:100%; height:auto; }
+  .feuille-corps { padding:6px 0 0; }
+  .feuille h1 { margin:4mm 0 1.5mm; } .feuille h2 { margin:7mm 0 2.5mm; font-size:1.15rem; break-after:avoid; } .feuille-info { color:#333; }
+  .feuille-ligne { display:flex; align-items:flex-start; gap:3.4mm; padding:1.1mm 0; line-height:1.3; break-inside:avoid; }
+  .feuille-enfants { margin-left:8mm; }
+  .feuille-contenant { margin:0 0 5mm; } .feuille-contenant.niveau-1, .feuille-contenant.niveau-2 { margin:6mm 0 0; }
+  .feuille-titre-contenant { align-items:center; break-after:avoid; } .feuille-nom-contenant { font-size:1.22em; }
+  .feuille-photo { flex:none; display:block; width:18mm; height:14mm; object-fit:contain; }
+  .feuille-note { color:#555; font-size:.92em; } .feuille-vide { padding:1mm 0; }
+  @page { size:A4 portrait; margin:12mm 0 16mm 0; }
+  @page :first { margin-top:0; }
   @media print {
     nav.barre, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .espace-deplacement { display:none !important; }
-    body, html { background:#fff !important; color:#000 !important; }
-    .feuille { max-width:none; margin:0; padding:0; } .feuille-contenant, .feuille-groupe { break-inside:avoid; }
-    .feuille-ligne { padding:3px 0; } .case-papier { border-color:#000; } .feuille-note { color:#000; }
+    html, body { background:#fff !important; color:#000 !important; }
+    #racine { max-width:none !important; margin:0 !important; padding:0 !important; min-height:0 !important; }
+    main, main.plein { padding:0 !important; }
+    .feuille { max-width:none; margin:0; padding:0; }
+    .feuille-corps { padding:5mm 10mm 0 15mm; }
+    .insecable { break-inside:avoid; }
+    .case-papier { border-color:#000; } .feuille-note { color:#000; }
   }
   .groupe-entete { display:flex; align-items:center; gap:6px; }
   .groupe-entete .titre-groupe { flex:1; text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; min-height:48px; padding:6px 0; }
@@ -138,6 +151,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=39"></script>
+<script type="module" src="./app.js?v=40"></script>
 </body>
 </html>
