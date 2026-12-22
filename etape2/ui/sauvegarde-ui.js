@@ -1,5 +1,5 @@
 // Sauvegarde, restauration et rappel (étape 2e). La sauvegarde ne contient QUE le profil actif (choix de Régis, 30/11).
-import { exporterSauvegarde, versTexte, analyserSauvegarde, restaurer } from '../src/sauvegarde.js';
+import { exporterSauvegarde, versTexte, analyserSauvegarde, restaurer, documentsPerdus } from '../src/sauvegarde.js';
 import { rappelSauvegarde, lirePrefs } from '../src/prefs.js';
 
 export const etatSauvegardeInitial = () => ({ apercu: null, message: null, erreur: null });
@@ -29,7 +29,7 @@ async function lireFichierChoisi(ctx, fichier) {
   try {
     const texte = await fichier.text();
     const a = analyserSauvegarde(texte, { profilsExistants: await db.listerProfils() });
-    if (!a.ok) { S.sauv.apercu = null; S.sauv.erreur = a.message; } else { S.sauv.apercu = a; S.sauv.erreur = null; }
+    if (!a.ok) { S.sauv.apercu = null; S.sauv.erreur = a.message; } else { a.perdus = await documentsPerdus(db, a); S.sauv.apercu = a; S.sauv.erreur = null; }
   } catch (e) { S.sauv.apercu = null; S.sauv.erreur = 'Impossible de lire ce fichier : ' + ((e && e.message) || e); }
   S.sauv.message = null; ctx.rendre();
 }
@@ -64,15 +64,19 @@ export function sectionSauvegarde(ctx) {
   return el('section', { class: 'carte', 'data-id': 'section-sauvegarde' }, el('h2', {}, 'Sauvegarde'),
     el('p', { 'data-id': 'date-sauvegarde' }, 'Dernière sauvegarde de « ' + nom + ' » : ' + (prefs.derniere_sauvegarde ? dateFr(prefs.derniere_sauvegarde) : 'jamais')),
     el('button', { 'data-id': 'sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder ce profil'),
-    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
+    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde' }, msg) : null,
     V.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-sauvegarde' }, V.erreur) : null,
     el('h2', {}, 'Restaurer une sauvegarde'),
     apercu ? el('div', { 'data-id': 'apercu-restauration' },
         el('p', {}, 'Sauvegarde créée le ' + (apercu.apercu.cree_le ? dateFr(apercu.apercu.cree_le) : '?') + '. Voici ce qui va se passer :'),
         ...apercu.apercu.profils.map((p) => el('p', { class: 'ligne-apercu', 'data-id': 'apercu-' + p.nom },
-          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements).')),
-        el('p', { class: 'note' }, 'Une copie automatique des données remplacées est conservée juste avant, sur ce téléphone.'),
+          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents).')),
+        ...apercu.apercu.avertissements.map((t) => el('p', { class: 'alerte', 'data-id': 'avertissement-restauration' }, t)),
+        apercu.perdus.length ? el('div', { class: 'alerte', role: 'alert', 'data-id': 'documents-perdus' },
+          el('p', {}, apercu.perdus.length + ' document(s) absent(s) de cette sauvegarde seront SUPPRIMÉS : ' + apercu.perdus.join(', ') + '.'),
+          el('p', {}, 'Tu ne pourras pas les récupérer depuis l\'application. Pour les garder, annule, puis télécharge-les depuis leur évènement.')) : null,
+        el('p', { class: 'note' }, 'Une copie automatique des données remplacées est gardée sur ce téléphone, mais l\'application ne permet pas encore de la reprendre.'),
         el('div', { class: 'actions' },
           el('button', { class: 'danger', 'data-id': 'confirmer-restauration', onclick: () => confirmerRestauration(ctx) }, 'Confirmer la restauration'),
           el('button', { class: 'sec', 'data-id': 'annuler-restauration', onclick: () => { V.apercu = null; ctx.rendre(); } }, 'Annuler')))

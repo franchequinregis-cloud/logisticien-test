@@ -8,6 +8,11 @@ import { STORES } from './etat.js';
 import { SAUVEGARDES_AUTO_GARDEES } from './constantes.js';
 
 export const STORES_PORTEE = STORES.filter((s) => s !== 'profils'); // tables propres à un profil
+// Contenu des documents (4g-2) : rangé à part, jamais chargé dans l'état ; lu à la demande, sauvegardé et restauré avec le profil.
+export const STORE_FICHIERS = 'fichiers';
+export const STORES_SAUVEGARDE = [...STORES_PORTEE, STORE_FICHIERS];
+const BASE = [...STORES, STORE_FICHIERS];
+export const VERSION_BASE = 2;
 const AUTRES = ['meta', 'sauvegardes_auto'];
 const CLE = { meta: 'cle' };
 const estPortee = (s) => s !== 'profils';
@@ -15,7 +20,7 @@ const estPortee = (s) => s !== 'profils';
 function idValide(v) { return (typeof v === 'string' && v !== '') || (typeof v === 'number' && Number.isFinite(v)); }
 
 export function verifierChangement(c, pid) {
-  if (!c || !STORES.includes(c.store)) throw new Error('Table inconnue : ' + (c && c.store));
+  if (!c || !BASE.includes(c.store)) throw new Error('Table inconnue : ' + (c && c.store));
   if (c.op === 'put') {
     if (!c.rec || typeof c.rec !== 'object' || !idValide(c.rec.id)) throw new Error('Enregistrement sans identifiant valide dans ' + c.store);
     if (estPortee(c.store) && c.rec.profil_id !== undefined && c.rec.profil_id !== pid) throw new Error('Écriture refusée : enregistrement d\'un autre profil dans ' + c.store);
@@ -30,7 +35,7 @@ function verifierProfilARemplacer(item) {
   if (!item || !item.profil || !idValide(item.profil.id)) throw new Error('Profil à restaurer invalide');
   const pid = item.profil.id;
   for (const [s, recs] of Object.entries(item.tables || {})) {
-    if (!STORES_PORTEE.includes(s)) throw new Error('Table inconnue dans la restauration : ' + s);
+    if (!STORES_SAUVEGARDE.includes(s)) throw new Error('Table inconnue dans la restauration : ' + s);
     for (const r of recs) {
       if (!r || !idValide(r.id)) throw new Error('Enregistrement sans identifiant dans ' + s);
       if (r.profil_id !== undefined && r.profil_id !== pid) throw new Error('Enregistrement d\'un autre profil dans ' + s);
@@ -40,7 +45,7 @@ function verifierProfilARemplacer(item) {
 
 // ---------------------------------------------------------------- mémoire
 export class DbMemoire {
-  constructor() { this.nom = 'memoire-test'; this.t = {}; for (const s of [...STORES, ...AUTRES]) this.t[s] = new Map(); }
+  constructor() { this.nom = 'memoire-test'; this.t = {}; for (const s of [...BASE, ...AUTRES]) this.t[s] = new Map(); }
   async ouvrir() { return this; }
   async fermer() {}
   async listerProfils() { return [...this.t.profils.values()].map(nettoyer); }
@@ -49,6 +54,8 @@ export class DbMemoire {
     for (const s of STORES_PORTEE) res[s] = [...this.t[s].values()].filter((r) => r._p === pid).map(nettoyer);
     return res;
   }
+  async lireFichier(pid, id) { const r = this.t.fichiers.get(id); return r && r._p === pid ? nettoyer(r) : null; }
+  async lireFichiers(pid) { return [...this.t.fichiers.values()].filter((r) => r._p === pid).map(nettoyer); }
   async ecrire(pid, changements, opts = {}) {
     for (const c of changements) verifierChangement(c, pid);
     const copie = {};
@@ -65,12 +72,12 @@ export class DbMemoire {
   async remplacerProfils(liste, opts = {}) {
     for (const it of liste) verifierProfilARemplacer(it);
     const copie = { profils: new Map(this.t.profils) };
-    for (const s of STORES_PORTEE) copie[s] = new Map(this.t[s]);
+    for (const s of STORES_SAUVEGARDE) copie[s] = new Map(this.t[s]);
     let n = 0;
     for (const it of liste) {
       const pid = it.profil.id;
       copie.profils.set(pid, structuredClone(it.profil));
-      for (const s of STORES_PORTEE) {
+      for (const s of STORES_SAUVEGARDE) {
         for (const [k, r] of copie[s]) if (r._p === pid) copie[s].delete(k);
         for (const r of (it.tables && it.tables[s]) || []) {
           if (opts._panneApres === n) throw new Error('Panne simulée');
@@ -97,18 +104,19 @@ export class DbIndexedDB {
   ouvrir() {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB indisponible'));
-      const rq = indexedDB.open(this.nom, 1);
+      const rq = indexedDB.open(this.nom, VERSION_BASE);
       rq.onupgradeneeded = () => {
         const db = rq.result;
-        for (const s of [...STORES, ...AUTRES]) {
+        // Passage de la version 1 à la 2 : on ajoute seulement les magasins absents ; les données existantes ne sont pas touchées.
+        for (const s of [...BASE, ...AUTRES]) {
           if (db.objectStoreNames.contains(s)) continue;
           const os = db.createObjectStore(s, { keyPath: CLE[s] || 'id' });
           if (estPortee(s) && !AUTRES.includes(s)) os.createIndex('_p', '_p', { unique: false });
         }
       };
-      rq.onsuccess = () => { this.idb = rq.result; resolve(this); };
+      rq.onsuccess = () => { this.idb = rq.result; this.idb.onversionchange = () => this.fermer(); resolve(this); };
       rq.onerror = () => reject(rq.error || new Error('Ouverture de la base impossible'));
-      rq.onblocked = () => reject(new Error('Ouverture bloquée par un autre onglet'));
+      rq.onblocked = () => reject(new Error('Ouverture bloquée par un autre onglet : ferme tous les onglets de l\'application, puis rouvre-la'));
     });
   }
   fermer() { if (this.idb) this.idb.close(); this.idb = null; }
@@ -134,6 +142,20 @@ export class DbIndexedDB {
     await this._fin(tx);
     return res;
   }
+  async lireFichier(pid, id) {
+    const tx = this._tx([STORE_FICHIERS], 'readonly');
+    let r = null;
+    tx.objectStore(STORE_FICHIERS).get(id).onsuccess = (e) => { r = e.target.result; };
+    await this._fin(tx);
+    return r && r._p === pid ? nettoyer(r) : null;
+  }
+  async lireFichiers(pid) {
+    const tx = this._tx([STORE_FICHIERS], 'readonly');
+    let res = [];
+    tx.objectStore(STORE_FICHIERS).index('_p').getAll(pid).onsuccess = (e) => { res = e.target.result.map(nettoyer); };
+    await this._fin(tx);
+    return res;
+  }
   async ecrire(pid, changements, opts = {}) {
     for (const c of changements) verifierChangement(c, pid);
     if (!changements.length) return;
@@ -153,14 +175,14 @@ export class DbIndexedDB {
   }
   async remplacerProfils(liste, opts = {}) {
     for (const it of liste) verifierProfilARemplacer(it);
-    const tx = this._tx(['profils', ...STORES_PORTEE], 'readwrite');
+    const tx = this._tx(['profils', ...STORES_SAUVEGARDE], 'readwrite');
     const fin = this._fin(tx);
     let n = 0;
     try {
       for (const it of liste) {
         const pid = it.profil.id;
         tx.objectStore('profils').put(structuredClone(it.profil));
-        for (const s of STORES_PORTEE) {
+        for (const s of STORES_SAUVEGARDE) {
           const os = tx.objectStore(s);
           // Les suppressions et les écritures sont émises dans le même rappel, dans cet ordre.
           os.index('_p').getAllKeys(pid).onsuccess = (e) => {
@@ -206,7 +228,7 @@ export class DbIndexedDB {
   }
   async toutVider() { // réservé aux bases de TEST
     if (!/test/.test(this.nom)) throw new Error('Refus : toutVider() est réservé aux bases de test.');
-    const noms = [...STORES, ...AUTRES];
+    const noms = [...BASE, ...AUTRES];
     const tx = this._tx(noms, 'readwrite');
     for (const s of noms) tx.objectStore(s).clear();
     await this._fin(tx);

@@ -1,10 +1,11 @@
 // Écrans des évènements (étape 4a-2) : liste avec Archives repliées, fiche (Informations / Check-lists), formulaire de création et de
 // modification sur BROUILLON (rien n'est enregistré avant « Valider », confirmation avant d'abandonner), annulation avec confirmation,
-// bloc des évènements de l'accueil. La check-list de l'évènement est dans checklist-ui.js (4b) ; Météo, GPX et Documents arrivent en 4g.
+// bloc des évènements de l'accueil. La check-list de l'évènement est dans checklist-ui.js (4b) ; les documents (dont GPX) dans documents-ui.js (4g-2) ; la météo arrive en 4g-3.
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
 import * as K from '../src/checklist.js';
 import { pageChecklist } from './checklist-ui.js';
+import { pageDocuments } from './documents-ui.js';
 import { texteArticlesCoches } from './accords.js';
 import { statutEvenement } from '../src/chargement.js';
 import { badgeStatut, texteChargementStatut } from './statut-ui.js';
@@ -13,7 +14,7 @@ import { pageImpression } from './impression-ui.js';
 import * as L from '../src/localisation.js';
 
 export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false });
-export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; }
+export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; if (E.doc) E.doc.supprimer = null; }
 // Vrai si le formulaire ouvert contient des changements non validés (il faut alors confirmer avant de quitter).
 export function brouillonEvenementEnCours(E) { return !!E.edition && JSON.stringify(E.edition.b) !== E.edition.initial; }
 
@@ -139,14 +140,15 @@ function pageFiche(ctx, e) {
         if (!r.ok) E.erreur = r.message; else E.message = 'Évènement annulé.';
         ctx.rendre(); } }, 'Oui, annuler l\'évènement'),
       el('button', { class: 'sec', 'data-id': 'garder-evenement', onclick: () => { E.confirmAnnul = false; ctx.rendre(); } }, 'Non, le garder'))) : null;
+  const documents = E.onglet === 'documents' ? el('section', { class: 'carte', 'data-id': 'documents-evenement' }, pageDocuments(ctx, e)) : null;
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
     el('button', { class: 'lien', 'data-id': 'retour-evenements', onclick: () => { E.detail = null; E.confirmAnnul = false; ctx.rendre(); } }, '← Tous les évènements'),
     el('h1', {}, e.nom, e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null)),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenement' }, msg) : null,
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-evenement' }, erreur) : null,
-    el('div', { class: 'segment' }, onglet('infos', 'Informations'), onglet('checklists', 'Check-lists')),
-    E.onglet === 'checklists' ? checklists : infos,
+    el('div', { class: 'segment' }, onglet('infos', 'Informations'), onglet('checklists', 'Check-lists'), onglet('documents', 'Documents')),
+    E.onglet === 'checklists' ? checklists : E.onglet === 'documents' ? documents : infos,
     actif && E.onglet === 'infos' ? el('div', { class: 'actions' },
       el('button', { 'data-id': 'modifier-evenement', onclick: () => { ouvrirModification(E, e); ctx.rendre(); } }, 'Modifier'),
       el('button', { 'data-id': 'cloturer-evenement', onclick: () => { ouvrirCloture(E, S.etat, e.id); ctx.rendre(); } }, 'Clôturer l\'évènement'),

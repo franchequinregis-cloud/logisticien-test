@@ -16,7 +16,8 @@ export async function chargerEtat(db, bibliotheque, profilId) {
 // Si l'écriture échoue, la mémoire reste identique au disque et l'erreur remonte.
 export async function executer(db, etat, resultat) {
   if (!resultat.ok) return resultat;
-  await db.ecrire(etat.profilId, resultat.changements);
+  // `fichiers` : contenus de documents, écrits dans la même transaction que leurs fiches, mais jamais gardés en mémoire.
+  await db.ecrire(etat.profilId, [...resultat.changements, ...(resultat.fichiers || [])]);
   etat.appliquer(resultat.changements);
   return resultat;
 }

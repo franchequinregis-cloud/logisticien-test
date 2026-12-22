@@ -1,7 +1,7 @@
 // Sauvegarde et restauration JSON (schéma §5). Format :
 // { format, schema_version, bibliotheque_version, cree_le, profils:[{ profil, tables:{ table:[enregistrements] } }] }
-import { STORES_PORTEE } from './db.js';
-import { SCHEMA_VERSION, FORMAT_SAUVEGARDE, TAILLE_MAX_SAUVEGARDE } from './constantes.js';
+import { STORES_PORTEE, STORES_SAUVEGARDE, STORE_FICHIERS } from './db.js';
+import { VERSION_SAUVEGARDE, FORMAT_SAUVEGARDE, TAILLE_MAX_SAUVEGARDE } from './constantes.js';
 import { maintenant, nomCle } from './ids.js';
 
 const taille = (t) => new TextEncoder().encode(t).length;
@@ -9,6 +9,7 @@ const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...ext
 
 // Relations qui doivent pointer vers un enregistrement existant (champ -> table cible, facultatif ou non).
 const RELATIONS = [
+  ['documents', 'evenement_id', 'evenements', false],
   ['checklists', 'evenement_id', 'evenements', false],
   ['checklist_groupes', 'checklist_id', 'checklists', false],
   ['checklist_contenants', 'checklist_id', 'checklists', false],
@@ -41,16 +42,35 @@ export function verifierIntegrite(tables) {
   return problemes;
 }
 
+// Les contenus de documents sont écrits en base64 dans le fichier .json (un contenu binaire y serait perdu sans erreur).
+export function enBase64(octets) {
+  let s = '';
+  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+export function depuisBase64(texte) {
+  const s = atob(texte);
+  const o = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+  return o;
+}
+const base64Valide = (t) => typeof t === 'string' && t.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(t);
+
 // Lit un ou plusieurs profils dans la base (sans rien modifier).
 export async function lireProfilsBruts(db, profilIds = null) {
   const profils = (await db.listerProfils()).filter((p) => !profilIds || profilIds.includes(p.id));
   const res = [];
-  for (const p of profils) res.push({ profil: p, tables: await db.lireProfil(p.id) });
+  for (const p of profils) {
+    const tables = await db.lireProfil(p.id);
+    const fichiers = await db.lireFichiers(p.id);
+    if (fichiers.length) tables[STORE_FICHIERS] = fichiers.map((f) => ({ id: f.id, profil_id: f.profil_id, base64: enBase64(f.octets) }));
+    res.push({ profil: p, tables });
+  }
   return res;
 }
 
 export function construireSauvegarde(profils, { bibliothequeVersion, creeLe } = {}) {
-  return { format: FORMAT_SAUVEGARDE, schema_version: SCHEMA_VERSION, bibliotheque_version: bibliothequeVersion || null, cree_le: creeLe || maintenant(), profils };
+  return { format: FORMAT_SAUVEGARDE, schema_version: VERSION_SAUVEGARDE, bibliotheque_version: bibliothequeVersion || null, cree_le: creeLe || maintenant(), profils };
 }
 
 // Crée la sauvegarde : date de sauvegarde inscrite d'abord dans les préférences, PUIS export (le fichier la contient).
@@ -75,8 +95,8 @@ export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
   try { o = JSON.parse(texte); } catch (e) { return refus('JSON_INVALIDE', 'Ce fichier n\'est pas un fichier JSON lisible.'); }
   if (!o || typeof o !== 'object' || o.format !== FORMAT_SAUVEGARDE) return refus('FORMAT_INCONNU', 'Ce fichier n\'est pas une sauvegarde #LOGISTICIEN.');
   if (!Number.isInteger(o.schema_version)) return refus('VERSION_INVALIDE', 'Version du schéma illisible.');
-  if (o.schema_version > SCHEMA_VERSION) return refus('VERSION_TROP_RECENTE', 'Cette sauvegarde vient d\'une version plus récente de l\'application : mets l\'application à jour d\'abord.');
-  if (o.schema_version < SCHEMA_VERSION) return refus('VERSION_TROP_ANCIENNE', 'Cette sauvegarde est trop ancienne pour être restaurée.');
+  if (o.schema_version > VERSION_SAUVEGARDE) return refus('VERSION_TROP_RECENTE', 'Cette sauvegarde vient d\'une version plus récente de l\'application : mets l\'application à jour d\'abord.');
+  if (o.schema_version < 1) return refus('VERSION_TROP_ANCIENNE', 'Cette sauvegarde est trop ancienne pour être restaurée.');
   if (!Array.isArray(o.profils) || !o.profils.length) return refus('AUCUN_PROFIL', 'La sauvegarde ne contient aucun profil.');
   const vus = new Set();
   const lignes = [];
@@ -90,7 +110,7 @@ export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
     if (!tables || typeof tables !== 'object' || Array.isArray(tables)) return refus('TABLES_INVALIDES', `Profil « ${it.profil.nom} » : tables illisibles.`);
     const propres = {};
     for (const [s, recs] of Object.entries(tables)) {
-      if (!STORES_PORTEE.includes(s)) return refus('TABLE_INCONNUE', `Profil « ${it.profil.nom} » : table inconnue « ${s} ».`);
+      if (!STORES_SAUVEGARDE.includes(s)) return refus('TABLE_INCONNUE', `Profil « ${it.profil.nom} » : table inconnue « ${s} ».`);
       if (!Array.isArray(recs)) return refus('TABLES_INVALIDES', `Profil « ${it.profil.nom} » : table « ${s} » illisible.`);
       for (const r of recs) {
         if (!r || typeof r !== 'object' || Array.isArray(r) || (typeof r.id !== 'string' && typeof r.id !== 'number') || r.id === '') return refus('ENREGISTREMENT_INVALIDE', `Profil « ${it.profil.nom} » : enregistrement sans identifiant dans « ${s} ».`);
@@ -99,16 +119,38 @@ export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
       propres[s] = recs;
     }
     const pb = verifierIntegrite(propres);
+    const fiches = new Set((propres.documents || []).map((r) => r.id));
+    const contenus = new Set();
+    for (const r of propres[STORE_FICHIERS] || []) {
+      if (!base64Valide(r.base64)) pb.push(`${STORE_FICHIERS} ${r.id} : contenu illisible`);
+      if (!fiches.has(r.id)) pb.push(`${STORE_FICHIERS} ${r.id} : contenu sans document`);
+      if (contenus.has(r.id)) pb.push(`Identifiant en double dans ${STORE_FICHIERS} : ${r.id}`);
+      contenus.add(r.id);
+    }
+    const sansContenu = [...fiches].filter((id) => !contenus.has(id)).length;
+    if (sansContenu) avertissements.push(`Profil « ${it.profil.nom} » : ${sansContenu} document(s) sans leur fichier dans cette sauvegarde.`);
     if (pb.length) return refus('INTEGRITE', `Profil « ${it.profil.nom} » : données incohérentes (${pb.length} problème(s)). Exemple : ${pb[0]}. Restauration refusée.`, { problemes: pb.slice(0, 10) });
     const existant = profilsExistants.find((p) => p.id === pid);
     const memeNom = profilsExistants.find((p) => p.id !== pid && nomCle(p.nom) === nomCle(it.profil.nom));
     if (memeNom) return refus('NOM_EN_CONFLIT', `Un autre profil local s'appelle déjà « ${it.profil.nom} ». Renomme-le d'abord, puis recommence.`);
     const n = (s) => (propres[s] || []).length;
     lignes.push({ id: pid, nom: it.profil.nom, action: existant ? 'remplacer' : 'creer', nom_actuel: existant ? existant.nom : null,
-      compteurs: { inventaire: n('inventaire_articles'), contenants: n('contenants'), modeles: n('modeles_perso'), evenements: n('evenements') } });
+      compteurs: { inventaire: n('inventaire_articles'), contenants: n('contenants'), modeles: n('modeles_perso'), evenements: n('evenements'), documents: n(STORE_FICHIERS) } });
     it.tables = propres;
   }
   return { ok: true, sauvegarde: o, apercu: { cree_le: o.cree_le || null, bibliotheque_version: o.bibliotheque_version || null, profils: lignes, avertissements } };
+}
+
+// Documents présents sur le téléphone que la restauration effacerait (fichier absent de la sauvegarde). Rien n'est modifié.
+export async function documentsPerdus(db, analyse) {
+  const perdus = [];
+  for (const p of analyse.apercu.profils) {
+    if (p.action !== 'remplacer') continue;
+    const item = analyse.sauvegarde.profils.find((x) => x.profil.id === p.id);
+    const gardes = new Set((item.tables[STORE_FICHIERS] || []).map((r) => r.id));
+    for (const d of (await db.lireProfil(p.id)).documents || []) if (!gardes.has(d.id)) perdus.push(d.nom);
+  }
+  return perdus;
 }
 
 // Restaure : copie automatique des profils remplacés, PUIS remplacement en une seule transaction.
@@ -122,6 +164,7 @@ export async function restaurer(db, analyse, { creeLe } = {}) {
     copieAuto = { id: 'auto-' + date, cree_le: date, raison: 'avant restauration', contenu: construireSauvegarde(brut, { creeLe: date }) };
     await db.ajouterSauvegardeAuto(copieAuto);
   }
-  await db.remplacerProfils(analyse.sauvegarde.profils.map((it) => ({ profil: it.profil, tables: it.tables })));
+  await db.remplacerProfils(analyse.sauvegarde.profils.map((it) => ({ profil: it.profil, tables: !it.tables[STORE_FICHIERS] ? it.tables
+    : { ...it.tables, [STORE_FICHIERS]: it.tables[STORE_FICHIERS].map((r) => ({ id: r.id, profil_id: it.profil.id, octets: depuisBase64(r.base64) })) } })));
   return { ok: true, copie_auto: copieAuto ? copieAuto.id : null };
 }
