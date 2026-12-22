@@ -37,9 +37,14 @@ async function confirmerRestauration(ctx) {
   const { S, db, outils } = ctx;
   try {
     await ctx.enFile(async () => {
+      const restaures = S.sauv.apercu.apercu.profils;
       await restaurer(db, S.sauv.apercu, { creeLe: outils.maintenant() });
-      S.sauv.apercu = null; S.sauv.erreur = null; S.sauv.message = 'Restauration terminée.';
+      S.sauv.apercu = null; S.sauv.erreur = null;
       await ctx.recharger({ reinit: true });
+      // On nomme le profil restauré : ce n'est pas forcément celui qui est affiché.
+      const actif = S.etat.lire('profils', S.etat.profilId).nom;
+      S.sauv.message = 'Restauration terminée : ' + (restaures.length > 1 ? 'profils ' : 'profil ') + restaures.map((p) => '« ' + p.nom + ' »').join(', ') + (restaures.length > 1 ? ' restaurés.' : ' restauré.')
+        + (restaures.some((p) => p.id === S.etat.profilId) ? '' : ' Tu es toujours sur « ' + actif + ' ».');
     });
   } catch (e) { S.sauv.erreur = 'La restauration a échoué : ' + ((e && e.message) || e); }
   ctx.rendre();
