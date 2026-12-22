@@ -89,9 +89,9 @@
     .feuille-corps { padding:2mm 10mm 0 15mm; }
     /* Entête dans une marge de sécurité de 8 mm (haut, gauche, droite) ; titre et informations posés dans le blanc de l'entête : même cellule de grille,
        le texte démarre à 83 % de la hauteur de l'image (marge en % = % de la largeur de l'image, hauteur = largeur / 5,64), limité à 46 % de la largeur. */
-    .feuille-entete-zone { display:grid; grid-template-columns:minmax(0,1fr); padding:8mm 8mm 0; }
+    .feuille-entete-zone { display:grid; grid-template-columns:minmax(0,1fr); padding:1.1mm 8mm 0; }
     .feuille-entete { grid-area:1/1; }
-    .feuille-entete-infos { grid-area:1/1; align-self:start; position:relative; z-index:1; margin-top:14.7%; padding-left:7mm; max-width:46%; }
+    .feuille-entete-infos { grid-area:1/1; align-self:start; position:relative; z-index:1; margin-top:18.26%; padding-left:7mm; max-width:46%; }
     .garde-ensemble { break-inside:avoid; }
     .feuille-contenant, .feuille-groupe { break-inside:auto; }
     .case-papier { border-color:#000; } .feuille-note { color:#000; }
@@ -157,6 +157,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=42"></script>
+<script type="module" src="./app.js?v=43"></script>
 </body>
 </html>
