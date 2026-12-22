@@ -2,7 +2,7 @@
 import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
 
-const VERSION = '4f-0.2 (20/12/2026)';
+const VERSION = '4f-0.3 (21/12/2026)';
 const NOM_BASE = 'logisticien-v2-test';
 const racine = document.getElementById('racine');
 
