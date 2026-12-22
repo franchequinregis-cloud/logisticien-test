@@ -5,6 +5,7 @@ import { caseUnique } from './caseunique.js';
 import { uniteEntiere } from './unites.js';
 import { nouvelId, maintenant, cleRef, refPerso, nomCle } from './ids.js';
 import * as C from './calculs.js';
+import { validerLocalisation, localisationEffective } from './localisation.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -135,7 +136,10 @@ function validerChampsEvenement(c, sports) {
   const vp = validerParticipants(c.participants);
   if (!vp.ok) return vp;
   const participants = vp.participants;
-  return { ok: true, valeurs: { nom, date_debut: c.date_debut, heure_debut: c.heure_debut, date_fin: c.date_fin, heure_fin: c.heure_fin, sport_ids, lieu, adresse, participants } };
+  const vl = validerLocalisation(c.localisation);
+  if (!vl.ok) return refus('LOCALISATION_INVALIDE', 'Localisation invalide.');
+  const localisation = localisationEffective(vl.valeur, adresse, lieu); // un résultat de recherche ne survit pas à un changement d'adresse
+  return { ok: true, valeurs: { nom, date_debut: c.date_debut, heure_debut: c.heure_debut, date_fin: c.date_fin, heure_fin: c.heure_fin, sport_ids, lieu, adresse, participants, localisation } };
 }
 
 // Création : nom et date de début obligatoires ; fin, horaires, lieu, adresse et participants facultatifs.
@@ -147,9 +151,9 @@ export function creerEvenement(etat, args) {
   return r.ok ? termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id }) : r;
 }
 // Version « transaction » : permet d'enchaîner d'autres écritures dans la même opération (copie d'une check-list, 4e-2).
-function creerEvenementTx(tx, pid, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [] }) {
+function creerEvenementTx(tx, pid, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [], localisation = null }) {
   if (sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
-  const v = validerChampsEvenement({ nom, date_debut, heure_debut, date_fin, heure_fin, sport_ids: sport_ids === undefined ? [SPORT_PAR_DEFAUT] : sport_ids, lieu, adresse, participants },
+  const v = validerChampsEvenement({ nom, date_debut, heure_debut, date_fin, heure_fin, sport_ids: sport_ids === undefined ? [SPORT_PAR_DEFAUT] : sport_ids, lieu, adresse, participants, localisation },
     sport_ids === undefined ? undefined : sports);
   if (!v.ok) return v;
   const e = tx.put('evenements', { id: nouvelId(), profil_id: pid, ...v.valeurs, statut: 'actif', priorite: null, cloture_le: null, consommations: [] });
@@ -222,6 +226,7 @@ export function modifierEvenement(etat, { evenement_id, sports, ...champs }) {
     lieu: champs.lieu !== undefined ? champs.lieu : (e.lieu ?? null),
     adresse: champs.adresse !== undefined ? champs.adresse : (e.adresse ?? null),
     participants: champs.participants !== undefined ? champs.participants : (e.participants ?? []),
+    localisation: champs.localisation !== undefined ? champs.localisation : (e.localisation ?? null),
   };
   const v = validerChampsEvenement(fusion, champs.sport_ids !== undefined ? sports : undefined);
   if (!v.ok) return v;

@@ -1,5 +1,6 @@
 // Vues de lecture sur les événements (étape 4a) : listes, accueil, « à clôturer ». Rien n'est stocké ni modifié.
 import * as C from './calculs.js';
+import { validerLocalisation } from './localisation.js';
 
 const SPORT_PAR_DEFAUT = 'multisports';
 
@@ -16,7 +17,7 @@ export function lireEvenement(e) {
   return {
     ...e,
     heure_debut: e.heure_debut ?? null, date_fin: e.date_fin ?? null, heure_fin: e.heure_fin ?? null,
-    sport_ids: e.sport_ids ?? [SPORT_PAR_DEFAUT], lieu: e.lieu ?? null, adresse: e.adresse ?? null, participants: e.participants ?? [],
+    sport_ids: e.sport_ids ?? [SPORT_PAR_DEFAUT], lieu: e.lieu ?? null, adresse: e.adresse ?? null, participants: e.participants ?? [], localisation: validerLocalisation(e.localisation).valeur ?? null,
   };
 }
 

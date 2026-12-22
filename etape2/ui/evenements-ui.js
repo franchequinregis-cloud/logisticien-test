@@ -10,6 +10,7 @@ import { statutEvenement } from '../src/chargement.js';
 import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 import { pageCloture, ouvrirCloture } from './cloture-ui.js';
 import { pageImpression } from './impression-ui.js';
+import * as L from '../src/localisation.js';
 
 export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false });
 export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; }
@@ -29,10 +30,12 @@ export function texteProgression(p) { return p.requis === 0 ? 'Check-list vide' 
 const STATUT_TEXTE = { termine: 'Terminé', annule: 'Annulé' };
 
 // ---------- Formulaire : brouillon ----------
-function brouillonVide() { return { nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '' }; }
+function brouillonVide() { return { nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '', gps: '', loc: null }; }
 function brouillonDe(e) {
   return { nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
-    sport_ids: [...e.sport_ids], lieu: e.lieu || '', adresse: e.adresse || '', participants: [...e.participants], saisieParticipant: '' };
+    sport_ids: [...e.sport_ids], lieu: e.lieu || '', adresse: e.adresse || '', participants: [...e.participants], saisieParticipant: '',
+    gps: e.localisation && e.localisation.source === 'gps' ? L.texteCoordonnees(e.localisation) : '',
+    loc: e.localisation ? { ...e.localisation } : null };
 }
 // 4e-2 : formulaire de création pré-rempli depuis un évènement terminé ou annulé (dates à saisir) ; la check-list est recopiée à la validation.
 function ouvrirCreationDepuis(E, e) {
@@ -90,6 +93,20 @@ function pageListe(ctx) {
 }
 
 // ---------- Fiche ----------
+function lienVerifier(el, loc, nom, id) { return el('a', { class: 'lien', 'data-id': id, href: L.lienCarte(loc, nom) }, 'Vérifier sur la carte'); }
+// Mention discrète « Localisé » (les coordonnées ne s'affichent que s'il n'y a aucun texte) ; sinon « Non localisé » avec le bouton « Localiser ».
+function ligneLocalisation(ctx, e) {
+  const { el, S } = ctx; const E = S.evt;
+  const loc = L.localisationEffective(e.localisation, e.adresse, e.lieu);
+  const reference = L.texteReference(e.adresse, e.lieu);
+  if (loc) return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' },
+    el('span', { class: 'champ-lib' }, reference ? 'Localisation' : 'Point GPS'),
+    el('div', {}, el('span', {}, reference ? 'Localisé ✓ ' : L.texteCoordonnees(loc) + ' '), lienVerifier(el, loc, e.nom, 'carte-fiche')));
+  if (!reference || e.statut !== 'actif') return null;
+  return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' }, el('span', { class: 'champ-lib' }, 'Localisation'),
+    el('div', {}, el('span', { class: 'note' }, 'Non localisé. '),
+      el('button', { class: 'lien', 'data-id': 'localiser-fiche', onclick: () => { ouvrirModification(E, e); E.edition.lancerRecherche = true; ctx.rendre(); } }, 'Localiser')));
+}
 function pageFiche(ctx, e) {
   const { el, S } = ctx; const E = S.evt; const sports = ctx.donnees.sports || [];
   const msg = E.message; E.message = null;
@@ -103,6 +120,7 @@ function pageFiche(ctx, e) {
     ligne('Sports', nomsSports(e, sports).join(', '), 'info-sports'),
     ligne('Lieu', e.lieu, 'info-lieu'),
     ligne('Adresse', e.adresse, 'info-adresse'),
+    ligneLocalisation(ctx, e),
     e.participants.length ? el('div', { class: 'info-ligne', 'data-id': 'info-participants' }, el('span', { class: 'champ-lib' }, 'Participants (' + e.participants.length + ')'), el('div', {}, e.participants.join(', '))) : null,
     ligne('Check-list', texteProgression(V.progressionEvenement(S.etat, e.id)), 'info-progression'),
     actif ? ligne('Statut', badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'info-statut-badge'), 'info-statut') : null,
@@ -139,6 +157,14 @@ function pageFiche(ctx, e) {
 }
 
 // ---------- Formulaire ----------
+const MESSAGE_GPS = 'Point GPS illisible : écris deux nombres en degrés décimaux, par exemple 46.95200, 6.31200.';
+// Un point GPS saisi l'emporte ; sinon le résultat de recherche, s'il correspond toujours au texte.
+function localisationDuBrouillon(b) {
+  const p = L.analyserPointGps(b.gps);
+  if (p) return { ...p, source: 'gps', libelle: null, texte: null };
+  if (String(b.gps || '').trim() || !b.loc || b.loc.source !== 'recherche') return null;
+  return L.localisationEffective(b.loc, b.adresse, b.lieu);
+}
 function pageFormulaire(ctx) {
   const { el, S } = ctx; const E = S.evt; const X = E.edition; const b = X.b; const sports = ctx.donnees.sports || [];
   const creation = X.id === null;
@@ -159,7 +185,9 @@ function pageFormulaire(ctx) {
 
   async function valider() {
     if (String(b.nom).trim() !== '' && !b.date_debut) { X.global = 'Indique la date de début.'; return majBarre(); }
-    const champs = { nom: b.nom, date_debut: b.date_debut, heure_debut: videVersNull(b.heure_debut), date_fin: videVersNull(b.date_fin), heure_fin: videVersNull(b.heure_fin),
+    const saisieGps = String(b.gps || '').trim();
+    if (saisieGps && !L.analyserPointGps(saisieGps)) { X.global = MESSAGE_GPS; return majBarre(); }
+    const champs = { localisation: localisationDuBrouillon(b), nom: b.nom, date_debut: b.date_debut, heure_debut: videVersNull(b.heure_debut), date_fin: videVersNull(b.date_fin), heure_fin: videVersNull(b.heure_fin),
       sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants };
     const r = await ctx.ecrire((etat) => (creation ? (X.depuis ? Ops.creerEvenementDepuis(etat, { source_id: X.depuis, ...champs }) : Ops.creerEvenement(etat, champs)) : Ops.modifierEvenement(etat, { evenement_id: X.id, ...champs })));
     if (!r.ok) { X.global = r.message; return majBarre(); }
@@ -176,6 +204,7 @@ function pageFormulaire(ctx) {
     const inp = el('input', { type: 'text', maxlength, value: b[cle], 'data-id': id, 'aria-label': libelle });
     const saisie = (ev) => { b[cle] = ev.target.value; toucher(); };
     inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
+    if (cle === 'adresse' || cle === 'lieu') { inp.addEventListener('input', referenceChangee); inp.addEventListener('change', referenceChangee); }
     return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), inp);
   };
   const dateOuHeure = (cle, libelle, id, type) => {
@@ -210,6 +239,52 @@ function pageFormulaire(ctx) {
     b.sport_ids = sports.map((x) => x.id).filter((x) => s.has(x)); toucher();
   };
 
+  // Localisation : seule cette zone est redessinée. La recherche en cours est gardée dans X (le formulaire peut être redessiné pendant l'attente).
+  const zoneLocalisation = el('div', { 'data-id': 'zone-localisation' });
+  function majLocalisation() {
+    const R = X.recherche; const loc = localisationDuBrouillon(b);
+    const saisieGps = String(b.gps || '').trim();
+    let etat;
+    if (loc) etat = el('div', { class: 'ok', 'data-id': 'etat-localisation' },
+      el('div', {}, loc.source === 'gps' ? 'Point GPS : ' + L.texteCoordonnees(loc) : 'Localisé : ' + (loc.libelle || L.texteCoordonnees(loc))),
+      lienVerifier(el, loc, b.nom, 'carte-formulaire'),
+      el('button', { class: 'lien', 'data-id': 'retirer-localisation', onclick: () => { b.loc = null; b.gps = ''; champGps.value = ''; X.recherche = null; toucher(); majLocalisation(); } }, 'Retirer'));
+    else if (saisieGps) etat = el('p', { class: 'note', 'data-id': 'gps-incomplet' }, 'Point GPS pas encore lisible (exemple : 46.95200, 6.31200).');
+    else etat = el('p', { class: 'note', 'data-id': 'non-localise' }, b.loc ? 'L\'adresse a changé : relance la recherche.' : 'Non localisé.');
+    zoneLocalisation.replaceChildren(...[etat,
+      R && R.enCours ? el('p', { class: 'note', 'data-id': 'recherche-en-cours' }, 'Recherche…') : null,
+      R && R.message ? el('div', { class: 'alerte', role: 'status', 'data-id': 'message-recherche' }, R.message) : null,
+      R && R.resultats && R.resultats.length ? el('div', { 'data-id': 'resultats-recherche' },
+        el('p', { class: 'note' }, 'Choisis le bon endroit (ton texte ne change pas) :'),
+        R.resultats.map((x, i) => el('button', { class: 'ligne', 'data-id': 'resultat-' + i, onclick: () => {
+          b.loc = { lat: x.lat, lon: x.lon, source: 'recherche', libelle: x.libelle, texte: R.texte };
+          b.gps = ''; champGps.value = ''; X.recherche = null; toucher(); majLocalisation(); } }, x.libelle)),
+        el('p', { class: 'note' }, 'Données © contributeurs OpenStreetMap.')) : null].filter(Boolean));
+  }
+  function referenceChangee() {
+    if (X.recherche && X.recherche.texte !== L.texteReference(b.adresse, b.lieu)) X.recherche = null; // résultats d'un ancien texte
+    majLocalisation();
+  }
+  async function chercher() {
+    const texte = L.texteReference(b.adresse, b.lieu);
+    if (!texte) { X.recherche = { texte, message: 'Écris d\'abord une adresse ou un lieu.' }; return majLocalisation(); }
+    const R = { texte, enCours: true };
+    X.recherche = R; majLocalisation();
+    const r = await ctx.outils.chercherLieux(texte);
+    if (E.edition !== X || X.recherche !== R) return; // formulaire fermé ou texte modifié entre-temps
+    R.enCours = false;
+    if (!r.ok) R.message = r.message;
+    else if (!r.resultats.length) R.message = 'Aucun endroit trouvé. Précise l\'adresse (commune, code postal) ou saisis un point GPS.';
+    else R.resultats = r.resultats;
+    X.majLocalisation();
+  }
+  X.majLocalisation = majLocalisation;
+  const champGps = el('input', { type: 'text', maxlength: 60, placeholder: 'Ex. 46.95200, 6.31200', value: b.gps, 'data-id': 'evt-gps', 'aria-label': 'Point GPS' });
+  const saisieGpsChamp = (ev) => { b.gps = ev.target.value; if (b.loc && b.loc.source === 'gps') b.loc = null; toucher(); majLocalisation(); };
+  champGps.addEventListener('input', saisieGpsChamp); champGps.addEventListener('change', saisieGpsChamp);
+  majLocalisation();
+  if (X.lancerRecherche) { X.lancerRecherche = false; chercher(); }
+
   // Participants : un champ, « Ajouter », et la liste avec « Retirer ». Seule cette zone est redessinée (la frappe ailleurs n'est pas perdue).
   const zoneParticipants = el('div', { 'data-id': 'zone-participants' });
   function majParticipants() {
@@ -240,7 +315,11 @@ function pageFormulaire(ctx) {
     el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
       sports.map((s) => el('label', { class: 'case' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),
-    el('section', { class: 'carte' }, texte('lieu', 'Lieu (facultatif)', 'evt-lieu', 200), texte('adresse', 'Adresse (facultative)', 'evt-adresse', 300)),
+    el('section', { class: 'carte' }, texte('lieu', 'Lieu (facultatif)', 'evt-lieu', 200), texte('adresse', 'Adresse (facultative)', 'evt-adresse', 300),
+      el('button', { class: 'sec', 'data-id': 'chercher-adresse', onclick: chercher }, 'Localiser'),
+      el('p', { class: 'note' }, 'Cherche l\'adresse (ou, à défaut, le lieu). Il faut une connexion ; ce texte est envoyé au service de recherche.'),
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ou point GPS (facultatif, degrés décimaux)'), champGps),
+      zoneLocalisation),
     el('section', { class: 'carte' }, el('h2', {}, 'Participants'), zoneParticipants, champParticipant,
       el('button', { class: 'sec', 'data-id': 'ajouter-participant', onclick: ajouterParticipant }, 'Ajouter')),
     el('div', { class: 'actions' },
