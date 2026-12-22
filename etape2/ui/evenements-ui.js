@@ -11,10 +11,12 @@ import { statutEvenement } from '../src/chargement.js';
 import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 import { pageCloture, ouvrirCloture } from './cloture-ui.js';
 import { pageImpression } from './impression-ui.js';
+import { faireSauvegarde } from './sauvegarde-ui.js';
 import * as L from '../src/localisation.js';
 
-export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false });
-export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; if (E.doc) E.doc.supprimer = null; }
+const PAS_ARCHIVES = 10; // archives affichées d'emblée, puis à chaque « Voir plus »
+export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false, nbArch: PAS_ARCHIVES, selArch: null });
+export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; E.nbArch = PAS_ARCHIVES; E.selArch = null; if (E.doc) E.doc.supprimer = null; }
 // Vrai si le formulaire ouvert contient des changements non validés (il faut alors confirmer avant de quitter).
 export function brouillonEvenementEnCours(E) { return !!E.edition && JSON.stringify(E.edition.b) !== E.edition.initial; }
 
@@ -50,6 +52,7 @@ const videVersNull = (v) => (String(v || '').trim() === '' ? null : v);
 export function pageEvenements(ctx) {
   const E = ctx.S.evt;
   if (E.edition) return pageFormulaire(ctx);
+  if (E.selArch && E.selArch.confirme) return pageSuppression(ctx);
   if (E.detail) {
     const brut = ctx.S.etat.lire('evenements', E.detail);
     if (brut && E.cloture && E.cloture.id === brut.id && brut.statut === 'actif') return pageCloture(ctx, V.lireEvenement(brut));
@@ -84,13 +87,73 @@ function pageListe(ctx) {
   const enManque = K.evenementsEnManque(S.etat);
   return el('div', {}, el('h1', {}, 'Événements'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenements' }, msg) : null,
-    el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouvel-evenement', onclick: () => { ouvrirCreation(E); ctx.rendre(); } }, 'Créer un évènement')),
+    el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouvel-evenement', onclick: () => { E.selArch = null; ouvrirCreation(E); ctx.rendre(); } }, 'Créer un évènement')),
     actifs.length ? el('div', { 'data-id': 'liste-evenements' }, actifs.map((e) => carteEvenement(ctx, e, { aCloturer: aClore.has(e.id), manque: enManque.has(e.id) })))
       : el('p', { class: 'note', 'data-id': 'aucun-evenement' }, 'Aucun événement programmé.'),
-    arch.length ? el('section', { class: 'carte', 'data-id': 'archives' },
-      el('button', { class: 'lien', 'data-id': 'archives-bascule', 'aria-expanded': E.archives ? 'true' : 'false', onclick: () => { E.archives = !E.archives; ctx.rendre(); } },
-        (E.archives ? '▾ ' : '▸ ') + 'Archives (' + arch.length + ')'),
-      E.archives ? el('div', { 'data-id': 'liste-archives' }, arch.map((e) => carteEvenement(ctx, e))) : null) : null);
+    arch.length ? sectionArchives(ctx, arch) : null,
+    E.archives && E.selArch ? barreArchives(ctx) : null);
+}
+
+// ---------- Archives et suppression ----------
+// En mode sélection, un appui coche ou décoche l'évènement au lieu d'ouvrir sa fiche.
+function carteSelection(ctx, e) {
+  const { el, S } = ctx; const ids = S.evt.selArch.ids; const choisi = ids.has(e.id);
+  return el('button', { class: 'ligne evenement' + (choisi ? ' choisi' : ''), 'data-id': 'choisir-archive-' + e.id, 'aria-pressed': choisi ? 'true' : 'false',
+    onclick: () => { if (choisi) ids.delete(e.id); else ids.add(e.id); ctx.rendre(); } },
+    el('span', { class: 'article-nom' }, (choisi ? '☑ ' : '☐ ') + e.nom),
+    el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]),
+    el('br'), el('span', { class: 'note' }, texteDates(e)));
+}
+function sectionArchives(ctx, arch) {
+  const { el, S } = ctx; const E = S.evt;
+  const reste = arch.length - E.nbArch;
+  return el('section', { class: 'carte', 'data-id': 'archives' },
+    el('button', { class: 'lien', 'data-id': 'archives-bascule', 'aria-expanded': E.archives ? 'true' : 'false', onclick: () => { E.archives = !E.archives; E.selArch = null; ctx.rendre(); } },
+      (E.archives ? '▾ ' : '▸ ') + 'Archives (' + arch.length + ')'),
+    E.archives ? el('div', { 'data-id': 'liste-archives' },
+      E.selArch ? el('p', { class: 'note' }, 'Touche les évènements à supprimer.')
+        : el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'supprimer-archives', onclick: () => { E.selArch = { ids: new Set(), confirme: false, erreur: null }; ctx.rendre(); } }, 'Supprimer des archives')),
+      arch.slice(0, E.nbArch).map((e) => (E.selArch ? carteSelection(ctx, e) : carteEvenement(ctx, e))),
+      reste > 0 ? el('button', { class: 'lien', 'data-id': 'archives-voir-plus', onclick: () => { E.nbArch += PAS_ARCHIVES; ctx.rendre(); } }, 'Voir plus (' + reste + ')') : null,
+      E.selArch ? el('div', { class: 'espace-barre' }) : null) : null);
+}
+function barreArchives(ctx) {
+  const { el, S } = ctx; const E = S.evt; const n = E.selArch.ids.size;
+  return el('div', { class: 'barre-selection', 'data-id': 'barre-archives' },
+    el('span', { class: 'barre-compte', 'data-id': 'archives-compte' }, n + (n > 1 ? ' sélectionnés' : ' sélectionné')),
+    el('div', { class: 'actions' },
+      el('button', { class: 'sec', 'data-id': 'archives-annuler', onclick: () => { E.selArch = null; ctx.rendre(); } }, 'Annuler'),
+      el('button', { class: 'danger', 'data-id': 'archives-supprimer', disabled: n === 0, onclick: () => { E.selArch.confirme = true; ctx.rendre(); } }, 'Supprimer')));
+}
+function pageSuppression(ctx) {
+  const { el, S } = ctx; const E = S.evt; const X = E.selArch;
+  const choisis = V.archives(S.etat).filter((e) => X.ids.has(e.id));
+  const nb = choisis.length; const nbDocs = S.etat.lister('documents', (d) => X.ids.has(d.evenement_id)).length;
+  const retour = () => { X.confirme = false; X.erreur = null; ctx.rendre(); };
+  const msg = S.sauv.message; S.sauv.message = null;
+  const erreur = X.erreur || S.sauv.erreur; S.sauv.erreur = null;
+  async function confirmer() {
+    if (X.enCours) return; // deuxième appui pendant l'écriture
+    X.enCours = true;
+    const r = await ctx.ecrire((etat) => Ops.supprimerEvenements(etat, { evenement_ids: [...X.ids] }));
+    X.enCours = false;
+    if (!r.ok) { X.erreur = r.message; return ctx.rendre(); }
+    E.selArch = null; E.message = r.supprimes + (r.supprimes > 1 ? ' évènements supprimés.' : ' évènement supprimé.');
+    ctx.rendre();
+  }
+  return el('div', { 'data-id': 'page-suppression' },
+    el('button', { class: 'lien', 'data-id': 'retour-suppression', onclick: retour }, '← Retour à la sélection'),
+    el('h1', {}, nb > 1 ? 'Supprimer ' + nb + ' évènements ?' : 'Supprimer cet évènement ?'),
+    el('section', { class: 'carte' },
+      el('ul', { 'data-id': 'liste-suppression' }, choisis.map((e) => el('li', {}, e.nom + ' (' + texteDates(e) + ', ' + STATUT_TEXTE[e.statut].toLowerCase() + ')'))),
+      el('p', { 'data-id': 'documents-suppression' }, nbDocs === 0 ? 'Aucun document joint.' : nbDocs + (nbDocs > 1 ? ' documents joints seront supprimés aussi.' : ' document joint sera supprimé aussi.')),
+      el('p', { class: 'alerte', role: 'alert' }, 'La suppression est définitive : check-lists et documents ne pourront pas être récupérés depuis l\'application. Ton stock ne change pas.')),
+    msg ? el('p', { class: 'ok', 'data-id': 'message-suppression' }, msg) : null,
+    erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-suppression' }, erreur) : null,
+    el('div', { class: 'actions' },
+      el('button', { class: 'sec', 'data-id': 'sauvegarder-avant', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder ce profil d\'abord'),
+      el('button', { class: 'danger', 'data-id': 'confirmer-suppression', onclick: confirmer }, 'Supprimer définitivement'),
+      el('button', { class: 'sec', 'data-id': 'annuler-suppression', onclick: retour }, 'Annuler')));
 }
 
 // ---------- Fiche ----------

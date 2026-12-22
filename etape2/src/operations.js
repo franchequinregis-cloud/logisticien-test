@@ -772,6 +772,31 @@ export function annulerEvenement(etat, { evenement_id }) {
   return termine(tx);
 }
 
+// ---------- Suppression des archives (4g-0.6, validée le 22/12) ----------
+// Seulement des évènements terminés ou annulés, un ou plusieurs, en UNE écriture : l'évènement, sa check-list (groupes, contenants, besoins,
+// placements) et ses documents (fiche et fichier). Un seul évènement refusé = rien n'est supprimé. Le stock n'est pas modifié.
+export function supprimerEvenements(etat, { evenement_ids }) {
+  exigerProfil(etat);
+  const tx = new Tx(etat);
+  const ids = new Set(evenement_ids || []);
+  if (!ids.size) return refus('AUCUNE_SELECTION', 'Choisis au moins un évènement.');
+  for (const id of ids) {
+    const e = tx.lire('evenements', id);
+    if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
+    if (e.statut === 'actif') return refus('EVENEMENT_ACTIF', '« ' + e.nom + ' » n\'est ni terminé ni annulé : il ne peut pas être supprimé.');
+  }
+  const cls = new Set(tx.lister('checklists', (c) => ids.has(c.evenement_id)).map((c) => c.id));
+  const besoins = new Set(tx.lister('checklist_besoins', (b) => cls.has(b.checklist_id)).map((b) => b.id));
+  const documents = tx.lister('documents', (d) => ids.has(d.evenement_id)).map((d) => d.id);
+  for (const p of tx.lister('checklist_placements', (x) => besoins.has(x.besoin_id))) tx.delete('checklist_placements', p.id);
+  for (const id of besoins) tx.delete('checklist_besoins', id);
+  for (const s of ['checklist_contenants', 'checklist_groupes']) for (const r of tx.lister(s, (x) => cls.has(x.checklist_id))) tx.delete(s, r.id);
+  for (const id of cls) tx.delete('checklists', id);
+  for (const id of documents) tx.delete('documents', id);
+  for (const id of ids) tx.delete('evenements', id);
+  return termine(tx, { supprimes: ids.size, documents_supprimes: documents.length, fichiers: documents.map((id) => ({ store: 'fichiers', op: 'delete', id })) });
+}
+
 // ---------- Étape 2a : articles personnels, lignes d'inventaire, fiches de contenants ----------
 const TYPES_ARTICLE = ['Réutilisable', 'Consommable'];
 const LIMITES = { nom: 200, categorie: 200, unite: 50, description: 2000 };
@@ -1003,7 +1028,7 @@ export function supprimerContenant(etat, { id }) {
     const actif = [...checklists].some((cid) => { const ev = C.evenementDeChecklist(tx, cid); return ev && ev.statut === 'actif'; });
     return actif
       ? refus('CONTENANT_ACTIF', 'Ce contenant est utilisé dans un événement actif.')
-      : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : il ne peut plus être supprimé.');
+      : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : supprime d\'abord cet évènement des Archives.');
   }
   tx.delete('contenants', id);
   return termine(tx);
