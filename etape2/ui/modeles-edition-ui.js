@@ -138,7 +138,7 @@ export function pageEdition(ctx) {
     const ouverte = E.ligne === l.id;
     const pastilles = l.statut === 'Indispensable' || estContenant(l)
       ? el('div', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
-          estContenant(l) ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null) : null;
+          estContenant(l) ? el('span', { class: 'badge mobilise' }, 'Contenant') : null) : null;
     const poignee = g.lignes.length > 1
       ? el('button', { class: 'poignee', type: 'button', 'data-id': 'ligne-poignee-' + l.id, 'aria-label': 'Glisser pour déplacer ' + nomArticle(l) }, '⠿') : null;
     const entete = el('div', { class: 'ligne-article' }, poignee,

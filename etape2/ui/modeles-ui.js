@@ -165,7 +165,7 @@ export function pageModeles(ctx) {
           l.statut === 'Indispensable' || l.contenant || l.retire
             ? el('div', { class: 'pastilles' },
                 l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
-                l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null,
+                l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null,
                 l.retire ? el('span', { class: 'badge' }, 'Retiré de la bibliothèque') : null)
             : null))
           : el('p', { class: 'note' }, 'Ce groupe est vide.'));

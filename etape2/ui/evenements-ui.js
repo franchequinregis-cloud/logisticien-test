@@ -250,7 +250,7 @@ function pageFormulaire(ctx) {
       lienVerifier(el, loc, b.nom, 'carte-formulaire'),
       el('button', { class: 'lien', 'data-id': 'retirer-localisation', onclick: () => { b.loc = null; b.gps = ''; champGps.value = ''; X.recherche = null; toucher(); majLocalisation(); } }, 'Retirer'));
     else if (saisieGps) etat = el('p', { class: 'note', 'data-id': 'gps-incomplet' }, 'Point GPS pas encore lisible (exemple : 46.95200, 6.31200).');
-    else etat = el('p', { class: 'note', 'data-id': 'non-localise' }, b.loc ? 'L\'adresse a changé : relance la recherche.' : 'Non localisé.');
+    else etat = el('p', { class: b.loc ? 'alerte' : 'note', 'data-id': 'non-localise' }, b.loc ? 'L\'adresse a changé : relance la recherche.' : 'Non localisé.');
     zoneLocalisation.replaceChildren(...[etat,
       R && R.enCours ? el('p', { class: 'note', 'data-id': 'recherche-en-cours' }, 'Recherche…') : null,
       R && R.message ? el('div', { class: 'alerte', role: 'status', 'data-id': 'message-recherche' }, R.message) : null,

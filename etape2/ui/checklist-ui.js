@@ -73,7 +73,7 @@ export function pageChecklist(ctx, e) {
 
   // ---------- Liste ----------
   function pastilleContenant(l) {
-    return l.est_contenant ? el('span', { class: 'badge mobilise', 'data-id': 'pastille-contenant-' + l.besoin_id }, l.contenant_associe_nom ? 'Contenant : ' + l.contenant_associe_nom : 'Contenant à associer') : null;
+    return l.est_contenant ? el('span', { class: 'badge mobilise', 'data-id': 'pastille-contenant-' + l.besoin_id }, l.contenant_associe_nom ? 'Contenant : ' + l.contenant_associe_nom : 'Choisis ton contenant') : null;
   }
   function panneauAssocier(l, vue) {
     const A = CL.ligne.associer;
@@ -100,7 +100,7 @@ export function pageChecklist(ctx, e) {
       const recherche = el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id,
         oninput: (ev) => { A.q = ev.target.value; majListe(); } });
       return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
-        el('h2', {}, 'Associer un contenant'),
+        el('h2', {}, 'Associer un de mes contenants'),
         libres.length ? el('div', {}, recherche, selection, zone) : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
         erreur,
         el('div', { class: 'actions' },
@@ -175,7 +175,7 @@ export function pageChecklist(ctx, e) {
       !l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
       l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
         onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', q: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
-        l.contenant_associe_id ? 'Changer de contenant' : 'Associer un contenant')) : null,
+        l.contenant_associe_id ? 'Changer de contenant' : 'Associer un de mes contenants')) : null,
       CL.ligne.associer && CL.ligne.associer.besoin_id === l.besoin_id ? panneauAssocier(l, vue) : null,
       erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-ligne-' + l.besoin_id }, erreur) : null,
       confirmerRetrait
@@ -354,7 +354,7 @@ export function pageChecklist(ctx, e) {
           el('input', { type: 'checkbox', checked: Mo_.cles.has(l.cle), 'data-id': 'modele-ligne-' + l.cle, onchange: (ev) => { if (ev.target.checked) Mo_.cles.add(l.cle); else Mo_.cles.delete(l.cle); Mo_.erreur = null; erreur.textContent = ''; majCompteur(); } }),
           ' ', el('span', { class: 'article-nom' }, l.nom), ' ', el('span', { class: 'note' }, formaterQuantite(l.quantite, l.unite || 'unité')),
           el('span', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
-            l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant à associer') : null),
+            l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
           l.note ? el('div', { class: 'note' }, l.note) : null)))),
       erreur,
       el('div', { class: 'actions' },
