@@ -87,8 +87,13 @@ export async function exporterSauvegarde(db, { profilIds = null, bibliothequeVer
 }
 export function versTexte(objet) { return JSON.stringify(objet); }
 
+// Règle validée le 22/12 (protection contre les erreurs, pas une sécurité) : profil du fichier présent et actif = restauration ; présent mais
+// non actif = refus ; absent de l'appareil = création. Sans profil actif indiqué, aucun profil présent ne peut être remplacé.
+export const messageProfilNonActif = (nom) => `Ce fichier appartient au profil « ${nom} ». Passe sur ce profil pour le restaurer.`;
+const messageNomPris = (nom) => `Un autre profil de ce téléphone s'appelle déjà « ${nom} » : cette sauvegarde ne peut pas être restaurée ici.`;
+
 // Analyse d'un fichier : rien n'est écrit. Retourne un aperçu de ce qui sera remplacé ou créé.
-export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
+export function analyserSauvegarde(texte, { profilsExistants = [], profilActifId = null } = {}) {
   if (typeof texte !== 'string' || !texte.trim()) return refus('FICHIER_VIDE', 'Le fichier est vide.');
   if (taille(texte) > TAILLE_MAX_SAUVEGARDE) return refus('TROP_GROS', 'Le fichier est trop volumineux.');
   let o;
@@ -131,8 +136,9 @@ export function analyserSauvegarde(texte, { profilsExistants = [] } = {}) {
     if (sansContenu) avertissements.push(`Profil « ${it.profil.nom} » : ${sansContenu} document(s) sans leur fichier dans cette sauvegarde.`);
     if (pb.length) return refus('INTEGRITE', `Profil « ${it.profil.nom} » : données incohérentes (${pb.length} problème(s)). Exemple : ${pb[0]}. Restauration refusée.`, { problemes: pb.slice(0, 10) });
     const existant = profilsExistants.find((p) => p.id === pid);
+    if (existant && pid !== profilActifId) return refus('PROFIL_NON_ACTIF', messageProfilNonActif(existant.nom));
     const memeNom = profilsExistants.find((p) => p.id !== pid && nomCle(p.nom) === nomCle(it.profil.nom));
-    if (memeNom) return refus('NOM_EN_CONFLIT', `Un autre profil local s'appelle déjà « ${it.profil.nom} ». Renomme-le d'abord, puis recommence.`);
+    if (memeNom) return refus('NOM_EN_CONFLIT', messageNomPris(it.profil.nom));
     const n = (s) => (propres[s] || []).length;
     lignes.push({ id: pid, nom: it.profil.nom, action: existant ? 'remplacer' : 'creer', nom_actuel: existant ? existant.nom : null,
       compteurs: { inventaire: n('inventaire_articles'), contenants: n('contenants'), modeles: n('modeles_perso'), evenements: n('evenements'), documents: n(STORE_FICHIERS) } });
@@ -154,9 +160,17 @@ export async function documentsPerdus(db, analyse) {
 }
 
 // Restaure : copie automatique des profils remplacés, PUIS remplacement en une seule transaction.
-export async function restaurer(db, analyse, { creeLe } = {}) {
+// La règle est revérifiée sur la base au moment d'écrire : entre l'aperçu et la confirmation, rien ne doit avoir changé.
+export async function restaurer(db, analyse, { creeLe, profilActifId = null } = {}) {
   if (!analyse || !analyse.ok) throw new Error('Analyse invalide');
   const date = creeLe || maintenant();
+  const presents = await db.listerProfils();
+  for (const l of analyse.apercu.profils) {
+    const existant = presents.find((p) => p.id === l.id);
+    if (existant && l.id !== profilActifId) throw new Error(messageProfilNonActif(existant.nom));
+    if (!!existant !== (l.action === 'remplacer')) throw new Error('Les profils ont changé depuis l\'aperçu : choisis de nouveau le fichier.');
+    if (presents.some((p) => p.id !== l.id && nomCle(p.nom) === nomCle(l.nom))) throw new Error(messageNomPris(l.nom));
+  }
   const aRemplacer = analyse.apercu.profils.filter((p) => p.action === 'remplacer').map((p) => p.id);
   let copieAuto = null;
   if (aRemplacer.length) {

@@ -4,7 +4,7 @@ import * as Ops from '../src/operations.js';
 import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
 import { pageAchats, etatAchatsInitial } from './achats-ui.js';
-import { sectionSauvegarde, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
+import { sectionSauvegarde, sectionRestaurationBienvenue, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
 import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons, brouillonAjoutEnCours } from './inventaire-ui.js';
 import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
@@ -37,7 +37,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
     if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller, versEvenement, versNouvelEvenement });
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller, versEvenement, versNouvelEvenement, demarrer });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -94,7 +94,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
 
   function ecranSansProfil() {
     dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(),
-      formCreation('Bienvenue', 'Crée ton profil. Il garde ton inventaire, tes modèles et tes préparations sur ce téléphone, séparés de ceux des autres profils.')));
+      formCreation('Bienvenue', 'Crée ton profil. Il garde ton inventaire, tes modèles et tes préparations sur ce téléphone, séparés de ceux des autres profils.'),
+      sectionRestaurationBienvenue(ctx())));
   }
   async function ecranChoix() {
     const profils = profilsTries(await db.listerProfils());
