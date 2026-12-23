@@ -38,6 +38,20 @@ export function creerProfil(etat, { nom }) {
   return termine(tx, { id: p.id });
 }
 
+// Renomme le profil ACTIF, et lui seul (même règle que la restauration). Changer seulement la casse ou les accents est permis.
+export function renommerProfil(etat, { nom }) {
+  const pid = exigerProfil(etat);
+  const n = String(nom || '').trim();
+  if (!n) return refus('NOM_VIDE', 'Le nom du profil est obligatoire.');
+  const tx = new Tx(etat);
+  const p = tx.lire('profils', pid);
+  if (!p) return refus('INTROUVABLE', 'Profil introuvable.');
+  if (p.nom === n) return refus('NOM_INCHANGE', 'C\'est déjà le nom de ce profil.');
+  if (tx.lister('profils', (x) => x.id !== pid && nomNorm(x.nom) === nomNorm(n)).length) return refus('NOM_EXISTANT', 'Un autre profil porte déjà ce nom.');
+  tx.put('profils', { ...p, nom: n });
+  return termine(tx, { ancien: p.nom, nom: n });
+}
+
 // Crée ou met à jour la ligne d'inventaire. undefined = inchangé ; null = non renseigné.
 export function definirStock(etat, { ref, stock_reel, stock_souhaite }) {
   const pid = exigerProfil(etat);

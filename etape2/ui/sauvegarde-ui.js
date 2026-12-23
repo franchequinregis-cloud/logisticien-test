@@ -77,6 +77,8 @@ function blocRestauration(ctx, apercu) {
         el('p', {}, 'Sauvegarde créée le ' + (apercu.apercu.cree_le ? dateFr(apercu.apercu.cree_le) : '?') + '. Voici ce qui va se passer :'),
         ...apercu.apercu.profils.map((p) => el('p', { class: 'ligne-apercu', 'data-id': 'apercu-' + p.nom },
           'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents).')),
+        ...apercu.apercu.profils.filter((p) => p.action === 'remplacer' && p.nom_actuel !== p.nom).map((p) => el('p', { class: 'alerte', 'data-id': 'nom-repris-' + p.nom },
+          'Le profil « ' + p.nom_actuel + ' » reprendra le nom « ' + p.nom + ' », celui de la sauvegarde.')),
         ...apercu.apercu.avertissements.map((t) => el('p', { class: 'alerte', 'data-id': 'avertissement-restauration' }, t)),
         apercu.perdus.length ? el('div', { class: 'alerte', role: 'alert', 'data-id': 'documents-perdus' },
           el('p', {}, apercu.perdus.length + ' document(s) absent(s) de cette sauvegarde seront SUPPRIMÉS : ' + apercu.perdus.join(', ') + '.'),

@@ -31,7 +31,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, ecranAllume: true };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).
   function majEcran() {
@@ -48,7 +48,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
-    if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+    if (reinit) { S.renommage = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
   const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
@@ -68,7 +68,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; rendre();
   }
   async function creer(nom) {
     try {
@@ -89,7 +89,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     reinitModeles(S.mod); reinitEvenements(S.evt);
-    S.menuVue = 'principal'; S.confirmProfil = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
+    S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
     return true;
@@ -141,6 +141,33 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('button', { 'data-id': 'confirmer-profil', onclick: () => choisir(cible.id) }, 'Passer à ' + cible.nom),
         el('button', { class: 'sec', 'data-id': 'annuler-profil', onclick: () => { S.confirmProfil = null; rendre(); } }, 'Annuler')));
   }
+  // Renommage du profil actif. La saisie et le message restent dans S.renommage pour survivre à un nouveau dessin de la page.
+  function blocRenommage() {
+    const R = S.renommage;
+    const nom = S.etat.lire('profils', S.etat.profilId).nom;
+    if (!R || R.fait) {
+      const fait = R && R.fait; if (fait) S.renommage = null;
+      return el('div', {}, fait ? el('p', { class: 'ok', 'data-id': 'message-renommage' }, fait) : null,
+        el('button', { class: 'lien', 'data-id': 'renommer-profil', onclick: () => { S.renommage = { texte: nom, erreur: null }; S.confirmProfil = null; rendre(); } }, 'Renommer mon profil'));
+    }
+    const champ = el('input', { type: 'text', maxlength: 40, value: R.texte, 'data-id': 'nouveau-nom', 'aria-label': 'Nouveau nom du profil', autocomplete: 'off' });
+    champ.addEventListener('input', (ev) => { R.texte = ev.target.value; });
+    const valider = async () => {
+      if (S.renommage !== R) return; // deuxième appui : déjà fait ou abandonné
+      const r = await ecrire((etat) => Ops.renommerProfil(etat, { nom: R.texte }));
+      if (S.renommage !== R) return;
+      if (r.ok) S.renommage = { fait: 'Profil renommé : « ' + r.ancien + ' » devient « ' + r.nom + ' ».' };
+      else R.erreur = r.message;
+      rendre();
+    };
+    return el('div', { class: 'confirm', 'data-id': 'bloc-renommage' },
+      el('p', {}, 'Nouveau nom pour « ' + nom + ' » :'), champ,
+      R.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-renommage' }, R.erreur) : null,
+      el('p', { class: 'note' }, 'Tes données ne changent pas. Les sauvegardes déjà faites gardent l\'ancien nom : refais-en une après.'),
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'valider-renommage', onclick: valider }, 'Enregistrer'),
+        el('button', { class: 'sec', 'data-id': 'annuler-renommage', onclick: () => { S.renommage = null; rendre(); } }, 'Annuler')));
+  }
   // Le nom du profil actif est visible en haut de tous les écrans principaux (pastille colorée stable + nom).
   function classeProfil(nom) { let h = 0; for (const c of nom) h = (h * 31 + c.codePointAt(0)) >>> 0; return 'pp' + (h % 6); }
   function enteteProfil() {
@@ -167,9 +194,10 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
     return el('div', {}, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
-        ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => { S.confirmProfil = p.id; rendre(); } },
+        ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => { S.confirmProfil = p.id; S.renommage = null; rendre(); } },
           p.nom + (p.id === actif ? ' (actif)' : ''))),
         confirmationProfil(profils, actif),
+        blocRenommage(),
         champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
       el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
         el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
