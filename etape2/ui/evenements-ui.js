@@ -172,6 +172,11 @@ function ligneLocalisation(ctx, e) {
     el('div', {}, el('span', { class: 'note' }, 'Non localisé. '),
       el('button', { class: 'lien', 'data-id': 'localiser-fiche', onclick: () => { ouvrirModification(E, e); E.edition.lancerRecherche = true; ctx.rendre(); } }, 'Localiser')));
 }
+// Proposé sur tous les évènements, même passés, terminés ou annulés (validé le 23/12).
+function boutonItineraire(el, e) {
+  const href = L.lienItineraire(e.localisation, e.adresse, e.lieu, e.nom);
+  return href ? el('a', { class: 'bouton sec', 'data-id': 'itineraire', href }, 'Itinéraire') : null;
+}
 function pageFiche(ctx, e) {
   const { el, S } = ctx; const E = S.evt; const sports = ctx.donnees.sports || [];
   const msg = E.message; E.message = null;
@@ -186,6 +191,7 @@ function pageFiche(ctx, e) {
     ligne('Lieu', e.lieu, 'info-lieu'),
     ligne('Adresse', e.adresse, 'info-adresse'),
     ligneLocalisation(ctx, e),
+    boutonItineraire(el, e),
     e.participants.length ? el('div', { class: 'info-ligne', 'data-id': 'info-participants' }, el('span', { class: 'champ-lib' }, 'Participants (' + e.participants.length + ')'), el('div', {}, e.participants.join(', '))) : null,
     ligne('Check-list', texteProgression(V.progressionEvenement(S.etat, e.id)), 'info-progression'),
     actif ? ligne('Statut', badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'info-statut-badge'), 'info-statut') : null,

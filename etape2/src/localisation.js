@@ -36,6 +36,14 @@ export function validerLocalisation(loc) {
   return { ok: true, valeur: { lat: loc.lat, lon: loc.lon, source: loc.source, libelle: court(loc.libelle), texte: court(loc.texte) } };
 }
 
+// « Itinéraire » (4g-4) : les coordonnées si l'évènement est localisé, sinon le texte de l'adresse, à défaut le lieu ; null s'il n'y a rien.
+export function lienItineraire(localisation, adresse, lieu, nom = '') {
+  const loc = localisationEffective(localisation, adresse, lieu);
+  if (loc) return lienCarte(loc, nom);
+  const texte = texteReference(adresse, lieu);
+  return texte ? 'geo:0,0?q=' + encodeURIComponent(texte) : null;
+}
+
 // Lien « geo: » : Android propose les applications de carte installées. Les parenthèses délimitent l'étiquette : on les retire du nom.
 export function lienCarte(loc, nom = '') {
   const p = loc.lat.toFixed(6) + ',' + loc.lon.toFixed(6);
