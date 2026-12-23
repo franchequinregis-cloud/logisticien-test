@@ -6,6 +6,7 @@ import { uniteEntiere } from './unites.js';
 import { nouvelId, maintenant, cleRef, refPerso, nomCle } from './ids.js';
 import * as C from './calculs.js';
 import { validerLocalisation, localisationEffective } from './localisation.js';
+import { validerMeteo } from './meteo.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -233,6 +234,18 @@ export function modifierEvenement(etat, { evenement_id, sports, ...champs }) {
   const debutChange = v.valeurs.date_debut !== e.date_debut || v.valeurs.heure_debut !== (e.heure_debut ?? null);
   tx.put('evenements', { ...e, ...v.valeurs, priorite: debutChange ? null : e.priorite });
   return termine(tx, { evenement_id });
+}
+
+// Dernière lecture météo (4g-3) : rangée dans l'évènement, donc sauvegardée, restaurée et supprimée avec lui. Rien d'autre n'est touché.
+export function enregistrerMeteo(etat, { evenement_id, meteo }) {
+  const tx = new Tx(etat);
+  const e = tx.lire('evenements', evenement_id);
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const v = validerMeteo(meteo);
+  if (!v.ok) return refus('METEO_INVALIDE', 'La météo reçue est illisible.');
+  tx.put('evenements', { ...e, meteo: v.valeur });
+  return termine(tx);
 }
 
 // Choix de priorité de l'utilisateur en cas d'égalité exacte de date et d'heure (0 = prioritaire).

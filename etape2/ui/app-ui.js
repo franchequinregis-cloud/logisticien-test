@@ -12,6 +12,7 @@ import { brouillonEnCours } from './modeles-edition-ui.js';
 import { pageEvenements, etatEvenementsInitial, reinitEvenements, brouillonEvenementEnCours, blocAccueilEvenements, ouvrirCreation } from './evenements-ui.js';
 import { aujourdhuiLocal } from '../src/evenements.js';
 import { chercherLieux } from '../src/geocodage.js';
+import { chercherMeteo } from '../src/meteo.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -26,6 +27,7 @@ export const CLE_PROFIL_ACTIF = 'profil_actif';
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
   const out = { maintenant: () => new Date().toISOString(), aujourdhui: () => aujourdhuiLocal(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
+    chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), ...outils };
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null };
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
