@@ -166,7 +166,7 @@ function ligneLocalisation(ctx, e) {
   const reference = L.texteReference(e.adresse, e.lieu);
   if (loc) return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' },
     el('span', { class: 'champ-lib' }, reference ? 'Localisation' : 'Point GPS'),
-    el('div', {}, el('span', {}, reference ? 'Localisé ✓ ' : L.texteCoordonnees(loc) + ' '), lienVerifier(el, loc, e.nom, 'carte-fiche')));
+    el('div', {}, reference ? 'Localisé ✓' : L.texteCoordonnees(loc))); // la carte s'ouvre par « Itinéraire » (4g-0.9)
   if (!reference || e.statut !== 'actif') return null;
   return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' }, el('span', { class: 'champ-lib' }, 'Localisation'),
     el('div', {}, el('span', { class: 'note' }, 'Non localisé. '),
