@@ -52,6 +52,7 @@ export function pageChecklist(ctx, e) {
       if (CL.repereNoeuds.length) planifierReperes(CL.repereNoeuds, ctx.outils);
       CL.cibles = { besoins: new Set(), groupe: null, contenants: new Set() }; CL.repereNoeuds = [];
     }
+    if (ctx.majEcran) ctx.majEcran(); // on change de vue sans réafficher toute l'application
   };
   // Besoins de la check-list avec leur quantité : sert à repérer ce qu'un ajout a créé ou augmenté.
   const besoinsQ = () => new Map(S.etat.lister('checklist_besoins', (b) => b.checklist_id === idChecklist()).map((b) => [b.id, b.quantite_requise]));

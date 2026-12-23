@@ -151,6 +151,8 @@
   .rappel button { margin:0; }
   .ligne-apercu { margin:4px 0; }
   input[type=file] { width:100%; margin:6px 0; }
+  label.option { display:flex; align-items:center; gap:10px; min-height:48px; font-weight:600; }
+  label.option input { width:24px; height:24px; margin:0; flex:none; }
   .barre { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--nuit); padding-bottom:env(safe-area-inset-bottom, 0px); max-width:720px; margin-inline:auto; }
   .ligne-modele { display:flex; align-items:stretch; gap:6px; margin:6px 0; }
   .ligne-modele .ligne { flex:1; margin:0; }
@@ -162,6 +164,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=52"></script>
+<script type="module" src="./app.js?v=53"></script>
 </body>
 </html>

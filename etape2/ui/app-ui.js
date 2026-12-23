@@ -13,6 +13,7 @@ import { pageEvenements, etatEvenementsInitial, reinitEvenements, brouillonEvene
 import { aujourdhuiLocal } from '../src/evenements.js';
 import { chercherLieux } from '../src/geocodage.js';
 import { chercherMeteo } from '../src/meteo.js';
+import { creerEcranAllume } from './ecran-allume.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -22,6 +23,7 @@ export const ROUTES = [
   { id: 'menu', libelle: 'Menu', icone: '☰' }];
 const ATTENTE = {};
 export const CLE_PROFIL_ACTIF = 'profil_actif';
+export const CLE_ECRAN_ALLUME = 'ecran_allume'; // réglage du téléphone (tous profils), hors sauvegarde ; activé tant qu'il n'est pas coupé
 
 // db : base ouverte (DbIndexedDB ou DbMemoire) ; donnees : { bib, meta } ; infos : textes de diagnostic.
 export function monter(racine, doc, { db, donnees, version, nomBase, outils = {} }) {
@@ -29,7 +31,16 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, ecranAllume: true };
+  const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
+  // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).
+  function majEcran() {
+    const E = S.evt; const CL = E.cl;
+    const surLaVue = S.ecran === 'app' && S.route === 'evenements' && !E.edition && !(E.selArch && E.selArch.confirme) && !E.impression && !E.cloture
+      && E.onglet === 'checklists' && !!E.detail && !!CL && CL.evenement_id === E.detail && CL.mode === 'liste' && (CL.vue === 'preparation' || CL.vue === 'chargement');
+    const evt = surLaVue ? S.etat.lire('evenements', E.detail) : null;
+    veille.definir(S.ecranAllume && !!evt && evt.statut === 'actif');
+  }
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
   const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
@@ -39,7 +50,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
     if (reinit) { S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, aller, versEvenement, versNouvelEvenement, demarrer });
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -47,6 +58,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
 
   async function demarrer() {
     try {
+      S.ecranAllume = (await db.lireMeta(CLE_ECRAN_ALLUME)) !== false;
       const profils = await db.listerProfils();
       const d = profilAOuvrir(profils, await db.lireMeta(CLE_PROFIL_ACTIF));
       if (d.mode === 'ouvrir') return await activer(d.id);
@@ -137,6 +149,16 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       el('span', { class: 'pastille-profil ' + classeProfil(nom), 'aria-hidden': 'true' }, [...nom.trim()][0].toUpperCase()),
       el('span', { class: 'profil-nom' }, 'Profil : ' + nom));
   }
+  function carteEcran() {
+    const mention = !veille.disponible ? 'Cet appareil ne permet pas à l\'application de garder l\'écran allumé.'
+      : (S.ecranAllume && veille.refuse() ? 'La dernière demande a été refusée par le téléphone (économie d\'énergie ?) : l\'écran peut s\'éteindre.' : null);
+    return el('section', { class: 'carte', 'data-id': 'reglage-ecran' }, el('h2', {}, 'Écran'),
+      el('label', { class: 'option' }, el('input', { type: 'checkbox', 'data-id': 'ecran-allume', checked: S.ecranAllume, disabled: veille.disponible ? null : true,
+        onchange: async (ev) => { S.ecranAllume = !!ev.target.checked; await enFile(() => db.ecrireMeta(CLE_ECRAN_ALLUME, S.ecranAllume)).catch(echec); rendre(); } }),
+        ' Garder l\'écran allumé'),
+      el('p', { class: 'note' }, 'Pendant la préparation par contenant et le chargement, jusqu\'à 5 minutes sans toucher. Réglage de ce téléphone, pour tous les profils.'),
+      mention ? el('p', { class: 'alerte', 'data-id': 'ecran-mention' }, mention) : null);
+  }
   function pageMenu() {
     if (S.menuVue === 'achats') return pageAchats(ctx());
     const nbAchats = articlesAAcheter(S.etat).compteur;
@@ -152,6 +174,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
         el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
       sectionSauvegarde(ctx()),
+      carteEcran(),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),
@@ -166,8 +189,10 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function ecranApp() {
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
+    majEcran();
   }
   function rendre() {
+    if (S.ecran !== 'app') majEcran();
     if (S.ecran === 'creer') return ecranSansProfil();
     if (S.ecran === 'choisir') return ecranChoix().catch(echec);
     if (S.ecran === 'app') return ecranApp();
