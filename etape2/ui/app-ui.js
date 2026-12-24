@@ -14,6 +14,7 @@ import { aujourdhuiLocal } from '../src/evenements.js';
 import { chercherLieux } from '../src/geocodage.js';
 import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
+import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -31,7 +32,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), ...outils };
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, ecranAllume: true };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).
   function majEcran() {
@@ -48,9 +49,9 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
-    if (reinit) { S.renommage = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+    if (reinit) { S.renommage = null; S.suppr = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer });
+  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer, apresSuppression });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
@@ -65,10 +66,20 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       S.ecran = d.mode; rendre();
     } catch (e) { echec(e); }
   }
+  // Après la suppression du profil actif : profil restant ouvert, choix s'il y en a plusieurs, ou écran de bienvenue.
+  async function apresSuppression(nom) {
+    S.etat = null; S.route = 'accueil'; S.menuVue = 'principal'; S.sauv = etatSauvegardeInitial(); S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial();
+    S.ecran = 'attente'; S.erreur = null;
+    await demarrer();
+    const fait = 'Profil « ' + nom + ' » supprimé.';
+    if (S.ecran === 'app') S.sauv.message = fait + ' Tu es maintenant sur « ' + S.etat.lire('profils', S.etat.profilId).nom + ' ».';
+    else S.info = fait;
+    rendre();
+  }
   async function activer(id) {
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.info = null; rendre();
   }
   async function creer(nom) {
     try {
@@ -89,7 +100,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     reinitModeles(S.mod); reinitEvenements(S.evt);
-    S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
+    S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
     return true;
@@ -106,14 +117,15 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       el('button', { 'data-id': 'creer-profil', onclick: valider }, 'Créer le profil'));
   }
 
+  const messageInfo = () => S.info ? el('p', { class: 'ok', 'data-id': 'message-info' }, S.info) : null;
   function ecranSansProfil() {
-    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(),
+    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(), messageInfo(),
       formCreation('Bienvenue', 'Crée ton profil. Il garde ton inventaire, tes modèles et tes préparations sur ce téléphone, séparés de ceux des autres profils.'),
       sectionRestaurationBienvenue(ctx())));
   }
   async function ecranChoix() {
     const profils = profilsTries(await db.listerProfils());
-    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(),
+    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(), messageInfo(),
       el('section', { class: 'carte' }, el('h2', {}, 'Qui utilise l\'application ?'),
         ...profils.map((p) => el('button', { class: 'ligne', 'data-id': 'choix-' + p.nom, onclick: () => choisir(p.id) }, p.nom))),
       formCreation('Nouveau profil')));
@@ -188,6 +200,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   function pageMenu() {
     if (S.menuVue === 'achats') return pageAchats(ctx());
+    if (S.menuVue === 'suppression' && S.suppr) return pageSuppression(ctx());
     const nbAchats = articlesAAcheter(S.etat).compteur;
     const profils = profilsTries([...S.etat.stores.profils.values()]);
     const actif = S.etat.profilId;
@@ -198,6 +211,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
           p.nom + (p.id === actif ? ' (actif)' : ''))),
         confirmationProfil(profils, actif),
         blocRenommage(),
+        el('div', {}, el('button', { class: 'lien risque', 'data-id': 'supprimer-profil', onclick: () => { S.suppr = etatSuppressionInitial(); S.menuVue = 'suppression'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Supprimer mon profil')),
         champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
       el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
         el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
@@ -235,7 +249,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         if (S.route === 'inventaire' && brouillonAjoutEnCours(S.inv)) { S.inv.quitter = r; S.inv.abandon = false; try { location.hash = 'inventaire'; } catch (_) {} rendre(); return; }
         if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = r; S.mod.edition.abandon = false; try { location.hash = 'modeles'; } catch (_) {} rendre(); return; }
         if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = r; S.evt.edition.abandon = false; try { location.hash = 'evenements'; } catch (_) {} rendre(); return; }
-        S.route = r; rendre(); }
+        S.route = r; S.suppr = null; if (S.menuVue === 'suppression') S.menuVue = 'principal'; rendre(); }
     });
   }
   rendre();

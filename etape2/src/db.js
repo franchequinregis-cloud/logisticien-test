@@ -16,6 +16,16 @@ export const VERSION_BASE = 2;
 const AUTRES = ['meta', 'sauvegardes_auto'];
 const CLE = { meta: 'cle' };
 const estPortee = (s) => s !== 'profils';
+// Marque laissée dans « meta » par la suppression d'un profil : un onglet resté ouvert ne peut plus rien y écrire.
+const marqueSupprime = (pid) => 'profil_supprime:' + pid;
+const MESSAGE_SUPPRIME = 'Ce profil a été supprimé : ferme cet onglet, puis rouvre l\'application.';
+// Retire un profil des copies automatiques ; renvoie null si la copie devient vide.
+function copieSans(rec, pid) {
+  const profils = (rec.contenu && rec.contenu.profils) || [];
+  const restants = profils.filter((x) => x.profil.id !== pid);
+  if (restants.length === profils.length) return rec;
+  return restants.length ? { ...rec, contenu: { ...rec.contenu, profils: restants } } : null;
+}
 
 function idValide(v) { return (typeof v === 'string' && v !== '') || (typeof v === 'number' && Number.isFinite(v)); }
 
@@ -58,6 +68,7 @@ export class DbMemoire {
   async lireFichiers(pid) { return [...this.t.fichiers.values()].filter((r) => r._p === pid).map(nettoyer); }
   async ecrire(pid, changements, opts = {}) {
     for (const c of changements) verifierChangement(c, pid);
+    if (changements.length && pid && this.t.meta.has(marqueSupprime(pid))) throw new Error(MESSAGE_SUPPRIME);
     const copie = {};
     for (const c of changements) if (!copie[c.store]) copie[c.store] = new Map(this.t[c.store]);
     let i = 0;
@@ -85,6 +96,22 @@ export class DbMemoire {
         }
       }
     }
+    for (const [s, m] of Object.entries(copie)) this.t[s] = m;
+    for (const it of liste) this.t.meta.delete(marqueSupprime(it.profil.id));
+  }
+  // Efface tout ce qui appartient au profil, en une fois.
+  async supprimerProfil(pid, opts = {}) {
+    if (!this.t.profils.has(pid)) throw new Error('Profil introuvable');
+    const copie = { profils: new Map(this.t.profils), meta: new Map(this.t.meta), sauvegardes_auto: new Map(this.t.sauvegardes_auto) };
+    copie.profils.delete(pid);
+    let n = 0;
+    for (const s of STORES_SAUVEGARDE) {
+      copie[s] = new Map(this.t[s]);
+      for (const [k, r] of copie[s]) if (r._p === pid) { if (opts._panneApres === n) throw new Error('Panne simulée'); copie[s].delete(k); n++; }
+    }
+    for (const [k, r] of copie.sauvegardes_auto) { const x = copieSans(r, pid); if (x) copie.sauvegardes_auto.set(k, x); else copie.sauvegardes_auto.delete(k); }
+    if (copie.meta.get('profil_actif')?.valeur === pid) copie.meta.delete('profil_actif');
+    copie.meta.set(marqueSupprime(pid), { cle: marqueSupprime(pid), valeur: true });
     for (const [s, m] of Object.entries(copie)) this.t[s] = m;
   }
   async lireMeta(cle) { const r = this.t.meta.get(cle); return r ? structuredClone(r.valeur) : null; }
@@ -159,29 +186,37 @@ export class DbIndexedDB {
   async ecrire(pid, changements, opts = {}) {
     for (const c of changements) verifierChangement(c, pid);
     if (!changements.length) return;
-    const stores = [...new Set(changements.map((c) => c.store))];
+    const stores = [...new Set(changements.map((c) => c.store)), 'meta'];
     const tx = this._tx(stores, 'readwrite');
     const fin = this._fin(tx);
-    try {
-      let i = 0;
-      for (const c of changements) {
-        if (opts._panneApres === i) throw new Error('Panne simulée');
-        const os = tx.objectStore(c.store);
-        if (c.op === 'put') os.put(enveloppe(c.store, c.rec, pid)); else os.delete(c.id);
-        i++;
-      }
-    } catch (e) { try { tx.abort(); } catch (_) {} fin.catch(() => {}); throw e; }
-    await fin;
+    let erreur = null;
+    const annuler = (e) => { erreur = e; try { tx.abort(); } catch (_) {} };
+    const emettre = () => {
+      try {
+        let i = 0;
+        for (const c of changements) {
+          if (opts._panneApres === i) throw new Error('Panne simulée');
+          const os = tx.objectStore(c.store);
+          if (c.op === 'put') os.put(enveloppe(c.store, c.rec, pid)); else os.delete(c.id);
+          i++;
+        }
+      } catch (e) { annuler(e); }
+    };
+    // La marque est lue dans la même transaction que les écritures.
+    if (pid) tx.objectStore('meta').get(marqueSupprime(pid)).onsuccess = (e) => { if (e.target.result) annuler(new Error(MESSAGE_SUPPRIME)); else emettre(); };
+    else emettre();
+    try { await fin; } catch (e) { throw erreur || e; }
   }
   async remplacerProfils(liste, opts = {}) {
     for (const it of liste) verifierProfilARemplacer(it);
-    const tx = this._tx(['profils', ...STORES_SAUVEGARDE], 'readwrite');
+    const tx = this._tx(['profils', 'meta', ...STORES_SAUVEGARDE], 'readwrite');
     const fin = this._fin(tx);
     let n = 0;
     try {
       for (const it of liste) {
         const pid = it.profil.id;
         tx.objectStore('profils').put(structuredClone(it.profil));
+        tx.objectStore('meta').delete(marqueSupprime(pid));
         for (const s of STORES_SAUVEGARDE) {
           const os = tx.objectStore(s);
           // Les suppressions et les écritures sont émises dans le même rappel, dans cet ordre.
@@ -196,6 +231,29 @@ export class DbIndexedDB {
       }
     } catch (e) { try { tx.abort(); } catch (_) {} fin.catch(() => {}); throw e; }
     await fin;
+  }
+  async supprimerProfil(pid) {
+    const tx = this._tx(['profils', 'meta', 'sauvegardes_auto', ...STORES_SAUVEGARDE], 'readwrite');
+    const fin = this._fin(tx);
+    let erreur = null;
+    tx.objectStore('profils').get(pid).onsuccess = (e) => {
+      try {
+        if (!e.target.result) throw new Error('Profil introuvable');
+        tx.objectStore('profils').delete(pid);
+        for (const s of STORES_SAUVEGARDE) {
+          const os = tx.objectStore(s);
+          os.index('_p').getAllKeys(pid).onsuccess = (ev) => { for (const k of ev.target.result) os.delete(k); };
+        }
+        const copies = tx.objectStore('sauvegardes_auto');
+        copies.getAll().onsuccess = (ev) => {
+          for (const r of ev.target.result) { const x = copieSans(r, pid); if (!x) copies.delete(r.id); else if (x !== r) copies.put(x); }
+        };
+        const meta = tx.objectStore('meta');
+        meta.get('profil_actif').onsuccess = (ev) => { if (ev.target.result && ev.target.result.valeur === pid) meta.delete('profil_actif'); };
+        meta.put({ cle: marqueSupprime(pid), valeur: true });
+      } catch (x) { erreur = x; tx.abort(); }
+    };
+    try { await fin; } catch (e) { throw erreur || e; }
   }
   async lireMeta(cle) {
     const tx = this._tx(['meta'], 'readonly');
