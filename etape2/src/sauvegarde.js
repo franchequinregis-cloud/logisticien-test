@@ -1,6 +1,6 @@
 // Sauvegarde et restauration JSON (schéma §5). Format :
 // { format, schema_version, bibliotheque_version, cree_le, profils:[{ profil, tables:{ table:[enregistrements] } }] }
-import { STORES_PORTEE, STORES_SAUVEGARDE, STORE_FICHIERS } from './db.js';
+import { STORES_PORTEE, STORES_SAUVEGARDE, STORE_FICHIERS, STORE_PHOTOS } from './db.js';
 import { VERSION_SAUVEGARDE, FORMAT_SAUVEGARDE, TAILLE_MAX_SAUVEGARDE } from './constantes.js';
 import { maintenant, nomCle } from './ids.js';
 
@@ -64,6 +64,8 @@ export async function lireProfilsBruts(db, profilIds = null) {
     const tables = await db.lireProfil(p.id);
     const fichiers = await db.lireFichiers(p.id);
     if (fichiers.length) tables[STORE_FICHIERS] = fichiers.map((f) => ({ id: f.id, profil_id: f.profil_id, base64: enBase64(f.octets) }));
+    const photos = await db.lirePhotos(p.id);
+    if (photos.length) tables[STORE_PHOTOS] = photos.map((f) => ({ id: f.id, profil_id: f.profil_id, mime: f.mime, base64: enBase64(f.octets) }));
     res.push({ profil: p, tables });
   }
   return res;
@@ -134,6 +136,16 @@ export function analyserSauvegarde(texte, { profilsExistants = [], profilActifId
     }
     const sansContenu = [...fiches].filter((id) => !contenus.has(id)).length;
     if (sansContenu) avertissements.push(`Profil « ${it.profil.nom} » : ${sansContenu} document(s) sans leur fichier dans cette sauvegarde.`);
+    const attendues = new Set((propres.contenants || []).map((r) => r.photo_id).filter(Boolean));
+    const lues = new Set();
+    for (const r of propres[STORE_PHOTOS] || []) {
+      if (!base64Valide(r.base64) || r.mime !== 'image/jpeg') pb.push(`${STORE_PHOTOS} ${r.id} : image illisible`);
+      if (!attendues.has(r.id)) pb.push(`${STORE_PHOTOS} ${r.id} : image sans contenant`);
+      if (lues.has(r.id)) pb.push(`Identifiant en double dans ${STORE_PHOTOS} : ${r.id}`);
+      lues.add(r.id);
+    }
+    const sansImage = [...attendues].filter((id) => !lues.has(id)).length;
+    if (sansImage) avertissements.push(`Profil « ${it.profil.nom} » : ${sansImage} photo(s) absente(s) de cette sauvegarde.`);
     if (pb.length) return refus('INTEGRITE', `Profil « ${it.profil.nom} » : données incohérentes (${pb.length} problème(s)). Exemple : ${pb[0]}. Restauration refusée.`, { problemes: pb.slice(0, 10) });
     const existant = profilsExistants.find((p) => p.id === pid);
     if (existant && pid !== profilActifId) return refus('PROFIL_NON_ACTIF', messageProfilNonActif(existant.nom));
@@ -141,7 +153,7 @@ export function analyserSauvegarde(texte, { profilsExistants = [], profilActifId
     if (memeNom) return refus('NOM_EN_CONFLIT', messageNomPris(it.profil.nom));
     const n = (s) => (propres[s] || []).length;
     lignes.push({ id: pid, nom: it.profil.nom, action: existant ? 'remplacer' : 'creer', nom_actuel: existant ? existant.nom : null,
-      compteurs: { inventaire: n('inventaire_articles'), contenants: n('contenants'), modeles: n('modeles_perso'), evenements: n('evenements'), documents: n(STORE_FICHIERS) } });
+      compteurs: { inventaire: n('inventaire_articles'), contenants: n('contenants'), modeles: n('modeles_perso'), evenements: n('evenements'), documents: n(STORE_FICHIERS), photos: n(STORE_PHOTOS) } });
     it.tables = propres;
   }
   return { ok: true, sauvegarde: o, apercu: { cree_le: o.cree_le || null, bibliotheque_version: o.bibliotheque_version || null, profils: lignes, avertissements } };
@@ -157,6 +169,18 @@ export async function documentsPerdus(db, analyse) {
     for (const d of (await db.lireProfil(p.id)).documents || []) if (!gardes.has(d.id)) perdus.push(d.nom);
   }
   return perdus;
+}
+
+// Contenants dont la photo présente sur le téléphone serait effacée par la restauration. Rien n'est modifié.
+export async function photosPerdues(db, analyse) {
+  const perdues = [];
+  for (const p of analyse.apercu.profils) {
+    if (p.action !== 'remplacer') continue;
+    const item = analyse.sauvegarde.profils.find((x) => x.profil.id === p.id);
+    const gardees = new Set((item.tables[STORE_PHOTOS] || []).map((r) => r.id));
+    for (const c of (await db.lireProfil(p.id)).contenants || []) if (c.photo_id && !gardees.has(c.photo_id)) perdues.push(c.nom);
+  }
+  return perdues;
 }
 
 // Restaure : copie automatique des profils remplacés, PUIS remplacement en une seule transaction.
@@ -178,7 +202,11 @@ export async function restaurer(db, analyse, { creeLe, profilActifId = null } = 
     copieAuto = { id: 'auto-' + date, cree_le: date, raison: 'avant restauration', contenu: construireSauvegarde(brut, { creeLe: date }) };
     await db.ajouterSauvegardeAuto(copieAuto);
   }
-  await db.remplacerProfils(analyse.sauvegarde.profils.map((it) => ({ profil: it.profil, tables: !it.tables[STORE_FICHIERS] ? it.tables
-    : { ...it.tables, [STORE_FICHIERS]: it.tables[STORE_FICHIERS].map((r) => ({ id: r.id, profil_id: it.profil.id, octets: depuisBase64(r.base64) })) } })));
+  const binaire = (profil, recs) => recs.map(({ base64, ...r }) => ({ ...r, profil_id: profil, octets: depuisBase64(base64) }));
+  await db.remplacerProfils(analyse.sauvegarde.profils.map((it) => {
+    const tables = { ...it.tables };
+    for (const s of [STORE_FICHIERS, STORE_PHOTOS]) if (tables[s]) tables[s] = binaire(it.profil.id, tables[s]);
+    return { profil: it.profil, tables };
+  }));
   return { ok: true, copie_auto: copieAuto ? copieAuto.id : null };
 }

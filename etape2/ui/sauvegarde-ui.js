@@ -1,5 +1,5 @@
 // Sauvegarde, restauration et rappel (étape 2e). La restauration est aussi proposée sur l'écran de bienvenue (4g-0.5). La sauvegarde ne contient QUE le profil actif (choix de Régis, 30/11).
-import { exporterSauvegarde, versTexte, analyserSauvegarde, restaurer, documentsPerdus } from '../src/sauvegarde.js';
+import { exporterSauvegarde, versTexte, analyserSauvegarde, restaurer, documentsPerdus, photosPerdues } from '../src/sauvegarde.js';
 import { rappelSauvegarde, lirePrefs } from '../src/prefs.js';
 
 export const etatSauvegardeInitial = () => ({ apercu: null, message: null, erreur: null });
@@ -31,7 +31,7 @@ async function lireFichierChoisi(ctx, fichier) {
   try {
     const texte = await fichier.text();
     const a = analyserSauvegarde(texte, { profilsExistants: await db.listerProfils(), profilActifId: profilActif(S) });
-    if (!a.ok) { S.sauv.apercu = null; S.sauv.erreur = a.message; } else { a.perdus = await documentsPerdus(db, a); S.sauv.apercu = a; S.sauv.erreur = null; }
+    if (!a.ok) { S.sauv.apercu = null; S.sauv.erreur = a.message; } else { a.perdus = await documentsPerdus(db, a); a.photosPerdues = await photosPerdues(db, a); S.sauv.apercu = a; S.sauv.erreur = null; }
   } catch (e) { S.sauv.apercu = null; S.sauv.erreur = 'Impossible de lire ce fichier : ' + ((e && e.message) || e); }
   S.sauv.message = null; ctx.rendre();
 }
@@ -76,13 +76,15 @@ function blocRestauration(ctx, apercu) {
     apercu ? el('div', { 'data-id': 'apercu-restauration' },
         el('p', {}, 'Sauvegarde créée le ' + (apercu.apercu.cree_le ? dateFr(apercu.apercu.cree_le) : '?') + '. Voici ce qui va se passer :'),
         ...apercu.apercu.profils.map((p) => el('p', { class: 'ligne-apercu', 'data-id': 'apercu-' + p.nom },
-          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents).')),
+          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents' + (p.compteurs.photos ? ', ' + p.compteurs.photos + (p.compteurs.photos > 1 ? ' photos' : ' photo') : '') + ').')),
         ...apercu.apercu.profils.filter((p) => p.action === 'remplacer' && p.nom_actuel !== p.nom).map((p) => el('p', { class: 'alerte', 'data-id': 'nom-repris-' + p.nom },
           'Le profil « ' + p.nom_actuel + ' » reprendra le nom « ' + p.nom + ' », celui de la sauvegarde.')),
         ...apercu.apercu.avertissements.map((t) => el('p', { class: 'alerte', 'data-id': 'avertissement-restauration' }, t)),
         apercu.perdus.length ? el('div', { class: 'alerte', role: 'alert', 'data-id': 'documents-perdus' },
           el('p', {}, apercu.perdus.length + ' document(s) absent(s) de cette sauvegarde seront SUPPRIMÉS : ' + apercu.perdus.join(', ') + '.'),
           el('p', {}, 'Tu ne pourras pas les récupérer depuis l\'application. Pour les garder, annule, puis télécharge-les depuis leur évènement.')) : null,
+        apercu.photosPerdues.length ? el('p', { class: 'alerte', role: 'alert', 'data-id': 'photos-perdues' },
+          'La photo de ' + apercu.photosPerdues.length + ' contenant(s), absente de cette sauvegarde, sera SUPPRIMÉE : ' + apercu.photosPerdues.join(', ') + '.') : null,
         apercu.apercu.profils.some((p) => p.action === 'remplacer') ? el('p', { class: 'note' }, 'Une copie automatique des données remplacées est gardée sur ce téléphone, mais l\'application ne permet pas encore de la reprendre.') : null,
         el('div', { class: 'actions' },
           el('button', { class: 'danger', 'data-id': 'confirmer-restauration', onclick: () => confirmerRestauration(ctx) }, 'Confirmer la restauration'),
@@ -110,7 +112,7 @@ export function sectionSauvegarde(ctx) {
   return el('section', { class: 'carte', 'data-id': 'section-sauvegarde' }, el('h2', {}, 'Sauvegarde'),
     el('p', { 'data-id': 'date-sauvegarde' }, 'Dernière sauvegarde de « ' + nom + ' » : ' + (prefs.derniere_sauvegarde ? dateFr(prefs.derniere_sauvegarde) : 'jamais')),
     el('button', { 'data-id': 'sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder ce profil'),
-    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
+    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers, photos). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde' }, msg) : null,
     el('h2', {}, 'Restaurer une sauvegarde'),
     ...blocRestauration(ctx, apercu));

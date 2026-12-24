@@ -1,6 +1,7 @@
 // Page « Supprimer mon profil » (4g-0.12) : ce qui disparaît, sauvegarde, preuve par le fichier, nom à taper.
 import { verifierPreuve, supprimerProfilVerifie, nomConfirme } from '../src/suppression.js';
 import { faireSauvegarde } from './sauvegarde-ui.js';
+import { nombrePhotos } from '../src/photos.js';
 
 export const etatSuppressionInitial = () => ({ preuve: null, erreurFichier: null, erreur: null, saisie: '' });
 
@@ -46,7 +47,8 @@ export function pageSuppression(ctx) {
     el('h1', {}, 'Supprimer « ' + nom + ' »'),
     el('section', { class: 'carte' },
       el('p', { 'data-id': 'contenu-supprime' }, 'Seront effacés de ce téléphone : ' + [n('inventaire_articles', 'article en inventaire', 'articles en inventaire'),
-        n('contenants', 'contenant', 'contenants'), n('modeles_perso', 'modèle', 'modèles'), n('evenements', 'événement', 'événements'), n('documents', 'document', 'documents')].join(', ') + '.'),
+        n('contenants', 'contenant', 'contenants'), n('modeles_perso', 'modèle', 'modèles'), n('evenements', 'événement', 'événements'), n('documents', 'document', 'documents'),
+        nombrePhotos(S.etat) ? nombrePhotos(S.etat) + (nombrePhotos(S.etat) > 1 ? ' photos' : ' photo') : null].filter(Boolean).join(', ') + '.'),
       el('p', { class: 'alerte' }, 'La suppression est définitive. Seul ton fichier de sauvegarde permettra de retrouver ce profil. Les autres profils ne changent pas.')),
     el('section', { class: 'carte' }, el('h2', {}, '1. Sauvegarder'),
       el('button', { 'data-id': 'suppression-sauvegarder', onclick: () => { R.preuve = null; R.erreurFichier = null; faireSauvegarde(ctx); } }, 'Sauvegarder ce profil'),

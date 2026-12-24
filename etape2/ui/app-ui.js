@@ -15,6 +15,7 @@ import { chercherLieux } from '../src/geocodage.js';
 import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
 import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
+import { reduirePhoto, libererPhotos } from './photos-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -31,7 +32,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   const out = { maintenant: () => new Date().toISOString(), aujourdhui: () => aujourdhuiLocal(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
-    urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), ...outils };
+    urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ...outils };
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).
@@ -49,7 +50,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
-    if (reinit) { S.renommage = null; S.suppr = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
+    if (reinit) { libererPhotos(S, out); S.renommage = null; S.suppr = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
   const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer, apresSuppression });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
@@ -68,6 +69,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   // Après la suppression du profil actif : profil restant ouvert, choix s'il y en a plusieurs, ou écran de bienvenue.
   async function apresSuppression(nom) {
+    libererPhotos(S, out);
     S.etat = null; S.route = 'accueil'; S.menuVue = 'principal'; S.sauv = etatSauvegardeInitial(); S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial();
     S.ecran = 'attente'; S.erreur = null;
     await demarrer();
@@ -77,6 +79,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     rendre();
   }
   async function activer(id) {
+    libererPhotos(S, out);
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
     S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.info = null; rendre();
@@ -229,7 +232,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
   }
   function ecranApp() {
-    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
+    const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, db, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
     majEcran();
   }

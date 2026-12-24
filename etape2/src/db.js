@@ -10,9 +10,11 @@ import { SAUVEGARDES_AUTO_GARDEES } from './constantes.js';
 export const STORES_PORTEE = STORES.filter((s) => s !== 'profils'); // tables propres à un profil
 // Contenu des documents (4g-2) : rangé à part, jamais chargé dans l'état ; lu à la demande, sauvegardé et restauré avec le profil.
 export const STORE_FICHIERS = 'fichiers';
-export const STORES_SAUVEGARDE = [...STORES_PORTEE, STORE_FICHIERS];
-const BASE = [...STORES, STORE_FICHIERS];
-export const VERSION_BASE = 2;
+// Photos (4g-0.14) : même principe que les fichiers (hors de l'état, lues à la demande, sauvegardées avec le profil).
+export const STORE_PHOTOS = 'photos';
+export const STORES_SAUVEGARDE = [...STORES_PORTEE, STORE_FICHIERS, STORE_PHOTOS];
+const BASE = [...STORES, STORE_FICHIERS, STORE_PHOTOS];
+export const VERSION_BASE = 3;
 const AUTRES = ['meta', 'sauvegardes_auto'];
 const CLE = { meta: 'cle' };
 const estPortee = (s) => s !== 'profils';
@@ -66,6 +68,8 @@ export class DbMemoire {
   }
   async lireFichier(pid, id) { const r = this.t.fichiers.get(id); return r && r._p === pid ? nettoyer(r) : null; }
   async lireFichiers(pid) { return [...this.t.fichiers.values()].filter((r) => r._p === pid).map(nettoyer); }
+  async lirePhoto(pid, id) { const r = this.t.photos.get(id); return r && r._p === pid ? nettoyer(r) : null; }
+  async lirePhotos(pid) { return [...this.t.photos.values()].filter((r) => r._p === pid).map(nettoyer); }
   async ecrire(pid, changements, opts = {}) {
     for (const c of changements) verifierChangement(c, pid);
     if (changements.length && pid && this.t.meta.has(marqueSupprime(pid))) throw new Error(MESSAGE_SUPPRIME);
@@ -134,7 +138,7 @@ export class DbIndexedDB {
       const rq = indexedDB.open(this.nom, VERSION_BASE);
       rq.onupgradeneeded = () => {
         const db = rq.result;
-        // Passage de la version 1 à la 2 : on ajoute seulement les magasins absents ; les données existantes ne sont pas touchées.
+        // Passage à une version plus récente : on ajoute seulement les magasins absents ; les données existantes ne sont pas touchées.
         for (const s of [...BASE, ...AUTRES]) {
           if (db.objectStoreNames.contains(s)) continue;
           const os = db.createObjectStore(s, { keyPath: CLE[s] || 'id' });
@@ -180,6 +184,20 @@ export class DbIndexedDB {
     const tx = this._tx([STORE_FICHIERS], 'readonly');
     let res = [];
     tx.objectStore(STORE_FICHIERS).index('_p').getAll(pid).onsuccess = (e) => { res = e.target.result.map(nettoyer); };
+    await this._fin(tx);
+    return res;
+  }
+  async lirePhoto(pid, id) {
+    const tx = this._tx([STORE_PHOTOS], 'readonly');
+    let r = null;
+    tx.objectStore(STORE_PHOTOS).get(id).onsuccess = (e) => { r = e.target.result; };
+    await this._fin(tx);
+    return r && r._p === pid ? nettoyer(r) : null;
+  }
+  async lirePhotos(pid) {
+    const tx = this._tx([STORE_PHOTOS], 'readonly');
+    let res = [];
+    tx.objectStore(STORE_PHOTOS).index('_p').getAll(pid).onsuccess = (e) => { res = e.target.result.map(nettoyer); };
     await this._fin(tx);
     return res;
   }

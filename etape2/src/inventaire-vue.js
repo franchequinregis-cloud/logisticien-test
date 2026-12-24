@@ -95,7 +95,7 @@ export function typesContenants(etat) {
 export function listeContenants(etat) {
   return etat.lister('contenants').map((c) => {
     const t = c.ref_type ? etat.article(c.ref_type) : null;
-    return { id: c.id, nom: c.nom, ref_type: c.ref_type, typeNom: t ? t.nom : 'Type non précisé', mobilise: contenantMobilise(etat, c.id) };
+    return { id: c.id, nom: c.nom, ref_type: c.ref_type, typeNom: t ? t.nom : 'Type non précisé', mobilise: contenantMobilise(etat, c.id), photo_id: c.photo_id || null };
   }).sort(parNom);
 }
 

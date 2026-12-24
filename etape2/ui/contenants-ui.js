@@ -3,9 +3,11 @@ import * as Ops from '../src/operations.js';
 import { planifierRepere } from './repere.js';
 import { listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champTexte, champSelectFiltrable } from './champs.js';
+import { definirPhotoContenant, retirerPhotoContenant } from '../src/photos.js';
+import { vignettePhoto } from './photos-ui.js';
 
-export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, repereEl: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null });
-export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; }
+export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, repereEl: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null, photo: null, retirer: false, enCours: null });
+export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; C.photo = null; C.retirer = false; }
 const refType = (v) => (v === 'AUCUN' ? null : v);
 
 export function pageContenants(ctx) {
@@ -15,6 +17,37 @@ export function pageContenants(ctx) {
   const optionsType = (avecChoisir) => [...(avecChoisir ? [{ v: '', l: 'Choisir…' }] : []),
     ...typesContenants(S.etat).map((t) => ({ v: t.id, l: t.nom })), { v: 'AUCUN', l: 'Autre (type non précisé)' }];
 
+  async function ajouterPhoto(c, fichier) {
+    if (!fichier || C.enCours) return;
+    C.enCours = c.id; C.erreur = null; C.retirer = false; majZone();
+    try {
+      const octets = await ctx.outils.reduirePhoto(fichier);
+      const r = await ctx.ecrire((etat) => definirPhotoContenant(etat, { id: c.id, octets }));
+      if (!r.ok) C.erreur = { id: c.id, message: r.message }; else C.photo = null;
+    } catch (e) { C.erreur = { id: c.id, message: (e && e.message) || String(e) }; }
+    C.enCours = null; majZone();
+  }
+  // Choix de la photo : deux entrées, car Android ne propose pas toujours l'appareil photo avec un simple choix d'image.
+  function panneauPhoto(c) {
+    const entree = (libelle, id, attrs) => el('label', { class: 'bouton sec choix-photo' }, libelle,
+      el('input', { type: 'file', accept: 'image/*', 'data-id': id, disabled: C.enCours ? true : null, ...attrs,
+        onchange: (ev) => ajouterPhoto(c, ev.target.files && ev.target.files[0]) }));
+    if (C.enCours === c.id) return el('p', { class: 'note', role: 'status', 'data-id': 'photo-en-cours' }, 'Enregistrement de la photo…');
+    return el('div', { class: 'confirm', 'data-id': 'panneau-photo-' + c.id },
+      el('div', { class: 'actions' },
+        entree('Prendre une photo', 'photo-appareil-' + c.id, { capture: 'environment' }),
+        entree('Choisir une image', 'photo-galerie-' + c.id, {}),
+        c.photo_id && !C.retirer ? el('button', { class: 'lien risque', 'data-id': 'retirer-photo-' + c.id, onclick: () => { C.retirer = true; majZone(); } }, 'Retirer la photo') : null,
+        el('button', { class: 'lien', 'data-id': 'fermer-photo-' + c.id, onclick: () => { C.photo = null; C.retirer = false; C.erreur = null; majZone(); } }, 'Fermer')),
+      C.retirer ? el('div', { role: 'alert' }, 'Retirer la photo de ce contenant ? ',
+        el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + c.id, onclick: async () => {
+          C.retirer = false;
+          const r = await ctx.ecrire((etat) => retirerPhotoContenant(etat, { id: c.id }));
+          if (!r.ok) C.erreur = { id: c.id, message: r.message }; else C.photo = null;
+          majZone(); } }, 'Oui, retirer'),
+        el('button', { class: 'sec', 'data-id': 'garder-photo-' + c.id, onclick: () => { C.retirer = false; majZone(); } }, 'Non, la garder')) : null);
+  }
+
   function carte(c) {
     const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-contenant-' + c.id });
     const montrer = (m) => { C.erreur = m ? { id: c.id, message: m } : null; erreurNode.textContent = m || ''; };
@@ -22,8 +55,12 @@ export function pageContenants(ctx) {
     const enEdition = C.edition.has(c.id);
     if (!enEdition) {
       return el('div', { class: 'article', 'data-id': 'contenant-' + c.id },
-        el('div', { class: 'article-nom' }, c.nom, el('span', { class: 'badge' + (c.mobilise ? ' mobilise' : ''), 'data-id': 'etat-contenant-' + c.id }, c.mobilise ? 'Mobilisé' : 'Disponible')),
-        el('div', { class: 'note' }, c.typeNom), erreurNode,
+        el('div', { class: 'ligne-contenant' },
+          c.photo_id ? vignettePhoto(ctx, c.photo_id, 'Photo de ' + c.nom, 'vignette-' + c.id) : null,
+          el('div', { class: 'ligne-corps' },
+            el('div', { class: 'article-nom' }, c.nom, el('span', { class: 'badge' + (c.mobilise ? ' mobilise' : ''), 'data-id': 'etat-contenant-' + c.id }, c.mobilise ? 'Mobilisé' : 'Disponible')),
+            el('div', { class: 'note' }, c.typeNom))),
+        erreurNode,
         C.confirmer === c.id
           ? el('div', { class: 'confirm' }, 'Supprimer ce contenant de ton inventaire ? ',
               el('button', { class: 'danger', 'data-id': 'confirmer-suppression-' + c.id, onclick: async () => {
@@ -34,7 +71,9 @@ export function pageContenants(ctx) {
               el('button', { class: 'sec', 'data-id': 'annuler-suppression-' + c.id, onclick: () => { C.confirmer = null; majZone(); } }, 'Annuler'))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
-              el('button', { class: 'lien', 'data-id': 'supprimer-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = c.id; majZone(); } }, 'Supprimer')));
+              el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Changer la photo' : 'Ajouter une photo'),
+              el('button', { class: 'lien', 'data-id': 'supprimer-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = c.id; majZone(); } }, 'Supprimer')),
+        C.photo === c.id && C.confirmer !== c.id ? panneauPhoto(c) : null);
     }
     const b = C.edition.get(c.id);
     return el('div', { class: 'article en-edition', 'data-id': 'contenant-' + c.id },

@@ -1047,7 +1047,8 @@ export function modifierContenant(etat, { id, nom, ref_type }) {
 export function supprimerContenant(etat, { id }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
-  if (!tx.lire('contenants', id)) return refus('CONTENANT_INCONNU', 'Contenant introuvable.');
+  const c = tx.lire('contenants', id);
+  if (!c) return refus('CONTENANT_INCONNU', 'Contenant introuvable.');
   const lignes = tx.lister('checklist_contenants', (x) => x.contenant_id === id);
   const assoc = tx.lister('checklist_besoins', (b) => b.contenant_associe_id === id);
   if (lignes.length || assoc.length) {
@@ -1058,5 +1059,5 @@ export function supprimerContenant(etat, { id }) {
       : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : supprime d\'abord cet évènement des Archives.');
   }
   tx.delete('contenants', id);
-  return termine(tx);
+  return termine(tx, c.photo_id ? { fichiers: [{ store: 'photos', op: 'delete', id: c.photo_id }] } : {});
 }
