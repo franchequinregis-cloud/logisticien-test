@@ -1,4 +1,5 @@
 // Affichage et réduction des photos (4g-0.14). La réduction utilise le navigateur : elle ne se prouve pas dans les tests Node.
+import { listeContenants } from '../src/inventaire-vue.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
 
@@ -30,18 +31,23 @@ export function libererPhotos(S, outils) {
 }
 
 // Image d'une photo : lue dans la base au premier affichage, puis gardée en mémoire (l'identifiant change avec la photo).
-export function vignettePhoto(ctx, photo_id, alt, dataId) {
+export function vignettePhoto(ctx, photo_id, alt, dataId, classe = 'vignette') {
   const { el, S, db, outils } = ctx;
   if (!S.photos) S.photos = new Map();
-  const img = el('img', { class: 'vignette', alt, 'data-id': dataId });
+  const img = el('img', { class: classe, alt, 'data-id': dataId });
   const connue = S.photos.get(photo_id);
   if (connue) { img.setAttribute('src', connue); return img; }
   const profil = S.etat.profilId;
-  db.lirePhoto(profil, photo_id).then((p) => {
+  img.pret = db.lirePhoto(profil, photo_id).then((p) => {
     if (!p || !p.octets) { img.setAttribute('alt', 'Photo introuvable'); return; }
     if (S.etat.profilId !== profil) return;
     if (!S.photos.has(photo_id)) S.photos.set(photo_id, outils.urlFichier(p.octets, p.mime));
     img.setAttribute('src', S.photos.get(photo_id));
   }).catch(() => img.setAttribute('alt', 'Photo illisible'));
   return img;
+}
+
+// Identifiant de contenant de l'Inventaire -> identifiant de sa photo (seulement ceux qui en ont une).
+export function photosParContenant(etat) {
+  return Object.fromEntries(listeContenants(etat).filter((c) => c.photo_id).map((c) => [c.id, c.photo_id]));
 }

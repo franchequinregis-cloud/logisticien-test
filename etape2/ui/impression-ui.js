@@ -4,20 +4,27 @@
 // des imprimantes ni par le service d'impression d'Android), bords de l'image atténués vers le blanc ; titre et informations remontés dans la zone blanche de l'entête
 // (sous la vague, moitié gauche) ; tout s'enchaîne à la suite, sans regroupement de blocs (pas de page quasi blanche) ; marge gauche 1,5 cm, quantité AVANT le nom, éléments « à charger »
 // (contenants du premier niveau et articles hors contenant) au bord gauche, articles et sous-contenants décalés sous le nom (ou la photo) de leur contenant,
-// date « imprimé le … » en bas de chaque page. Photo de contenant : emplacement prévu (outils.photosContenants), vide tant que la fonction photos n'existe pas.
+// date « imprimé le … » en bas de chaque page. Photo de contenant (4g-0.16) :
+// boîte fixe à côté du nom ; « Imprimer » attend que les photos soient lues.
 import { feuilleChecklist } from '../src/impression.js';
 import { texteDates, nomsSports } from './evenements-ui.js';
+import { vignettePhoto, photosParContenant } from './photos-ui.js';
 
 export const IMAGE_ENTETE = 'data/entete-impression.jpg';
 const dateJJMMAAAA = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-'); return j + '/' + m + '/' + a; };
 
 export function pageImpression(ctx, e) {
   const { el, S } = ctx; const E = S.evt; const sports = ctx.donnees.sports || [];
-  const photos = ctx.outils && ctx.outils.photosContenants ? ctx.outils.photosContenants(S.etat) : {};
+  // `outils.photosContenants` (source d'image directe par contenant) reste prioritaire : c'est l'emplacement prévu depuis la 4f.
+  const directes = ctx.outils && ctx.outils.photosContenants ? ctx.outils.photosContenants(S.etat) : {};
+  const photos = { ...photosParContenant(S.etat), ...directes };
+  const attentes = [];
+  const image = (n) => { if (directes[n.contenant_id]) return el('img', { class: 'feuille-photo', src: n.photo, alt: '', 'data-id': 'feuille-photo' });
+    const img = vignettePhoto(ctx, n.photo, '', 'feuille-photo', 'feuille-photo'); if (img.pret) attentes.push(img.pret); return img; };
   const f = feuilleChecklist(S.etat, e.id, { photos });
   const aujourdhui = (ctx.outils && ctx.outils.aujourdhui ? ctx.outils.aujourdhui() : new Date().toISOString()).slice(0, 10);
   const retour = () => { E.impression = false; ctx.rendre(); };
-  const imprimer = () => { if (ctx.outils && ctx.outils.imprimer) ctx.outils.imprimer(); else if (typeof window !== 'undefined' && window.print) window.print(); };
+  const imprimer = async () => { await Promise.all(attentes); if (ctx.outils && ctx.outils.imprimer) ctx.outils.imprimer(); else if (typeof window !== 'undefined' && window.print) window.print(); };
   const caseVide = () => el('span', { class: 'case-papier', 'aria-hidden': 'true' });
   // Ligne d'article : case, puis quantité en gras AVANT le nom (« 2 unités – Flasque souple »), puis variante et note.
   const ligne = (l) => el('div', { class: 'feuille-ligne', 'data-id': 'feuille-ligne' }, caseVide(),
@@ -29,7 +36,7 @@ export function pageImpression(ctx, e) {
   // Contenant : case, photo facultative (dans une boîte fixe : paysage ou portrait, l'image est contenue sans déformation), nom en gras plus grand.
   const bloc = (n) => el('div', { class: 'feuille-contenant niveau-' + n.niveau, 'data-id': 'feuille-contenant' },
     el('div', { class: 'feuille-ligne feuille-titre-contenant' }, caseVide(),
-      n.photo ? el('img', { class: 'feuille-photo', src: n.photo, alt: '', 'data-id': 'feuille-photo' }) : null,
+      n.photo ? image(n) : null,
       el('span', { class: 'feuille-texte' }, el('strong', { class: 'feuille-nom feuille-nom-contenant' }, n.nom),
         el('span', { class: 'feuille-note' }, n.case === 'charge' ? ' — à charger' : ' — présent dans « ' + n.parent_nom + ' »'))),
     el('div', { class: 'feuille-enfants' },

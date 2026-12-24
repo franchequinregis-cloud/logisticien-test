@@ -5,6 +5,7 @@ import * as G from '../src/chargement.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches, texteExemplaires, texteElementsCharges, accordCoche } from './accords.js';
 import { badgeStatut } from './statut-ui.js';
+import { vignettePhoto, photosParContenant } from './photos-ui.js';
 
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -16,6 +17,7 @@ export function vueChargement(h) {
   const delaiLong = (ctx.outils && ctx.outils.dureeAppuiLong) || 500;
   const dureeSignal = (ctx.outils && ctx.outils.dureeSignal) || 300;
   const vibrer = (ctx.outils && ctx.outils.vibrer) || (() => { try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30); } catch (_) { /* vibration indisponible ou désactivée */ } });
+  const photos = photosParContenant(S.etat);
   const horsLignes = data.hors.flatMap((g) => g.lignes);
   const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '');
 
@@ -41,6 +43,7 @@ export function vueChargement(h) {
     const b = el('button', { class: 'case-coche' + (n.charge ? ' chargee' : ''), 'data-id': 'charge-contenant-' + n.id, 'aria-label': (n.charge ? 'Décharger ' : 'Charger ') + n.nom,
       'aria-pressed': n.charge ? 'true' : 'false', disabled: actif ? null : true, onclick: () => basculerContenant(n) }, n.charge ? '✓' : '');
     return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + n.id }, b,
+      photos[n.contenant_id] ? vignettePhoto(ctx, photos[n.contenant_id], 'Photo de ' + n.nom, 'charg-photo-' + n.id, 'vignette petite') : null,
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, n.nom),
         n.pret ? el('span', { class: 'badge ok', 'data-id': 'charg-pret-' + n.id }, 'Prêt à être chargé') : null, el('br'),
         el('span', { class: 'note', 'data-id': 'charg-compteur-' + n.id }, n.vide ? 'Vide' : (n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Aucun article') + (n.sous_contenants ? ' · avec ' + pluriel(n.sous_contenants, 'sous-contenant') : '')),

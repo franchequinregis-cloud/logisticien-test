@@ -11,7 +11,7 @@ export function texteQuantiteFeuille(l) {
   return (l.quantite > 1 || UNITES_MESURE.has(l.unite)) ? formaterQuantite(l.quantite, l.unite || 'unité') : null;
 }
 const ligneFeuille = (l) => ({ nom: l.nom, quantite: texteQuantiteFeuille(l), variante_de: l.est_variante ? l.generique_nom : null, note: l.note || null });
-// `photos` : image facultative par contenant (identifiant de contenant -> source de l'image). Emplacement prévu pour la future fonction photos : sans photo, la feuille est identique.
+// `photos` : image facultative par contenant (identifiant de contenant -> source de l'image). La page y met l'identifiant de la photo ; sans photo, la feuille est identique.
 function noeud(n, niveau, parentNom, photos) {
   return { nom: n.nom, contenant_id: n.contenant_id, niveau, case: niveau === 0 ? 'charge' : 'present', parent_nom: parentNom, photo: photos[n.contenant_id] || null,
     lignes: n.lignes.map(ligneFeuille), sous: n.sous.map((s) => noeud(s, niveau + 1, n.nom, photos)), vide: n.lignes.length === 0 && n.sous.length === 0 };

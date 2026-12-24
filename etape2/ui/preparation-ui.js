@@ -6,6 +6,7 @@ import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
+import { vignettePhoto, photosParContenant } from './photos-ui.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 
 // `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
@@ -20,6 +21,7 @@ export function vuePreparation(h) {
   const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '');
   const aplatir = (noeuds, niveau = 0) => noeuds.flatMap((n) => [{ ...n, niveau }, ...aplatir(n.sous, niveau + 1)]);
   const tous = aplatir(data.contenants);
+  const photos = photosParContenant(S.etat);
   const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
   const nomDestination = (v) => (v === '__hors' ? 'Hors contenant' : (tous.find((n) => n.id === v) || {}).nom);
 
@@ -131,8 +133,10 @@ export function vuePreparation(h) {
     const ouvert = PR.options === n.id; const deplie = estDeplie(n.id);
     const sectionContenant = el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
       el('div', { class: 'entete-groupe' },
-        el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
-          (deplie ? '▾ ' : '▸ ') + n.nom)),
+        el('div', { class: 'titre-photo' },
+          photos[n.contenant_id] ? vignettePhoto(ctx, photos[n.contenant_id], 'Photo de ' + n.nom, 'prep-photo-' + n.id, 'vignette petite') : null,
+          el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
+            (deplie ? '▾ ' : '▸ ') + n.nom))),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
       el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
