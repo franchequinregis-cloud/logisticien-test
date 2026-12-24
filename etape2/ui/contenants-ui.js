@@ -39,6 +39,7 @@ export function pageContenants(ctx) {
         entree('Choisir une image', 'photo-galerie-' + c.id, {}),
         c.photo_id && !C.retirer ? el('button', { class: 'lien risque', 'data-id': 'retirer-photo-' + c.id, onclick: () => { C.retirer = true; majZone(); } }, 'Retirer la photo') : null,
         el('button', { class: 'lien', 'data-id': 'fermer-photo-' + c.id, onclick: () => { C.photo = null; C.retirer = false; C.erreur = null; majZone(); } }, 'Fermer')),
+      el('p', { class: 'note', 'data-id': 'aide-appareil-' + c.id }, 'L’appareil photo ne s’ouvre pas ? Autorise-le pour ton navigateur dans les paramètres du téléphone.'),
       C.retirer ? el('div', { role: 'alert' }, 'Retirer la photo de ce contenant ? ',
         el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + c.id, onclick: async () => {
           C.retirer = false;
@@ -71,7 +72,7 @@ export function pageContenants(ctx) {
               el('button', { class: 'sec', 'data-id': 'annuler-suppression-' + c.id, onclick: () => { C.confirmer = null; majZone(); } }, 'Annuler'))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
-              el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Changer la photo' : 'Ajouter une photo'),
+              el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Gérer la photo' : 'Ajouter une photo'),
               el('button', { class: 'lien', 'data-id': 'supprimer-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = c.id; majZone(); } }, 'Supprimer')),
         C.photo === c.id && C.confirmer !== c.id ? panneauPhoto(c) : null);
     }
