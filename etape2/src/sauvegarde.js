@@ -136,11 +136,11 @@ export function analyserSauvegarde(texte, { profilsExistants = [], profilActifId
     }
     const sansContenu = [...fiches].filter((id) => !contenus.has(id)).length;
     if (sansContenu) avertissements.push(`Profil « ${it.profil.nom} » : ${sansContenu} document(s) sans leur fichier dans cette sauvegarde.`);
-    const attendues = new Set([...(propres.contenants || []), ...(propres.articles_perso || [])].map((r) => r.photo_id).filter(Boolean));
+    const attendues = new Set([...(propres.contenants || []), ...(propres.articles_perso || []), ...(propres.evenements || [])].map((r) => r.photo_id).filter(Boolean));
     const lues = new Set();
     for (const r of propres[STORE_PHOTOS] || []) {
       if (!base64Valide(r.base64) || r.mime !== 'image/jpeg') pb.push(`${STORE_PHOTOS} ${r.id} : image illisible`);
-      if (!attendues.has(r.id)) pb.push(`${STORE_PHOTOS} ${r.id} : image sans contenant ni article`);
+      if (!attendues.has(r.id)) pb.push(`${STORE_PHOTOS} ${r.id} : image sans fiche associée`);
       if (lues.has(r.id)) pb.push(`Identifiant en double dans ${STORE_PHOTOS} : ${r.id}`);
       lues.add(r.id);
     }
@@ -171,7 +171,7 @@ export async function documentsPerdus(db, analyse) {
   return perdus;
 }
 
-// Contenants et variantes dont la photo présente sur le téléphone serait effacée par la restauration. Rien n'est modifié.
+// Contenants, variantes et évènements dont la photo présente sur le téléphone serait effacée par la restauration. Rien n'est modifié.
 export async function photosPerdues(db, analyse) {
   const perdues = [];
   for (const p of analyse.apercu.profils) {
@@ -179,7 +179,7 @@ export async function photosPerdues(db, analyse) {
     const item = analyse.sauvegarde.profils.find((x) => x.profil.id === p.id);
     const gardees = new Set((item.tables[STORE_PHOTOS] || []).map((r) => r.id));
     const tables = await db.lireProfil(p.id);
-    for (const c of [...(tables.contenants || []), ...(tables.articles_perso || [])]) if (c.photo_id && !gardees.has(c.photo_id)) perdues.push(c.nom);
+    for (const c of [...(tables.contenants || []), ...(tables.articles_perso || []), ...(tables.evenements || [])]) if (c.photo_id && !gardees.has(c.photo_id)) perdues.push(c.nom);
   }
   return perdues;
 }

@@ -1,6 +1,7 @@
 // Affichage et réduction des photos (4g-0.14). La réduction utilise le navigateur : elle ne se prouve pas dans les tests Node.
 import { listeContenants } from '../src/inventaire-vue.js';
 import { cleRef, refPerso } from '../src/ids.js';
+import { recadrageCentre } from '../src/cadrage.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
 const CIBLE_VIGNETTE = 120 * 1024;
@@ -47,6 +48,16 @@ export async function reduirePhoto(fichier) {
   const toile = document.createElement('canvas');
   toile.width = Math.max(1, Math.round(image.width * echelle)); toile.height = Math.max(1, Math.round(image.height * echelle));
   peindre(toile, image, 0, 0, image.width, image.height);
+  image.close();
+  return enJpeg(toile, CIBLE);
+}
+
+// Photo d'évènement : redressée, recadrée au centre en 4:3, environ 250 Ko au plus.
+export async function reduirePhotoEvenement(fichier) {
+  const image = await lireImage(fichier);
+  const r = recadrageCentre(image.width, image.height);
+  const toile = document.createElement('canvas'); toile.width = r.sortie.l; toile.height = r.sortie.h;
+  peindre(toile, image, r.x, r.y, r.l, r.h);
   image.close();
   return enJpeg(toile, CIBLE);
 }

@@ -7,6 +7,7 @@ import { nouvelId, maintenant, cleRef, refPerso, nomCle } from './ids.js';
 import * as C from './calculs.js';
 import { validerLocalisation, localisationEffective } from './localisation.js';
 import { validerMeteo } from './meteo.js';
+import { photoEvenementTx } from './photos.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -163,7 +164,9 @@ export function creerEvenement(etat, args) {
   const pid = exigerProfil(etat);
   const tx = new Tx(etat);
   const r = creerEvenementTx(tx, pid, args);
-  return r.ok ? termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id }) : r;
+  if (!r.ok) return r;
+  const ph = photoEvenementTx(etat, tx, r.evenement_id, args.photo);
+  return ph.ok ? termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id, fichiers: ph.fichiers }) : ph;
 }
 // Version « transaction » : permet d'enchaîner d'autres écritures dans la même opération (copie d'une check-list, 4e-2).
 function creerEvenementTx(tx, pid, { nom, date_debut, heure_debut = null, date_fin = null, heure_fin = null, sport_ids, sports, lieu = null, adresse = null, participants = [], localisation = null }) {
@@ -189,6 +192,8 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
   if (src.statut === 'actif') return refus('SOURCE_ACTIVE', 'On ne crée un évènement à partir d\'un autre que s\'il est terminé ou annulé.');
   const r = creerEvenementTx(tx, pid, args);
   if (!r.ok) return r;
+  const ph = photoEvenementTx(etat, tx, r.evenement_id, args.photo); // la photo d'origine n'est pas reprise
+  if (!ph.ok) return ph;
   const clSrc = tx.lister('checklists', (c) => c.evenement_id === source_id)[0];
   let copiees = 0; let ignorees = 0;
   if (clSrc) {
@@ -219,13 +224,13 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
       copiees += 1;
     }
   }
-  return termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id, lignes_copiees: copiees, lignes_ignorees: ignorees });
+  return termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id, lignes_copiees: copiees, lignes_ignorees: ignorees, fichiers: ph.fichiers });
 }
 
 // Modification : seulement un événement actif. Un champ non fourni (undefined) reste inchangé ; null efface
 // date_fin, heures, lieu et adresse. Changer la date ou l'heure de début efface le choix de priorité
 // (l'égalité éventuelle n'est plus forcément la même).
-export function modifierEvenement(etat, { evenement_id, sports, ...champs }) {
+export function modifierEvenement(etat, { evenement_id, sports, photo, ...champs }) {
   if (champs.sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
   const tx = new Tx(etat);
   const e = tx.lire('evenements', evenement_id);
@@ -247,7 +252,8 @@ export function modifierEvenement(etat, { evenement_id, sports, ...champs }) {
   if (!v.ok) return v;
   const debutChange = v.valeurs.date_debut !== e.date_debut || v.valeurs.heure_debut !== (e.heure_debut ?? null);
   tx.put('evenements', { ...e, ...v.valeurs, priorite: debutChange ? null : e.priorite });
-  return termine(tx, { evenement_id });
+  const ph = photoEvenementTx(etat, tx, evenement_id, photo);
+  return ph.ok ? termine(tx, { evenement_id, fichiers: ph.fichiers }) : ph;
 }
 
 // Dernière lecture météo (4g-3) : rangée dans l'évènement, donc sauvegardée, restaurée et supprimée avec lui. Rien d'autre n'est touché.
@@ -820,13 +826,14 @@ export function supprimerEvenements(etat, { evenement_ids }) {
   const cls = new Set(tx.lister('checklists', (c) => ids.has(c.evenement_id)).map((c) => c.id));
   const besoins = new Set(tx.lister('checklist_besoins', (b) => cls.has(b.checklist_id)).map((b) => b.id));
   const documents = tx.lister('documents', (d) => ids.has(d.evenement_id)).map((d) => d.id);
+  const photos = [...ids].map((id) => tx.lire('evenements', id).photo_id).filter(Boolean);
   for (const p of tx.lister('checklist_placements', (x) => besoins.has(x.besoin_id))) tx.delete('checklist_placements', p.id);
   for (const id of besoins) tx.delete('checklist_besoins', id);
   for (const s of ['checklist_contenants', 'checklist_groupes']) for (const r of tx.lister(s, (x) => cls.has(x.checklist_id))) tx.delete(s, r.id);
   for (const id of cls) tx.delete('checklists', id);
   for (const id of documents) tx.delete('documents', id);
   for (const id of ids) tx.delete('evenements', id);
-  return termine(tx, { supprimes: ids.size, documents_supprimes: documents.length, fichiers: documents.map((id) => ({ store: 'fichiers', op: 'delete', id })) });
+  return termine(tx, { supprimes: ids.size, documents_supprimes: documents.length, fichiers: [...documents.map((id) => ({ store: 'fichiers', op: 'delete', id })), ...photos.map((id) => ({ store: 'photos', op: 'delete', id }))] });
 }
 
 // ---------- Étape 2a : articles personnels, lignes d'inventaire, fiches de contenants ----------

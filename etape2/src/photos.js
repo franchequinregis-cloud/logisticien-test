@@ -1,4 +1,4 @@
-// Photos des contenants (4g-0.14) et des variantes d'articles (4g-0.18). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
+// Photos des contenants (4g-0.14), des variantes d'articles (4g-0.18) et des évènements (4g-0.22). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
 // « photos », écrite et supprimée dans la même transaction, et jamais chargée avec le profil. Un nouvel identifiant à chaque changement.
 import { Tx } from './etat.js';
 import { nouvelId } from './ids.js';
@@ -7,7 +7,7 @@ import { formaterTaille } from './documents.js';
 
 const refus = (code, message) => ({ ok: false, code, message });
 // Toutes les fiches qui peuvent porter une photo : la limite du profil est commune.
-const porteurs = (etat) => [...etat.lister('contenants'), ...etat.lister('articles_perso')].filter((x) => x.photo_id);
+const porteurs = (etat) => [...etat.lister('contenants'), ...etat.lister('articles_perso'), ...etat.lister('evenements')].filter((x) => x.photo_id);
 export const totalPhotos = (etat) => porteurs(etat).reduce((t, x) => t + (x.photo_taille || 0), 0);
 export const nombrePhotos = (etat) => porteurs(etat).length;
 
@@ -57,4 +57,13 @@ export function retirerPhotoVariante(etat, { id }) {
   if (!a || !a.variante_de) return refus('VARIANTE_INCONNUE', 'Variante introuvable.');
   if (!a.photo_id) return refus('SANS_PHOTO', 'Cet article n\'a pas de photo.');
   return retirer(tx, 'articles_perso', a);
+}
+
+// Évènement (4g-0.22) : la photo suit la MÊME écriture que la fiche (tout ou rien). « octets » : undefined = inchangée, null = retirée.
+export function photoEvenementTx(etat, tx, id, octets) {
+  if (octets === undefined) return { ok: true, fichiers: [] };
+  const e = tx.lire('evenements', id);
+  if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
+  if (octets === null) return e.photo_id ? retirer(tx, 'evenements', e) : { ok: true, fichiers: [] };
+  return definir(etat, tx, 'evenements', e, octets);
 }

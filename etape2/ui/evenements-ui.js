@@ -1,6 +1,7 @@
 // Écrans des évènements (étape 4a-2) : liste avec Archives repliées, fiche (Informations / Check-lists), formulaire de création et de
 // modification sur BROUILLON (rien n'est enregistré avant « Valider », confirmation avant d'abandonner), annulation avec confirmation,
 // bloc des évènements de l'accueil. La check-list de l'évènement est dans checklist-ui.js (4b) ; les documents (dont GPX) dans documents-ui.js (4g-2) ; la météo dans meteo-ui.js (4g-3).
+import { vignettePhoto, panneauPhoto } from './photos-ui.js';
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
 import * as K from '../src/checklist.js';
@@ -34,9 +35,9 @@ export function texteProgression(p) { return p.requis === 0 ? 'Check-list vide' 
 const STATUT_TEXTE = { termine: 'Terminé', annule: 'Annulé' };
 
 // ---------- Formulaire : brouillon ----------
-function brouillonVide() { return { nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '', gps: '', loc: null }; }
+function brouillonVide() { return { photo: '', nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '', gps: '', loc: null }; }
 function brouillonDe(e) {
-  return { nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
+  return { photo: '', nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
     sport_ids: [...e.sport_ids], lieu: e.lieu || '', adresse: e.adresse || '', participants: [...e.participants], saisieParticipant: '',
     gps: e.localisation && e.localisation.source === 'gps' ? L.texteCoordonnees(e.localisation) : '',
     loc: e.localisation ? { ...e.localisation } : null };
@@ -47,7 +48,7 @@ function ouvrirCreationDepuis(E, e) {
   E.edition = { id: null, depuis: e.id, depuisNom: e.nom, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null;
 }
 export function ouvrirCreation(E) { const b = brouillonVide(); E.edition = { id: null, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null; }
-function ouvrirModification(E, e) { const b = brouillonDe(e); E.edition = { id: e.id, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; }
+function ouvrirModification(E, e) { const b = brouillonDe(e); E.edition = { id: e.id, actuelle: e.photo_id || null, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; }
 const videVersNull = (v) => (String(v || '').trim() === '' ? null : v);
 
 export function pageEvenements(ctx) {
@@ -64,12 +65,21 @@ export function pageEvenements(ctx) {
   return pageListe(ctx);
 }
 
+// ---------- Photo de l'évènement (4g-0.22) ----------
+// Sans photo, rien ne change à l'écran (les icônes de sport viendront avec le graphisme).
+function avecPhoto(ctx, e, dataId, contenu) {
+  if (!e.photo_id) return contenu;
+  const { el } = ctx;
+  return el('span', { class: 'evt-avec-photo' }, vignettePhoto(ctx, e.photo_id, '', dataId, 'vignette evt'), el('span', { class: 'evt-texte' }, ...contenu));
+}
+
 // ---------- Liste ----------
 function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
   const badge = e.statut !== 'actif' ? STATUT_TEXTE[e.statut] : (aCloturer ? 'À clôturer' : null);
   return el('button', { class: 'ligne evenement', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); } },
+    ...[avecPhoto(ctx, e, 'liste-photo-' + e.id, [
     el('span', { class: 'article-nom' }, e.nom),
     badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
     manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
@@ -77,7 +87,7 @@ function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
     el('br'), el('span', { class: 'note' }, texteDates(e)),
     meta ? el('br') : null, meta ? el('span', { class: 'note' }, meta) : null,
     e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null,
-    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null);
+    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null])].flat());
 }
 function pageListe(ctx) {
   const { el, S } = ctx; const E = S.evt;
@@ -214,7 +224,9 @@ function pageFiche(ctx, e) {
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
     el('button', { class: 'lien', 'data-id': 'retour-evenements', onclick: () => { E.detail = null; E.confirmAnnul = false; if (E.meteo && !E.meteo.enCours) E.meteo = null; ctx.rendre(); } }, '← Tous les évènements'),
-    el('h1', {}, e.nom, e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null)),
+    el('div', { class: e.photo_id ? 'titre-evt' : null },
+      e.photo_id ? vignettePhoto(ctx, e.photo_id, '', 'fiche-photo', 'vignette evt titre') : null,
+      el('h1', {}, e.nom, e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null))),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenement' }, msg) : null,
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-evenement' }, erreur) : null,
     el('div', { class: 'segment' }, onglet('infos', 'Informations'), onglet('checklists', 'Check-lists'), onglet('documents', 'Documents')),
@@ -251,25 +263,58 @@ function pageFormulaire(ctx) {
       X.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire-evenement' }, X.global,
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-evenement', onclick: () => { X.global = null; majBarre(); } }, 'OK')) : null,
       confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-evenement' }, 'Abandonner les changements non enregistrés ? ',
-        el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
+        el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; liberer(); E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
         el('button', { class: 'sec', 'data-id': 'continuer-evenement', onclick: () => { X.abandon = false; X.quitter = null; majBarre(); } }, 'Continuer à modifier')) : null].filter(Boolean));
   }
   const toucher = () => { if (X.global) { X.global = null; majBarre(); } };
 
+  // Photo : gardée dans le formulaire (X.octets), écrite seulement par « Valider », avec la fiche. X.octets : undefined = inchangée, null = retirée.
+  const P = X.photo || (X.photo = { ouvert: false, retirer: false, enCours: false, erreur: null, url: null, n: 0 });
+  const zonePhoto = el('div', { 'data-id': 'zone-photo-evt' });
+  const liberer = () => { if (P.url) { ctx.outils.libererUrl(P.url); P.url = null; } };
+  function majPhoto() {
+    const aPhoto = X.octets ? true : (X.octets === null ? false : !!X.actuelle);
+    let apercu = null;
+    if (X.octets) {
+      if (!P.url) P.url = ctx.outils.urlFichier(X.octets, 'image/jpeg');
+      apercu = el('img', { class: 'vignette evt grand', alt: 'Aperçu de la photo', src: P.url, 'data-id': 'apercu-photo-evt' });
+    } else if (aPhoto) apercu = vignettePhoto(ctx, X.actuelle, 'Photo de l\'évènement', 'apercu-photo-evt', 'vignette evt grand');
+    zonePhoto.replaceChildren(...[apercu,
+      P.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-photo-evt' }, P.erreur) : null,
+      P.ouvert ? panneauPhoto(ctx, { cle: 'evt', aPhoto, enCours: P.enCours, retirer: P.retirer, question: 'Retirer la photo de cet évènement ?', surFichier: choisirPhoto,
+        demanderRetrait: () => { P.retirer = true; majPhoto(); }, garder: () => { P.retirer = false; majPhoto(); },
+        confirmer: () => { liberer(); X.octets = X.actuelle ? null : undefined; b.photo = X.actuelle ? 'retiree' : ''; P.ouvert = false; P.retirer = false; P.erreur = null; toucher(); majPhoto(); },
+        fermer: () => { P.ouvert = false; P.retirer = false; P.erreur = null; majPhoto(); } })
+        : el('button', { class: 'sec', 'data-id': 'photo-evenement', onclick: () => { P.ouvert = true; majPhoto(); } }, aPhoto ? 'Gérer la photo' : 'Ajouter une photo')].filter(Boolean));
+  }
+  async function choisirPhoto(fichier) {
+    if (!fichier) return;
+    P.enCours = true; P.erreur = null; majPhoto();
+    try {
+      const octets = await ctx.outils.reduirePhotoEvenement(fichier);
+      if (E.edition !== X) return; // formulaire fermé entre-temps
+      liberer(); X.octets = octets; b.photo = 'nouvelle-' + (++P.n); P.ouvert = false; toucher();
+    } catch (e) { P.erreur = (e && e.message) || String(e); }
+    P.enCours = false; X.majPhoto(); // le formulaire a pu être redessiné pendant l'attente
+  }
+  X.majPhoto = majPhoto;
+  majPhoto();
+
   async function valider() {
+    if (P.enCours) { X.global = 'Patiente : la photo est en cours de préparation.'; return majBarre(); }
     if (String(b.nom).trim() !== '' && !b.date_debut) { X.global = 'Indique la date de début.'; return majBarre(); }
     const saisieGps = String(b.gps || '').trim();
     if (saisieGps && !L.analyserPointGps(saisieGps)) { X.global = MESSAGE_GPS; return majBarre(); }
     const champs = { localisation: localisationDuBrouillon(b), nom: b.nom, date_debut: b.date_debut, heure_debut: videVersNull(b.heure_debut), date_fin: videVersNull(b.date_fin), heure_fin: videVersNull(b.heure_fin),
-      sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants };
+      sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants, photo: X.octets };
     const r = await ctx.ecrire((etat) => (creation ? (X.depuis ? Ops.creerEvenementDepuis(etat, { source_id: X.depuis, ...champs }) : Ops.creerEvenement(etat, champs)) : Ops.modifierEvenement(etat, { evenement_id: X.id, ...champs })));
     if (!r.ok) { X.global = r.message; return majBarre(); }
-    E.edition = null; E.detail = creation ? r.evenement_id : X.id; E.onglet = 'infos';
+    liberer(); E.edition = null; E.detail = creation ? r.evenement_id : X.id; E.onglet = 'infos';
     E.message = creation ? (X.depuis ? 'Évènement créé à partir de « ' + X.depuisNom + ' ».' + (r.lignes_ignorees ? ' ' + r.lignes_ignorees + ' ligne' + (r.lignes_ignorees > 1 ? 's' : '') + ' non reprise' + (r.lignes_ignorees > 1 ? 's' : '') + ' (article introuvable).' : '') : 'Évènement créé.') : 'Évènement modifié.';
     ctx.rendre();
   }
   function annuler() {
-    if (!brouillonEvenementEnCours(E)) { E.edition = null; return ctx.rendre(); }
+    if (!brouillonEvenementEnCours(E)) { liberer(); E.edition = null; return ctx.rendre(); }
     X.abandon = true; majBarre();
   }
 
@@ -385,6 +430,8 @@ function pageFormulaire(ctx) {
     el('section', { class: 'carte' }, texte('nom', 'Nom de l\'évènement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
+    el('section', { class: 'carte', 'data-id': 'photo-evt' }, el('h2', {}, 'Photo (facultative)'),
+      el('p', { class: 'note' }, 'Recadrée au centre au format 4:3. Elle est enregistrée quand tu valides.'), zonePhoto),
     el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
       sports.map((s) => el('label', { class: 'case' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),
@@ -406,16 +453,17 @@ export function blocAccueilEvenements(ctx) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const a = V.accueilEvenements(S.etat, ctx.outils.aujourdhui());
   const ouvrir = (e, id, classe = 'ligne') => el('button', { class: classe, 'data-id': id, onclick: () => ctx.versEvenement(e.id) },
-    el('span', { class: 'article-nom' }, e.nom), el('br'), el('span', { class: 'note' }, texteDates(e)));
+    ...[avecPhoto(ctx, e, id + '-photo', [el('span', { class: 'article-nom' }, e.nom), el('br'), el('span', { class: 'note' }, texteDates(e))])].flat());
   const creer = el('button', { class: a.principal ? 'sec' : null, 'data-id': 'creer-evenement', onclick: () => ctx.versNouvelEvenement() }, 'Créer un évènement');
   return [
     a.principal ? el('section', { class: 'carte', 'data-id': 'accueil-evenement' }, el('h2', {}, a.enCours ? 'Événement en cours' : 'Prochain événement'),
       el('button', { class: 'ligne', 'data-id': 'accueil-principal', onclick: () => ctx.versEvenement(a.principal.id) },
+        ...[avecPhoto(ctx, a.principal, 'accueil-photo', [
         el('span', { class: 'article-nom' }, a.principal.nom), el('br'),
         el('span', { class: 'note' }, [texteDates(a.principal), nomsSports(a.principal, sports).join(', ')].filter(Boolean).join(' · ')), el('br'),
         el('span', { class: 'note', 'data-id': 'accueil-progression' }, texteProgression(V.progressionEvenement(S.etat, a.principal.id))),
         badgeStatut(el, statutEvenement(S.etat, a.principal.id).statut, 'accueil-statut'),
-        texteChargementStatut(statutEvenement(S.etat, a.principal.id)) ? el('span', { class: 'note', 'data-id': 'accueil-chargement' }, ' · ' + texteChargementStatut(statutEvenement(S.etat, a.principal.id))) : null))
+        texteChargementStatut(statutEvenement(S.etat, a.principal.id)) ? el('span', { class: 'note', 'data-id': 'accueil-chargement' }, ' · ' + texteChargementStatut(statutEvenement(S.etat, a.principal.id))) : null])].flat()))
       : el('section', { class: 'carte', 'data-id': 'accueil-aucun' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'), creer),
     a.suivants.length ? el('section', { class: 'carte', 'data-id': 'accueil-suivants' }, el('h2', {}, 'À venir'),

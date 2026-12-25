@@ -23,3 +23,12 @@ export function carre(c) {
 }
 // Côté de l'image gardée : jamais agrandie au-delà de ce que la photo contient.
 export const coteSortie = (c) => Math.max(1, Math.min(COTE_VIGNETTE, Math.round(carre(c).cote)));
+
+// Photo d'évènement (4g-0.22) : recadrage centré automatique en 4:3 (décision du 24/12), 1280 px de large au plus, jamais agrandi.
+export const RAPPORT_EVENEMENT = 4 / 3;
+export const LARGEUR_EVENEMENT = 1280;
+export function recadrageCentre(largeur, hauteur, rapport = RAPPORT_EVENEMENT) {
+  const l = Math.min(largeur, hauteur * rapport); const h = l / rapport;
+  const sortie = Math.max(1, Math.min(LARGEUR_EVENEMENT, Math.round(l)));
+  return { x: (largeur - l) / 2, y: (hauteur - h) / 2, l, h, sortie: { l: sortie, h: Math.max(1, Math.round(sortie / rapport)) } };
+}
