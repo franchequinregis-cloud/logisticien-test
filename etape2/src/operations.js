@@ -1001,12 +1001,13 @@ export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, de
 export function supprimerArticlePerso(etat, { id }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
-  if (!tx.lire('articles_perso', id)) return refus('ARTICLE_INCONNU', 'Article personnel introuvable.');
+  const a = tx.lire('articles_perso', id);
+  if (!a) return refus('ARTICLE_INCONNU', 'Article personnel introuvable.');
   if (articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert dans une check-list ou un modèle : retire-le d\'abord de ces endroits.');
   const inv = C.trouverInventaire(tx, refPerso(id));
   if (inv) tx.delete('inventaire_articles', inv.id);
   tx.delete('articles_perso', id);
-  return termine(tx);
+  return termine(tx, a.photo_id ? { fichiers: [{ store: 'photos', op: 'delete', id: a.photo_id }] } : {});
 }
 
 // Retire un article de l'inventaire (je ne le possède plus). Refusé tant qu'il est coché pour un événement actif.

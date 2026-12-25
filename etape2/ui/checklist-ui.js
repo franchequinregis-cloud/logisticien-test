@@ -173,7 +173,7 @@ export function pageChecklist(ctx, e) {
         el('button', { class: 'sec', 'data-id': 'ligne-plus-' + l.besoin_id, 'aria-label': 'Plus', onclick: () => changerQuantite(l.quantite + 1) }, '+')),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Groupe'), selGroupe),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Note'), champNote),
-      !l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
+      !l.est_contenant && (l.nb_variantes > 0 || l.est_variante) ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
       l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
         onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', q: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
         l.contenant_associe_id ? 'Changer de contenant' : 'Associer un de mes contenants')) : null,

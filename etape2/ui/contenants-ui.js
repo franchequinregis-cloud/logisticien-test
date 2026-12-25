@@ -4,7 +4,7 @@ import { planifierRepere } from './repere.js';
 import { listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champTexte, champSelectFiltrable } from './champs.js';
 import { definirPhotoContenant, retirerPhotoContenant } from '../src/photos.js';
-import { vignettePhoto } from './photos-ui.js';
+import { vignettePhoto, panneauPhoto } from './photos-ui.js';
 
 export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, repereEl: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null, photo: null, retirer: false, enCours: null });
 export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; C.photo = null; C.retirer = false; }
@@ -27,27 +27,15 @@ export function pageContenants(ctx) {
     } catch (e) { C.erreur = { id: c.id, message: (e && e.message) || String(e) }; }
     C.enCours = null; majZone();
   }
-  // Choix de la photo : deux entrées, car Android ne propose pas toujours l'appareil photo avec un simple choix d'image.
-  function panneauPhoto(c) {
-    const entree = (libelle, id, attrs) => el('label', { class: 'bouton sec choix-photo' }, libelle,
-      el('input', { type: 'file', accept: 'image/*', 'data-id': id, disabled: C.enCours ? true : null, ...attrs,
-        onchange: (ev) => ajouterPhoto(c, ev.target.files && ev.target.files[0]) }));
-    if (C.enCours === c.id) return el('p', { class: 'note', role: 'status', 'data-id': 'photo-en-cours' }, 'Enregistrement de la photo…');
-    return el('div', { class: 'confirm', 'data-id': 'panneau-photo-' + c.id },
-      el('div', { class: 'actions' },
-        entree('Prendre une photo', 'photo-appareil-' + c.id, { capture: 'environment' }),
-        entree('Choisir une image', 'photo-galerie-' + c.id, {}),
-        c.photo_id && !C.retirer ? el('button', { class: 'lien risque', 'data-id': 'retirer-photo-' + c.id, onclick: () => { C.retirer = true; majZone(); } }, 'Retirer la photo') : null,
-        el('button', { class: 'lien', 'data-id': 'fermer-photo-' + c.id, onclick: () => { C.photo = null; C.retirer = false; C.erreur = null; majZone(); } }, 'Fermer')),
-      el('p', { class: 'note', 'data-id': 'aide-appareil-' + c.id }, 'L’appareil photo ne s’ouvre pas ? Autorise-le pour ton navigateur dans les paramètres du téléphone.'),
-      C.retirer ? el('div', { role: 'alert' }, 'Retirer la photo de ce contenant ? ',
-        el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + c.id, onclick: async () => {
-          C.retirer = false;
-          const r = await ctx.ecrire((etat) => retirerPhotoContenant(etat, { id: c.id }));
-          if (!r.ok) C.erreur = { id: c.id, message: r.message }; else C.photo = null;
-          majZone(); } }, 'Oui, retirer'),
-        el('button', { class: 'sec', 'data-id': 'garder-photo-' + c.id, onclick: () => { C.retirer = false; majZone(); } }, 'Non, la garder')) : null);
-  }
+  const choixPhoto = (c) => panneauPhoto(ctx, { cle: c.id, aPhoto: !!c.photo_id, enCours: C.enCours === c.id, retirer: C.retirer,
+    question: 'Retirer la photo de ce contenant ?', surFichier: (f) => ajouterPhoto(c, f),
+    demanderRetrait: () => { C.retirer = true; majZone(); }, garder: () => { C.retirer = false; majZone(); },
+    fermer: () => { C.photo = null; C.retirer = false; C.erreur = null; majZone(); },
+    confirmer: async () => {
+      C.retirer = false;
+      const r = await ctx.ecrire((etat) => retirerPhotoContenant(etat, { id: c.id }));
+      if (!r.ok) C.erreur = { id: c.id, message: r.message }; else C.photo = null;
+      majZone(); } });
 
   function carte(c) {
     const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-contenant-' + c.id });
@@ -74,7 +62,7 @@ export function pageContenants(ctx) {
               el('button', { 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
               el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Gérer la photo' : 'Ajouter une photo'),
               el('button', { class: 'lien', 'data-id': 'supprimer-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = c.id; majZone(); } }, 'Supprimer')),
-        C.photo === c.id && C.confirmer !== c.id ? panneauPhoto(c) : null);
+        C.photo === c.id && C.confirmer !== c.id ? choixPhoto(c) : null);
     }
     const b = C.edition.get(c.id);
     return el('div', { class: 'article en-edition', 'data-id': 'contenant-' + c.id },

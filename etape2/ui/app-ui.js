@@ -15,7 +15,7 @@ import { chercherLieux } from '../src/geocodage.js';
 import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
 import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
-import { reduirePhoto, libererPhotos } from './photos-ui.js';
+import { reduirePhoto, ouvrirCadrage, libererPhotos } from './photos-ui.js';
 
 export const ROUTES = [
   { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
@@ -32,7 +32,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   const out = { maintenant: () => new Date().toISOString(), aujourdhui: () => aujourdhuiLocal(), telecharger: () => { throw new Error('Téléchargement indisponible ici.'); },
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
-    urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ...outils };
+    urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ouvrirCadrage, ...outils };
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).

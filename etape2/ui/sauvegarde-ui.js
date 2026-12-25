@@ -84,7 +84,7 @@ function blocRestauration(ctx, apercu) {
           el('p', {}, apercu.perdus.length + ' document(s) absent(s) de cette sauvegarde seront SUPPRIMÉS : ' + apercu.perdus.join(', ') + '.'),
           el('p', {}, 'Tu ne pourras pas les récupérer depuis l\'application. Pour les garder, annule, puis télécharge-les depuis leur évènement.')) : null,
         apercu.photosPerdues.length ? el('p', { class: 'alerte', role: 'alert', 'data-id': 'photos-perdues' },
-          'La photo de ' + apercu.photosPerdues.length + ' contenant(s), absente de cette sauvegarde, sera SUPPRIMÉE : ' + apercu.photosPerdues.join(', ') + '.') : null,
+          'Photo(s) absente(s) de cette sauvegarde, qui sera(ont) SUPPRIMÉE(S) (' + apercu.photosPerdues.length + ') : ' + apercu.photosPerdues.join(', ') + '.') : null,
         apercu.apercu.profils.some((p) => p.action === 'remplacer') ? el('p', { class: 'note' }, 'Une copie automatique des données remplacées est gardée sur ce téléphone, mais l\'application ne permet pas encore de la reprendre.') : null,
         el('div', { class: 'actions' },
           el('button', { class: 'danger', 'data-id': 'confirmer-restauration', onclick: () => confirmerRestauration(ctx) }, 'Confirmer la restauration'),

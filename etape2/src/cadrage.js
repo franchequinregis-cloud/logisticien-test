@@ -1,0 +1,25 @@
+// Géométrie du cadrage carré (4g-0.18), sans navigateur : le carré gardé est décrit en pixels de l'image d'origine.
+export const ZOOM_MAX = 4;
+export const COTE_VIGNETTE = 640;
+const borner = (v, min, max) => Math.min(max, Math.max(min, v));
+
+export const cadrageInitial = (largeur, hauteur) => ({ largeur, hauteur, zoom: 1, cx: largeur / 2, cy: hauteur / 2 });
+// Ramène le zoom et le centre dans les limites : le carré ne sort jamais de l'image.
+function contraindre(c) {
+  const zoom = borner(Number(c.zoom) || 1, 1, ZOOM_MAX);
+  const demi = Math.min(c.largeur, c.hauteur) / zoom / 2;
+  return { ...c, zoom, cx: borner(c.cx, demi, c.largeur - demi), cy: borner(c.cy, demi, c.hauteur - demi) };
+}
+export const zoomer = (c, zoom) => contraindre({ ...c, zoom });
+// La photo suit le doigt : glisser vers la droite montre ce qui est plus à gauche. coteEcran = côté affiché du cadre.
+export function deplacer(c, dx, dy, coteEcran) {
+  if (!(coteEcran > 0)) return c;
+  const k = Math.min(c.largeur, c.hauteur) / c.zoom / coteEcran;
+  return contraindre({ ...c, cx: c.cx - dx * k, cy: c.cy - dy * k });
+}
+export function carre(c) {
+  const cote = Math.min(c.largeur, c.hauteur) / c.zoom;
+  return { x: c.cx - cote / 2, y: c.cy - cote / 2, cote };
+}
+// Côté de l'image gardée : jamais agrandie au-delà de ce que la photo contient.
+export const coteSortie = (c) => Math.max(1, Math.min(COTE_VIGNETTE, Math.round(carre(c).cote)));

@@ -5,6 +5,9 @@ import { UNITES } from '../src/unites.js';
 import { champTexte, champSelect, champStock, champCategorie, categorieFinale } from './champs.js';
 import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
 import { cleRef } from '../src/ids.js';
+import { definirPhotoVariante, retirerPhotoVariante } from '../src/photos.js';
+import { vignettePhoto, panneauPhoto } from './photos-ui.js';
+import { cadrageInitial, zoomer, deplacer, carre, coteSortie, ZOOM_MAX } from '../src/cadrage.js';
 import { planifierRepere } from './repere.js';
 import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite, messageAjout } from '../src/inventaire-vue.js';
 
@@ -18,14 +21,22 @@ export function reinitialiserBrouillons(V) {
   if (V.mode === 'ajout-page') V.mode = 'liste';
   // 4c-3d : en quittant l'onglet, les catégories se replient (elles s'ouvrent seules pour montrer un article ajouté ou une recherche)
   V.ouvertes.clear(); V.ouvertesAjout.clear();
+  fermerCadrage(V); V.photo = null; V.retirerPhoto = false; V.photoEnCours = null;
   if (V.mode === 'creation') V.mode = 'liste';
 }
 export const etatInventaireInitial = () => ({
   mode: 'liste', q: '', qa: '', aReperer: null, repereEl: null, ouvertes: new Set(), ouvertesAjout: new Set(), confirmer: null, ajoutes: 0,
   edition: new Set(), brouillons: new Map(), erreurCarte: null, ajoutesCles: [],
+  photo: null, retirerPhoto: false, photoEnCours: null, cadrage: null,
   sel: new Map(), depuisCarte: false, abandon: false, quitter: null, erreurAjout: null, bandeau: null, bandeauProg: null, bandeauEl: null,
   vue: 'articles', formArticle: nouveauFormArticle(), message: null, cont: etatContenantsInitial() });
 
+// Abandonne le cadrage en cours et libère l'image.
+export function fermerCadrage(V) {
+  if (V.cadrage) V.cadrage.image.fermer();
+  V.cadrage = null;
+  if (V.mode === 'cadrage') V.mode = 'liste';
+}
 const texteStock = (v) => (v === null ? '' : String(v).replace('.', ','));
 
 // ctx : { el, S, ecrire(fabrique) -> Promise<resultat>, rendre() }
@@ -52,7 +63,11 @@ export function pageInventaire(ctx) {
 
     if (!enEdition) {
       const confirmation = V.confirmer === k;
-      return el('div', { class: 'article', 'data-id': 'article-' + k }, nom, mentionVariante, mentionVariantes,
+      const estVariante = !!ligne.variante_de_nom;
+      const titre = ligne.photo_id
+        ? el('div', { class: 'ligne-contenant' }, vignettePhoto(ctx, ligne.photo_id, 'Photo de ' + ligne.nom, 'vignette-' + k), el('div', { class: 'ligne-corps' }, nom, mentionVariante))
+        : [nom, mentionVariante];
+      return el('div', { class: 'article', 'data-id': 'article-' + k }, titre, mentionVariantes,
         ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
         ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
@@ -71,7 +86,9 @@ export function pageInventaire(ctx) {
                 ? el('button', { class: 'sec', 'data-id': 'creer-variante-' + k, onclick: () => {
                     V.sel = new Map([[k, nouveauBloc(ligne.ref, true)]]); V.mode = 'ajout-page'; V.depuisCarte = true; V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Créer une variante')
                 : null,
-              el('button', { class: 'lien', 'data-id': 'retirer-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = k; majZone(); } }, ligne.perso ? 'Supprimer l\'article' : 'Retirer de l\'inventaire')));
+              estVariante ? el('button', { class: 'sec', 'data-id': 'photo-article-' + k, onclick: () => { V.erreurCarte = null; V.retirerPhoto = false; V.photo = V.photo === k ? null : k; majZone(); } }, ligne.photo_id ? 'Gérer la photo' : 'Ajouter une photo') : null,
+              el('button', { class: 'lien', 'data-id': 'retirer-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = k; majZone(); } }, ligne.perso ? 'Supprimer l\'article' : 'Retirer de l\'inventaire')),
+        estVariante && V.photo === k && !confirmation ? choixPhoto(ligne) : null);
     }
 
     // ----- mode modification : les valeurs vivent dans le brouillon, rien n'est enregistré avant « Valider » -----
@@ -133,6 +150,68 @@ export function pageInventaire(ctx) {
       el('div', { class: 'actions' },
         el('button', { 'data-id': 'valider-' + k, onclick: valider }, 'Valider'),
         el('button', { class: 'sec', 'data-id': 'annuler-' + k, onclick: () => { V.edition.delete(k); V.brouillons.delete(k); V.erreurCarte = null; majZone(); } }, 'Annuler')));
+  }
+
+  // ---------- Photo d'une variante (4g-0.18) : choix de l'image, puis cadrage carré ----------
+  const choixPhoto = (ligne) => panneauPhoto(ctx, { cle: ligne.cle, aPhoto: !!ligne.photo_id, enCours: V.photoEnCours === ligne.cle, retirer: V.retirerPhoto,
+    question: 'Retirer la photo de cet article ?', surFichier: (f) => choisirImage(ligne, f),
+    demanderRetrait: () => { V.retirerPhoto = true; majZone(); }, garder: () => { V.retirerPhoto = false; majZone(); },
+    fermer: () => { V.photo = null; V.retirerPhoto = false; V.erreurCarte = null; majZone(); },
+    confirmer: async () => {
+      V.retirerPhoto = false;
+      const r = await ctx.ecrire((etat) => retirerPhotoVariante(etat, { id: ligne.id }));
+      if (!r.ok) V.erreurCarte = { cle: ligne.cle, message: r.message }; else V.photo = null;
+      majZone(); } });
+  async function choisirImage(ligne, fichier) {
+    if (!fichier || V.photoEnCours) return;
+    V.photoEnCours = ligne.cle; V.erreurCarte = null; V.retirerPhoto = false; majZone();
+    try {
+      const image = await ctx.outils.ouvrirCadrage(fichier);
+      // L'écran a pu être quitté pendant la lecture de l'image.
+      if (V.photoEnCours !== ligne.cle || S.inv !== V) { image.fermer(); return; }
+      V.cadrage = { id: ligne.id, cle: ligne.cle, nom: ligne.nom, image, c: cadrageInitial(image.largeur, image.hauteur), erreur: null, enCours: false };
+      V.photoEnCours = null; V.mode = 'cadrage'; ctx.rendre();
+    } catch (e) { V.photoEnCours = null; V.erreurCarte = { cle: ligne.cle, message: (e && e.message) || String(e) }; majZone(); }
+  }
+  function retourCarte() {
+    const k = V.cadrage.cle;
+    fermerCadrage(V); V.aReperer = k; ctx.rendre();
+  }
+  function pageCadrage() {
+    const C = V.cadrage;
+    const toile = el('canvas', { class: 'cadre-photo', width: 640, height: 640, 'data-id': 'cadrage-cadre', role: 'img', 'aria-label': 'Partie de la photo qui sera gardée' });
+    const peindre = () => C.image.dessiner(toile, carre(C.c));
+    let doigt = null;
+    toile.addEventListener('pointerdown', (ev) => { doigt = { x: ev.clientX, y: ev.clientY }; if (toile.setPointerCapture) toile.setPointerCapture(ev.pointerId); });
+    toile.addEventListener('pointermove', (ev) => {
+      if (!doigt) return;
+      C.c = deplacer(C.c, ev.clientX - doigt.x, ev.clientY - doigt.y, toile.clientWidth || 320);
+      doigt = { x: ev.clientX, y: ev.clientY }; peindre();
+    });
+    for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, () => { doigt = null; });
+    const zoom = el('input', { type: 'range', min: 1, max: ZOOM_MAX, step: 0.05, value: String(C.c.zoom), 'aria-label': 'Zoom', 'data-id': 'cadrage-zoom' });
+    zoom.addEventListener('input', (ev) => { C.c = zoomer(C.c, Number(ev.target.value)); peindre(); });
+    const valider = async () => {
+      if (C.enCours) return;
+      C.enCours = true; C.erreur = null; ctx.rendre();
+      try {
+        const octets = await C.image.exporter(carre(C.c), coteSortie(C.c));
+        if (V.cadrage !== C) return;
+        const r = await ctx.ecrire((etat) => definirPhotoVariante(etat, { id: C.id, octets }));
+        if (r.ok) { V.photo = null; return retourCarte(); }
+        C.erreur = r.message;
+      } catch (e) { if (V.cadrage !== C) return; C.erreur = (e && e.message) || String(e); }
+      C.enCours = false; ctx.rendre();
+    };
+    peindre();
+    return el('section', { class: 'carte', 'data-id': 'page-cadrage' }, el('h2', {}, 'Cadrer la photo'),
+      el('p', { class: 'note' }, '« ' + C.nom + ' » : fais glisser la photo et règle le zoom. Seul le carré est gardé.'),
+      toile,
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Zoom'), zoom),
+      el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'cadrage-erreur' }, C.erreur || ''),
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'cadrage-valider', disabled: C.enCours ? true : null, onclick: valider }, C.enCours ? 'Enregistrement…' : 'Valider'),
+        el('button', { class: 'sec', 'data-id': 'cadrage-annuler', onclick: retourCarte }, 'Annuler')));
   }
 
   function zoneListe() {
@@ -314,6 +393,7 @@ export function pageInventaire(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-creation', onclick: () => { V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Annuler')));
   }
 
+  if (V.mode === 'cadrage' && V.cadrage) return el('div', {}, el('h1', {}, 'Inventaire'), pageCadrage());
   if (V.vue === 'contenants') return el('div', {}, el('h1', {}, 'Inventaire'), onglets, pageContenants(ctx));
   if (V.mode === 'creation') return el('div', {}, el('h1', {}, 'Nouvel article'), pageCreation());
   if (V.mode === 'ajout-page') return pageRenseigner();

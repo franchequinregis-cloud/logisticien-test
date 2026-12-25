@@ -39,6 +39,7 @@ export function groupesInventaire(etat, requete = '') {
       variante_de_nom: i.ref.source === 'perso' ? (() => { const p = etat.lire('articles_perso', i.ref.id); const l = p && p.variante_de ? etat.bib.get(p.variante_de) : null; return l ? l.nom : null; })() : null,
       variantes_noms: i.ref.source === 'bibliotheque' ? variantesEnInventaire(etat, i.ref.id).map((v) => v.nom).sort((x, y) => x.localeCompare(y, 'fr')) : [],
       fige: i.ref.source === 'perso' && (articleUtiliseDansEtat(etat, i.ref) || !!(etat.lire('articles_perso', i.ref.id) || {}).variante_de),
+      photo_id: i.ref.source === 'perso' ? (etat.lire('articles_perso', i.ref.id) || {}).photo_id || null : null,
       stock_reel: i.stock_reel, stock_souhaite: i.stock_souhaite, manque: manques.get(cleRef(i.ref)) || 0 });
   }
   return grouper(lignes);

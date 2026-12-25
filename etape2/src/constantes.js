@@ -1,6 +1,6 @@
 // Constantes communes de l'étape 1c.
 export const SCHEMA_VERSION = 1;
-export const VERSION_SAUVEGARDE = 3;                     // 3 = avec les photos (4g-0.14) ; 2 = avec les documents ; 1 et 2 restent lisibles
+export const VERSION_SAUVEGARDE = 4;                     // 4 = photos des variantes (4g-0.18) ; 3 = photos des contenants ; 2 = documents ; 1 à 3 restent lisibles
 export const TAILLE_MAX_DOCUMENT = 10 * 1024 * 1024;     // 10 Mo par fichier (validé le 22/12)
 export const TAILLE_MAX_DOCUMENTS_PROFIL = 15 * 1024 * 1024; // 15 Mo par profil (validé le 22/12)
 export const TAILLE_MAX_PHOTO = 500 * 1024;              // 500 Ko par photo, après réduction

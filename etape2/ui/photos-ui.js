@@ -2,26 +2,52 @@
 import { listeContenants } from '../src/inventaire-vue.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
+const CIBLE_VIGNETTE = 120 * 1024;
 
-// Fichier du téléphone -> JPEG redressé (orientation de l'appareil), 1280 px au plus, environ 250 Ko au plus.
-export async function reduirePhoto(fichier) {
-  let image;
-  try { image = await createImageBitmap(fichier, { imageOrientation: 'from-image' }); }
+async function lireImage(fichier) {
+  try { return await createImageBitmap(fichier, { imageOrientation: 'from-image' }); }
   catch (_) { throw new Error('Format d\'image non lisible ici (essaie une photo JPEG ou PNG).'); }
-  const echelle = Math.min(1, COTE_MAX / Math.max(image.width, image.height));
-  const toile = document.createElement('canvas');
-  toile.width = Math.max(1, Math.round(image.width * echelle)); toile.height = Math.max(1, Math.round(image.height * echelle));
-  const g = toile.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, toile.width, toile.height); // les zones transparentes d'un PNG deviennent blanches
-  g.drawImage(image, 0, 0, toile.width, toile.height);
-  image.close();
+}
+// Toile (fond blanc pour les PNG transparents) -> octets JPEG sous la cible si possible.
+async function enJpeg(toile, cible) {
   let blob = null;
   for (const qualite of [0.82, 0.7, 0.55, 0.4]) {
     blob = await new Promise((ok) => toile.toBlob(ok, 'image/jpeg', qualite));
-    if (blob && blob.size <= CIBLE) break;
+    if (blob && blob.size <= cible) break;
   }
   if (!blob) throw new Error('La photo n\'a pas pu être préparée.');
   return new Uint8Array(await blob.arrayBuffer());
+}
+function peindre(toile, image, x, y, l, h) {
+  const g = toile.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, toile.width, toile.height);
+  g.drawImage(image, x, y, l, h, 0, 0, toile.width, toile.height);
+}
+
+// Image en attente de cadrage (variantes) : dessin du carré choisi, puis export. « fermer » libère la mémoire.
+export async function ouvrirCadrage(fichier) {
+  const image = await lireImage(fichier);
+  return {
+    largeur: image.width, hauteur: image.height,
+    dessiner(toile, c) { peindre(toile, image, c.x, c.y, c.cote, c.cote); },
+    async exporter(c, cote) {
+      const toile = document.createElement('canvas'); toile.width = cote; toile.height = cote;
+      peindre(toile, image, c.x, c.y, c.cote, c.cote);
+      return enJpeg(toile, CIBLE_VIGNETTE);
+    },
+    fermer() { image.close(); },
+  };
+}
+
+// Fichier du téléphone -> JPEG redressé (orientation de l'appareil), 1280 px au plus, environ 250 Ko au plus.
+export async function reduirePhoto(fichier) {
+  const image = await lireImage(fichier);
+  const echelle = Math.min(1, COTE_MAX / Math.max(image.width, image.height));
+  const toile = document.createElement('canvas');
+  toile.width = Math.max(1, Math.round(image.width * echelle)); toile.height = Math.max(1, Math.round(image.height * echelle));
+  peindre(toile, image, 0, 0, image.width, image.height);
+  image.close();
+  return enJpeg(toile, CIBLE);
 }
 
 export function libererPhotos(S, outils) {
@@ -50,4 +76,23 @@ export function vignettePhoto(ctx, photo_id, alt, dataId, classe = 'vignette') {
 // Identifiant de contenant de l'Inventaire -> identifiant de sa photo (seulement ceux qui en ont une).
 export function photosParContenant(etat) {
   return Object.fromEntries(listeContenants(etat).filter((c) => c.photo_id).map((c) => [c.id, c.photo_id]));
+}
+
+// Choix d'une photo, partagé par les contenants et les variantes. Deux entrées : Android ne propose pas toujours l'appareil photo
+// avec un simple choix d'image. « cle » complète les repères des boutons.
+export function panneauPhoto(ctx, { cle, aPhoto, enCours, retirer, question, surFichier, demanderRetrait, garder, confirmer, fermer }) {
+  const { el } = ctx;
+  if (enCours) return el('p', { class: 'note', role: 'status', 'data-id': 'photo-en-cours' }, 'Enregistrement de la photo…');
+  const entree = (libelle, id, attrs) => el('label', { class: 'bouton sec choix-photo' }, libelle,
+    el('input', { type: 'file', accept: 'image/*', 'data-id': id, ...attrs, onchange: (ev) => surFichier(ev.target.files && ev.target.files[0]) }));
+  return el('div', { class: 'confirm', 'data-id': 'panneau-photo-' + cle },
+    el('div', { class: 'actions' },
+      entree('Prendre une photo', 'photo-appareil-' + cle, { capture: 'environment' }),
+      entree('Choisir une image', 'photo-galerie-' + cle, {}),
+      aPhoto && !retirer ? el('button', { class: 'lien risque', 'data-id': 'retirer-photo-' + cle, onclick: demanderRetrait }, 'Retirer la photo') : null,
+      el('button', { class: 'lien', 'data-id': 'fermer-photo-' + cle, onclick: fermer }, 'Fermer')),
+    el('p', { class: 'note', 'data-id': 'aide-appareil-' + cle }, 'L’appareil photo ne s’ouvre pas ? Autorise-le pour ton navigateur dans les paramètres du téléphone.'),
+    retirer ? el('div', { role: 'alert' }, question + ' ',
+      el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + cle, onclick: confirmer }, 'Oui, retirer'),
+      el('button', { class: 'sec', 'data-id': 'garder-photo-' + cle, onclick: garder }, 'Non, la garder')) : null);
 }
