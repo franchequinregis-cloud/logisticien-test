@@ -62,7 +62,7 @@ export function preparationAffichable(vue, checklist_id) {
     const b = parId.get(p.besoin_id); const a = vue.article(b.ref);
     const u = unitesPlacement(a ? a.unite : null, b.quantite_requise, p);
     return { case_unique: caseUnique(a ? a.unite : null, b.quantite_requise), u_requis: u.requis, u_coche: u.coche, u_charge: u.charge, placement_id: p.id, besoin_id: b.id, ref: b.ref, nom: a ? a.nom : '(article inconnu)', unite: a ? a.unite : null, quantite: p.quantite, cochees: p.quantite_cochee, chargees: p.quantite_chargee || 0,
-      complete: p.quantite_cochee >= p.quantite, ...C.infoVariantes(vue, b.ref), note: b.note || null, groupe_id: b.groupe_id ?? null, groupe_nom: b.groupe_id ? (nomGroupe.get(b.groupe_id) || null) : null, _ordre: [p.ordre, b.ordre] };
+      complete: p.quantite_cochee >= p.quantite, ordre_coche: p.ordre_coche || 0, ...C.infoVariantes(vue, b.ref), note: b.note || null, groupe_id: b.groupe_id ?? null, groupe_nom: b.groupe_id ? (nomGroupe.get(b.groupe_id) || null) : null, _ordre: [p.ordre, b.ordre] };
   };
   const trier = (ls) => ls.sort((x, y) => x._ordre[0] - y._ordre[0] || x._ordre[1] - y._ordre[1]).map(({ _ordre, ...r }) => r);
   const cc = vue.lister('checklist_contenants', (x) => x.checklist_id === checklist_id).sort((a, b) => a.ordre - b.ordre);

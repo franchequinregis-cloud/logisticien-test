@@ -139,6 +139,9 @@
   .case-coche.partielle { border-color:#E59C3B; background:#FFF3E0; color:#9A5B00; }
   .case-coche.complete { border-color:#2E8B57; background:#2E8B57; color:#fff; }
   .case-coche:disabled { opacity:.6; }
+  .prep-ligne.eclat { background:#fff4d6; box-shadow:0 0 0 3px var(--champagne); border-radius:8px; }
+  .prep-ligne.faite .prep-texte, .prep-ligne.faite .vignette { opacity:.45; filter:grayscale(1); }
+  .prep-ligne.en-glissement { position:relative; z-index:2; background:#fff4d6; border-radius:8px; }
   .case-coche.appui-long { box-shadow:0 0 0 4px var(--champagne); transform:scale(1.06); }
   .repli { background:none; border:0; padding:4px 0; font:inherit; font-weight:700; color:inherit; text-align:left; cursor:pointer; }
   .repere { background:#fff3c4; box-shadow:0 0 0 3px #e0c25a; border-radius:8px; transition:background .4s; }
@@ -174,6 +177,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=62"></script>
+<script type="module" src="./app.js?v=63"></script>
 </body>
 </html>

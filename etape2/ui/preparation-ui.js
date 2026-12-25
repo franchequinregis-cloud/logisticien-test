@@ -9,9 +9,11 @@ import { texteArticlesCoches } from './accords.js';
 import { vignettePhoto, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
+import * as GL from './glisse.js';
 
 // `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
-export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null });
+export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null,
+  tenues: new Map(), replis: new Map(), bloque: null, appuiLong: null }); // 4g-0.20 : lignes éclairées avant de glisser, replis à venir, appuis suspendus
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
 export function vuePreparation(h) {
@@ -27,13 +29,70 @@ export function vuePreparation(h) {
   const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
   const nomDestination = (v) => (v === '__hors' ? 'Hors contenant' : (tous.find((n) => n.id === v) || {}).nom);
 
+  // ---------- Lignes cochées en bas (4g-0.20) ----------
+  // Une ligne entièrement cochée descend en bas de son contenant (ou de « Hors contenant »), grisée, la dernière cochée en tête. Décochée, elle
+  // reprend sa place. Dans les deux sens : éclairée environ 1 s à son ancienne place, puis elle glisse ; les appuis sont suspendus pendant le glissement.
+  const dureeEclat = (ctx.outils && ctx.outils.dureeEclat) ?? 1000;
+  const dureeGlisse = (ctx.outils && ctx.outils.dureeGlisse) ?? 500;
+  const dureeRepli = (ctx.outils && ctx.outils.dureeRepli) ?? 1000;
+  const glissement = (ctx.outils && ctx.outils.glissement) || GL;
+  // Le redessin remplace les cases : un appui long commencé sur l'ancienne case ne doit plus se déclencher.
+  if (PR.appuiLong) { clearTimeout(PR.appuiLong); PR.appuiLong = null; }
+  const enBas = (l) => (PR.tenues.has(l.placement_id) ? PR.tenues.get(l.placement_id).bas : l.complete);
+  const aFaire = (ls) => ls.filter((l) => !enBas(l));
+  const faites = (ls) => ls.filter(enBas).sort((a, b) => b.ordre_coche - a.ordre_coche);
+  function suspendre() {
+    clearTimeout(PR.bloque);
+    PR.bloque = setTimeout(() => { PR.bloque = null; }, dureeGlisse);
+  }
+  // Un redessin différé ne doit pas tomber sur un autre écran ni sur une saisie en cours (le clavier se fermerait).
+  const visible = () => CL.vue === 'preparation' && CL.mode === 'liste' && !PR.ajout;
+  function lacher(id) {
+    PR.tenues.delete(id);
+    if (!visible()) return;
+    const avant = glissement.mesurer();
+    suspendre(); dessiner();
+    glissement.animer(avant, id, dureeGlisse);
+  }
+  const prets = (donnees) => new Set(aplatir(donnees.contenants).filter((n) => n.pret).map((n) => n.id));
+  // Un contenant qui vient d'être terminé se replie, une fois la ligne arrivée en bas. Une seule fois : on peut le rouvrir ensuite.
+  function prevoirReplis(avant, delai) {
+    const apres = prets(P.preparationAffichable(S.etat, idChecklist()));
+    for (const id of apres) {
+      if (avant.has(id) || !PR.deplies.has(id)) continue;
+      clearTimeout(PR.replis.get(id));
+      const profil = S.etat.profilId; const cl = idChecklist();
+      PR.replis.set(id, setTimeout(() => {
+        PR.replis.delete(id);
+        if (S.etat.profilId !== profil || PR.selection || !prets(P.preparationAffichable(S.etat, cl)).has(id)) return;
+        PR.deplies.delete(id);
+        if (!visible()) return;
+        suspendre(); dessiner(); glissement.montrer('contenant-' + id);
+      }, delai + dureeRepli));
+    }
+  }
+  // Après une écriture sur une ligne : si elle doit changer de côté, on la garde un instant à sa place.
+  function suivreLigne(l, readyAvant) {
+    const id = l.placement_id;
+    const tenue = PR.tenues.get(id);
+    const affichee = tenue ? tenue.bas : l.complete;
+    if (tenue) { clearTimeout(tenue.minuteur); PR.tenues.delete(id); }
+    const p = S.etat.lire('checklist_placements', id);
+    const complete = !!p && p.quantite_cochee >= p.quantite;
+    const bouge = complete !== affichee && !PR.selection;
+    if (bouge) PR.tenues.set(id, { bas: affichee, minuteur: setTimeout(() => lacher(id), dureeEclat) });
+    prevoirReplis(readyAvant, bouge ? dureeEclat + dureeGlisse : 0);
+  }
+
   // ---------- Coche ----------
   async function appui(l) {
+    if (PR.bloque) return;
     PR.erreur = null;
+    const avant = prets(data);
     const r = await ctx.ecrire((etat) => P.cocherSuivant(etat, { placement_id: l.placement_id }));
     if (!r.ok) { PR.erreur = { id: l.placement_id, message: r.message }; CL.message = null; }
     else {
-      CL.erreur = null;
+      CL.erreur = null; suivreLigne(l, avant);
       // Générique coché alors que le profil a des variantes : on propose de préciser l'article (la coche est passée, rien n'a été ajouté à l'inventaire).
       CL.message = r.inventaire_ajoute ? '« ' + l.nom + ' » a été ajouté à ton inventaire (stock non renseigné) : renseigne son stock pour activer le contrôle de réservation.'
         : (r.variantes_disponibles > 0 ? 'Tu as ' + pluriel(r.variantes_disponibles, 'variante') + ' de « ' + l.nom + ' » : touche « Choisir mon article » sous la ligne pour préciser laquelle tu emportes.' : null);
@@ -49,11 +108,12 @@ export function vuePreparation(h) {
     setTimeout(() => { PR.signal = null; if (PR.signalEl) { PR.signalEl.classList.remove('appui-long'); PR.signalEl = null; } }, dureeSignal);
   }
   async function retirerUn(l) {
-    if (l.cochees <= 0) return;
+    if (l.cochees <= 0 || PR.bloque) return;
+    const avant = prets(data);
     signalerAppuiLong(l);
     PR.erreur = null; CL.message = null;
     const r = await ctx.ecrire((etat) => Ops.cocher(etat, { placement_id: l.placement_id, quantite_cochee: l.cochees - 1 }));
-    if (!r.ok) PR.erreur = { id: l.placement_id, message: r.message };
+    if (!r.ok) PR.erreur = { id: l.placement_id, message: r.message }; else suivreLigne(l, avant);
     dessiner();
   }
   function caseCoche(l) {
@@ -64,7 +124,7 @@ export function vuePreparation(h) {
     if (PR.signal === l.placement_id) { b.classList.add('appui-long'); PR.signalEl = b; }
     let minuteur = null; let long = false;
     const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
-    if (!l.case_unique) b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = setTimeout(() => { minuteur = null; long = true; retirerUn(l); }, delaiLong); });
+    if (!l.case_unique) b.addEventListener('pointerdown', () => { long = false; annuler(); minuteur = PR.appuiLong = setTimeout(() => { minuteur = PR.appuiLong = null; long = true; retirerUn(l); }, delaiLong); });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, annuler);
     b.addEventListener('contextmenu', (ev) => { if (ev.preventDefault) ev.preventDefault(); });
     b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
@@ -78,7 +138,8 @@ export function vuePreparation(h) {
       onchange: (ev) => { if (ev.target.checked) sel.set(l.placement_id, l.quantite); else sel.delete(l.placement_id); PR.erreurSelection = null; dessiner(); } }) : null;
     const qte = sel && choisie && l.quantite > 1 && !l.case_unique ? el('input', { type: 'text', inputmode: 'numeric', value: String(sel.get(l.placement_id)), 'aria-label': 'Quantité à déplacer de ' + l.nom, 'data-id': 'sel-qte-' + l.placement_id,
       onchange: (ev) => { const t = String(ev.target.value).trim(); if (/^\d+$/.test(t)) sel.set(l.placement_id, Number(t)); else { PR.erreurSelection = 'Quantité à déplacer : un nombre entier d\'au moins 1.'; dessiner(); } } }) : null;
-    return el('div', { class: 'prep-ligne', 'data-id': 'prepligne-' + l.placement_id },
+    const tenue = PR.tenues.has(l.placement_id);
+    return el('div', { class: 'prep-ligne' + (tenue ? ' eclat' : (l.complete ? ' faite' : '')), 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
       photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'prep-vphoto-' + l.placement_id, 'vignette petite') : null,
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
@@ -120,7 +181,7 @@ export function vuePreparation(h) {
     const veut = !n.present;
     const r = await ctx.ecrire((etat) => Ops.marquerContenantPresent(etat, { checklist_contenant_id: n.id, present: veut }));
     if (!r.ok) { CL.erreur = r.message; CL.message = null; dessiner(); return; }
-    CL.erreur = null;
+    CL.erreur = null; prevoirReplis(prets(data), 0);
     if (veut) {
       const reste = [];
       if (n.requis > n.cochees) reste.push(texteArticlesCoches(n.cochees, n.requis));
@@ -149,9 +210,10 @@ export function vuePreparation(h) {
       deplie ? [
         actif ? el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-options-' + n.id, 'aria-expanded': ouvert ? 'true' : 'false', onclick: () => { PR.options = ouvert ? null : n.id; PR.retrait = null; dessiner(); } }, ouvert ? 'Fermer les options' : 'Options du contenant')) : null,
         ouvert && actif ? panneauOptions(n) : null,
-        n.lignes.map(ligneEl),
+        aFaire(n.lignes).map(ligneEl),
         !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
-        n.sous.map(noeudEl)] : null);
+        n.sous.map(noeudEl),
+        faites(n.lignes).map(ligneEl)] : null);
     if (CL.cibles.contenants.has(n.id)) CL.repereNoeuds.push(sectionContenant); // 4c-3f : contenant qu'on vient d'ajouter
     return sectionContenant;
   }
@@ -247,7 +309,9 @@ export function vuePreparation(h) {
       el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'hors-plier', 'aria-expanded': (PR.selection || PR.horsDeplie) ? 'true' : 'false', disabled: !!PR.selection,
         onclick: () => { PR.horsDeplie = !PR.horsDeplie; dessiner(); } }, ((PR.selection || PR.horsDeplie) ? '▾ ' : '▸ ') + 'Hors contenant')),
       el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, texteArticlesCoches(data.hors_cochees, data.hors_requis)),
-      (PR.selection || PR.horsDeplie) ? data.hors.map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, g.lignes.map(ligneEl))) : null)
+      (PR.selection || PR.horsDeplie) ? [
+        data.hors.filter((g) => aFaire(g.lignes).length).map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, aFaire(g.lignes).map(ligneEl))),
+        faites(data.hors.flatMap((g) => g.lignes)).map(ligneEl)] : null)
       : (data.contenants.length && requis ? el('p', { class: 'note', 'data-id': 'prep-tout-range' }, 'Tout est rangé dans un contenant.') : null),
     !data.contenants.length && !data.hors.length && !data.a_associer.length ? el('p', { class: 'note', 'data-id': 'prep-vide' }, 'La check-list est vide : ajoute des articles ou un modèle dans la vue « Par groupe ».') : null,
     barreDeplacement(),

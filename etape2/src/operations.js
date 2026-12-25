@@ -212,7 +212,7 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
       if (b.contenant_associe_id && !tx.lire('contenants', b.contenant_associe_id)) copie.contenant_associe_id = null;
       tx.put('checklist_besoins', copie);
       for (const p of C.placementsDeBesoin(tx, b.id)) {
-        const { quantite_chargee: _q, ...rp } = p;
+        const { quantite_chargee: _q, ordre_coche: _o, ...rp } = p;
         tx.put('checklist_placements', { ...rp, id: nouvelId(), besoin_id: nid, quantite_cochee: 0,
           checklist_contenant_id: p.checklist_contenant_id && ccValides.has(p.checklist_contenant_id) ? idCc.get(p.checklist_contenant_id) : null });
       }
@@ -493,15 +493,17 @@ export function associerContenant(etat, { besoin_id, contenant_id }) {
 
 // ---------- Placements : déplacer, cocher ----------
 // `chargees` (4d-1) : exemplaires déjà chargés dans le véhicule ; ne vaut que pour « Hors contenant » (cibleId null), ignoré sinon.
-function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre, chargees = 0) {
+// `ordreCoche` (4g-0.20) : rang de la dernière coche complète ; il suit la ligne quand on la déplace (le plus récent en cas de fusion).
+function fusionnerOuCreer(tx, besoin_id, cibleId, quantite, cochees, ordre, chargees = 0, ordreCoche = 0) {
   const ch = cibleId === null ? chargees : 0;
   const existant = tx.lister('checklist_placements', (p) => p.besoin_id === besoin_id && p.checklist_contenant_id === cibleId)[0];
   if (existant) {
-    tx.put('checklist_placements', { ...existant, quantite: existant.quantite + quantite, quantite_cochee: existant.quantite_cochee + cochees, ...(ch ? { quantite_chargee: (existant.quantite_chargee || 0) + ch } : {}) });
+    const rang = Math.max(existant.ordre_coche || 0, ordreCoche);
+    tx.put('checklist_placements', { ...existant, quantite: existant.quantite + quantite, quantite_cochee: existant.quantite_cochee + cochees, ...(rang ? { ordre_coche: rang } : {}), ...(ch ? { quantite_chargee: (existant.quantite_chargee || 0) + ch } : {}) });
     return existant.id;
   }
   const o = ordre || (tx.lister('checklist_placements', (p) => p.checklist_contenant_id === cibleId).reduce((m, p) => Math.max(m, p.ordre), 0) + 1);
-  return tx.put('checklist_placements', { id: nouvelId(), besoin_id, checklist_contenant_id: cibleId, quantite, quantite_cochee: cochees, ordre: o, ...(ch ? { quantite_chargee: ch } : {}) }).id;
+  return tx.put('checklist_placements', { id: nouvelId(), besoin_id, checklist_contenant_id: cibleId, quantite, quantite_cochee: cochees, ordre: o, ...(ordreCoche ? { ordre_coche: ordreCoche } : {}), ...(ch ? { quantite_chargee: ch } : {}) }).id;
 }
 
 // Déplacer tout ou partie d'un placement vers un contenant (null = Hors contenant).
@@ -536,10 +538,10 @@ export function deplacerPlacementTx(tx, { placement_id, vers, quantite, cochees 
   if (vers === null && p.checklist_contenant_id !== null && chargeEffective(tx, tx.lire('checklist_contenants', p.checklist_contenant_id))) chargeesArrivee = q;
   if (q === p.quantite) {
     tx.delete('checklist_placements', p.id);
-    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, p.ordre, chargeesArrivee);
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, p.ordre, chargeesArrivee, p.ordre_coche);
   } else {
     tx.put('checklist_placements', { ...p, quantite: p.quantite - q, quantite_cochee: p.quantite_cochee - c, ...(chargeesP ? { quantite_chargee: chargeesRestantes } : {}) });
-    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, undefined, chargeesArrivee);
+    fusionnerOuCreer(tx, p.besoin_id, vers, q, c, undefined, chargeesArrivee, p.ordre_coche);
   }
   return { ok: true };
 }
@@ -667,7 +669,10 @@ export function cocherTx(tx, { placement_id, quantite_cochee }) {
       }
     }
   }
-  tx.put('checklist_placements', { ...p, quantite_cochee: q });
+  // 4g-0.20 : quand la ligne devient entièrement cochée, elle prend le rang le plus récent (les cochées s'affichent de la dernière à la première).
+  const devientComplete = q >= p.quantite && p.quantite_cochee < p.quantite;
+  const rang = devientComplete ? tx.lister('checklist_placements').reduce((m, x) => Math.max(m, x.ordre_coche || 0), 0) + 1 : null;
+  tx.put('checklist_placements', { ...p, quantite_cochee: q, ...(rang ? { ordre_coche: rang } : {}) });
   return { ok: true, inventaire_ajoute: inventaireAjoute, stock_non_renseigne: stockNonRenseigne, variantes_disponibles: variantesDisponibles };
 }
 
