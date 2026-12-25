@@ -6,7 +6,8 @@ import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
-import { vignettePhoto, photosParContenant } from './photos-ui.js';
+import { vignettePhoto, photosParContenant, photosParVariante } from './photos-ui.js';
+import { cleRef } from '../src/ids.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 
 // `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
@@ -22,6 +23,7 @@ export function vuePreparation(h) {
   const aplatir = (noeuds, niveau = 0) => noeuds.flatMap((n) => [{ ...n, niveau }, ...aplatir(n.sous, niveau + 1)]);
   const tous = aplatir(data.contenants);
   const photos = photosParContenant(S.etat);
+  const photosArticles = photosParVariante(S.etat);
   const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
   const nomDestination = (v) => (v === '__hors' ? 'Hors contenant' : (tous.find((n) => n.id === v) || {}).nom);
 
@@ -78,6 +80,7 @@ export function vuePreparation(h) {
       onchange: (ev) => { const t = String(ev.target.value).trim(); if (/^\d+$/.test(t)) sel.set(l.placement_id, Number(t)); else { PR.erreurSelection = 'Quantité à déplacer : un nombre entier d\'au moins 1.'; dessiner(); } } }) : null;
     return el('div', { class: 'prep-ligne', 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
+      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'prep-vphoto-' + l.placement_id, 'vignette petite') : null,
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
         actif && (l.nb_variantes > 0 || l.est_variante) && !sel ? el('div', {}, el('button', { class: 'lien', 'data-id': 'prep-choisir-' + l.placement_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-coche-' + l.placement_id }, erreur) : null));

@@ -5,7 +5,8 @@ import * as G from '../src/chargement.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches, texteExemplaires, texteElementsCharges, accordCoche } from './accords.js';
 import { badgeStatut } from './statut-ui.js';
-import { vignettePhoto, photosParContenant } from './photos-ui.js';
+import { vignettePhoto, photosParContenant, photosParVariante } from './photos-ui.js';
+import { cleRef } from '../src/ids.js';
 
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -18,6 +19,7 @@ export function vueChargement(h) {
   const dureeSignal = (ctx.outils && ctx.outils.dureeSignal) || 300;
   const vibrer = (ctx.outils && ctx.outils.vibrer) || (() => { try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30); } catch (_) { /* vibration indisponible ou désactivée */ } });
   const photos = photosParContenant(S.etat);
+  const photosArticles = photosParVariante(S.etat);
   const horsLignes = data.hors.flatMap((g) => g.lignes);
   const texteLigne = (l) => formaterQuantite(l.quantite, l.unite || 'unité') + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '');
 
@@ -92,6 +94,7 @@ export function vueChargement(h) {
   function ligneHors(l) {
     const erreur = CH.erreur && CH.erreur.id === l.placement_id ? CH.erreur.message : null;
     return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
+      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'charg-vphoto-' + l.placement_id, 'vignette petite') : null,
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)),
         l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + (l.case_unique ? 'pas encore coché' : texteExemplaires(l.cochees, l.quantite))) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));

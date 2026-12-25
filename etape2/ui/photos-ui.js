@@ -1,5 +1,6 @@
 // Affichage et réduction des photos (4g-0.14). La réduction utilise le navigateur : elle ne se prouve pas dans les tests Node.
 import { listeContenants } from '../src/inventaire-vue.js';
+import { cleRef, refPerso } from '../src/ids.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
 const CIBLE_VIGNETTE = 120 * 1024;
@@ -76,6 +77,11 @@ export function vignettePhoto(ctx, photo_id, alt, dataId, classe = 'vignette') {
 // Identifiant de contenant de l'Inventaire -> identifiant de sa photo (seulement ceux qui en ont une).
 export function photosParContenant(etat) {
   return Object.fromEntries(listeContenants(etat).filter((c) => c.photo_id).map((c) => [c.id, c.photo_id]));
+}
+
+// Photos des variantes, par clé d'article (cleRef) : « Choisir mon article », préparation et chargement (4g-0.19).
+export function photosParVariante(etat) {
+  return Object.fromEntries(etat.lister('articles_perso').filter((a) => a.variante_de && a.photo_id).map((a) => [cleRef(refPerso(a.id)), a.photo_id]));
 }
 
 // Choix d'une photo, partagé par les contenants et les variantes. Deux entrées : Android ne propose pas toujours l'appareil photo

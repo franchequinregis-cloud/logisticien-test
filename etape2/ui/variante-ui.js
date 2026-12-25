@@ -5,6 +5,7 @@ import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
 import { cleRef } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
+import { vignettePhoto, photosParVariante } from './photos-ui.js';
 
 // Ouvre la page pour une ligne.
 export function ouvrirChoisirArticle(CL, S, besoin_id) {
@@ -24,6 +25,8 @@ export function vueChoisirArticle(h) {
   if (max >= 1) { if (!Number.isInteger(C.q) || C.q < 1) C.q = 1; if (C.q > max) C.q = max; }
   const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'choisir-erreur' }, C.erreur || '');
   const unite = ligne.unite || 'unité';
+  const photos = photosParVariante(S.etat);
+  const photoDe = (ref, nom, dataId) => (photos[cleRef(ref)] ? vignettePhoto(ctx, photos[cleRef(ref)], 'Photo de ' + nom, dataId, 'vignette petite') : null);
 
   // ----- nombre d'exemplaires à remplacer -----
   const champQ = el('input', { type: 'text', inputmode: 'numeric', value: String(C.q), 'aria-label': 'Exemplaires à remplacer', 'data-id': 'choisir-q', disabled: max < 1 ? true : null });
@@ -50,8 +53,9 @@ export function vueChoisirArticle(h) {
     const k = cleRef(o.ref); const choisi = C.choix === k;
     return el('button', { class: 'ligne' + (choisi ? ' choisi' : ''), 'data-id': 'choisir-option-' + k, 'aria-pressed': choisi ? 'true' : 'false',
       onclick: () => { C.choix = k; C.erreur = null; dessiner(); } },
-      el('span', { class: 'article-nom' }, o.est_generique ? 'Revenir à l\'article générique' : o.nom), choisi ? el('span', { class: 'badge' }, 'Sélectionné') : null, el('br'),
-      el('span', { class: 'note' }, (o.est_generique ? '« ' + o.nom + ' » · ' : '') + detail(o)));
+      el('div', { class: 'titre-photo' }, photoDe(o.ref, o.nom, 'choisir-photo-' + k),
+        el('div', {}, el('span', { class: 'article-nom' }, o.est_generique ? 'Revenir à l\'article générique' : o.nom), choisi ? el('span', { class: 'badge' }, 'Sélectionné') : null, el('br'),
+          el('span', { class: 'note' }, (o.est_generique ? '« ' + o.nom + ' » · ' : '') + detail(o)))));
   });
 
   // ----- avertissement de manque (non bloquant) : le stock de l'article choisi est renseigné et la check-list en demanderait davantage -----
@@ -81,7 +85,8 @@ export function vueChoisirArticle(h) {
 
   return [retour,
     el('section', { class: 'carte', 'data-id': 'panneau-choisir' }, el('h2', {}, 'Choisir mon article'),
-      el('p', {}, el('span', { class: 'article-nom', 'data-id': 'choisir-nom' }, ligne.nom), ligne.est_variante ? el('span', { class: 'note' }, ' · variante de ' + ligne.generique_nom) : null),
+      el('div', { class: 'titre-photo' }, photoDe(info.courant, ligne.nom, 'choisir-photo-courante'),
+        el('p', {}, el('span', { class: 'article-nom', 'data-id': 'choisir-nom' }, ligne.nom), ligne.est_variante ? el('span', { class: 'note' }, ' · variante de ' + ligne.generique_nom) : null)),
       el('p', { class: 'note', 'data-id': 'choisir-resume' }, formaterQuantite(info.quantite, unite) + ' dans la check-list'
         + (max < info.quantite ? ' · ' + (max ? 'seuls ' + max + ' exemplaire' + (max > 1 ? 's' : '') + ' non coché' + (max > 1 ? 's' : '') + ' peuvent être remplacés' : 'tous cochés') : '')),
       quantite,
