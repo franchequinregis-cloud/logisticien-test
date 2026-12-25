@@ -31,10 +31,10 @@ export function vuePreparation(h) {
 
   // ---------- Lignes cochées en bas (4g-0.20) ----------
   // Une ligne entièrement cochée descend en bas de son contenant (ou de « Hors contenant »), grisée, la dernière cochée en tête. Décochée, elle
-  // reprend sa place. Dans les deux sens : éclairée environ 1 s à son ancienne place, puis elle glisse ; les appuis sont suspendus pendant le glissement.
-  const dureeEclat = (ctx.outils && ctx.outils.dureeEclat) ?? 1000;
-  const dureeGlisse = (ctx.outils && ctx.outils.dureeGlisse) ?? 500;
-  const dureeRepli = (ctx.outils && ctx.outils.dureeRepli) ?? 1000;
+  // reprend sa place. Dans les deux sens : éclairée environ 0,5 s à son ancienne place, puis elle glisse ; les appuis sont suspendus pendant le glissement.
+  const dureeEclat = (ctx.outils && ctx.outils.dureeEclat) ?? 500;
+  const dureeGlisse = (ctx.outils && ctx.outils.dureeGlisse) ?? 400;
+  const dureeRepli = (ctx.outils && ctx.outils.dureeRepli) ?? 600;
   const glissement = (ctx.outils && ctx.outils.glissement) || GL;
   // Le redessin remplace les cases : un appui long commencé sur l'ancienne case ne doit plus se déclencher.
   if (PR.appuiLong) { clearTimeout(PR.appuiLong); PR.appuiLong = null; }
@@ -54,20 +54,28 @@ export function vuePreparation(h) {
     suspendre(); dessiner();
     glissement.animer(avant, id, dureeGlisse);
   }
-  const prets = (donnees) => new Set(aplatir(donnees.contenants).filter((n) => n.pret).map((n) => n.id));
-  // Un contenant qui vient d'être terminé se replie, une fois la ligne arrivée en bas. Une seule fois : on peut le rouvrir ensuite.
+  // « Hors contenant » se replie comme un contenant quand toutes ses lignes sont cochées (4g-0.21).
+  const HORS = '__hors';
+  const prets = (donnees) => {
+    const p = new Set(aplatir(donnees.contenants).filter((n) => n.pret).map((n) => n.id));
+    const libres = donnees.hors.flatMap((g) => g.lignes);
+    if (libres.length && libres.every((l) => l.complete)) p.add(HORS);
+    return p;
+  };
+  const ouvert = (id) => (id === HORS ? PR.horsDeplie : PR.deplies.has(id));
+  // Un contenant (ou « Hors contenant ») qui vient d'être terminé se replie, une fois la ligne arrivée en bas. Une seule fois : on peut le rouvrir ensuite.
   function prevoirReplis(avant, delai) {
     const apres = prets(P.preparationAffichable(S.etat, idChecklist()));
     for (const id of apres) {
-      if (avant.has(id) || !PR.deplies.has(id)) continue;
+      if (avant.has(id) || !ouvert(id)) continue;
       clearTimeout(PR.replis.get(id));
       const profil = S.etat.profilId; const cl = idChecklist();
       PR.replis.set(id, setTimeout(() => {
         PR.replis.delete(id);
         if (S.etat.profilId !== profil || PR.selection || !prets(P.preparationAffichable(S.etat, cl)).has(id)) return;
-        PR.deplies.delete(id);
+        if (id === HORS) PR.horsDeplie = false; else PR.deplies.delete(id);
         if (!visible()) return;
-        suspendre(); dessiner(); glissement.montrer('contenant-' + id);
+        suspendre(); dessiner(); glissement.montrer(id === HORS ? 'hors-plier' : 'contenant-' + id);
       }, delai + dureeRepli));
     }
   }
