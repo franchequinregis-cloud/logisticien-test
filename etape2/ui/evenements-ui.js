@@ -2,6 +2,8 @@
 // modification sur BROUILLON (rien n'est enregistré avant « Valider », confirmation avant d'abandonner), annulation avec confirmation,
 // bloc des évènements de l'accueil. La check-list de l'évènement est dans checklist-ui.js (4b) ; les documents (dont GPX) dans documents-ui.js (4g-2) ; la météo dans meteo-ui.js (4g-3).
 import { vignettePhoto, panneauPhoto } from './photos-ui.js';
+import { cadrageInitial, estEn43, zoomerEvt, deplacerEvt, rectangle, sortieEvt, ZOOM_MAX } from '../src/cadrage.js';
+import { planifierRepere } from './repere.js';
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
 import * as K from '../src/checklist.js';
@@ -18,7 +20,8 @@ import { carteMeteo } from './meteo-ui.js';
 
 const PAS_ARCHIVES = 10; // archives affichées d'emblée, puis à chaque « Voir plus »
 export const etatEvenementsInitial = () => ({ detail: null, onglet: 'infos', edition: null, archives: false, confirmAnnul: false, message: null, erreur: null, cl: null, cloture: null, impression: false, nbArch: PAS_ARCHIVES, selArch: null });
-export function reinitEvenements(E) { E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; E.nbArch = PAS_ARCHIVES; E.selArch = null; E.meteo = null; if (E.doc) E.doc.supprimer = null; }
+function fermerCadrage(X) { if (X && X.cadrage) { X.cadrage.image.fermer(); X.cadrage = null; } }
+export function reinitEvenements(E) { fermerCadrage(E.edition); E.detail = null; E.onglet = 'infos'; E.edition = null; E.archives = false; E.confirmAnnul = false; E.erreur = null; E.cl = null; E.cloture = null; E.impression = false; E.nbArch = PAS_ARCHIVES; E.selArch = null; E.meteo = null; if (E.doc) E.doc.supprimer = null; }
 // Vrai si le formulaire ouvert contient des changements non validés (il faut alors confirmer avant de quitter).
 export function brouillonEvenementEnCours(E) { return !!E.edition && JSON.stringify(E.edition.b) !== E.edition.initial; }
 
@@ -254,6 +257,9 @@ function pageFormulaire(ctx) {
   const { el, S } = ctx; const E = S.evt; const X = E.edition; const b = X.b; const sports = ctx.donnees.sports || [];
   const creation = X.id === null;
 
+  // Photo : gardée dans le formulaire (X.octets), écrite seulement par « Valider », avec la fiche. X.octets : undefined = inchangée, null = retirée.
+  const P = X.photo || (X.photo = { ouvert: false, retirer: false, enCours: false, erreur: null, url: null, n: 0, reperer: false });
+  const liberer = () => { if (P.url) { ctx.outils.libererUrl(P.url); P.url = null; } };
   // Bannière FIXE (erreur de Valider, confirmation d'abandon) collée au-dessus des onglets : visible où qu'on soit dans le formulaire.
   const bandeau = el('div', { 'data-id': 'bandeau-formulaire-evenement' });
   function majBarre() {
@@ -263,15 +269,55 @@ function pageFormulaire(ctx) {
       X.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire-evenement' }, X.global,
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-evenement', onclick: () => { X.global = null; majBarre(); } }, 'OK')) : null,
       confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-evenement' }, 'Abandonner les changements non enregistrés ? ',
-        el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; liberer(); E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
+        el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; liberer(); fermerCadrage(X); E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
         el('button', { class: 'sec', 'data-id': 'continuer-evenement', onclick: () => { X.abandon = false; X.quitter = null; majBarre(); } }, 'Continuer à modifier')) : null].filter(Boolean));
   }
   const toucher = () => { if (X.global) { X.global = null; majBarre(); } };
+  function garderPhoto(octets) { liberer(); X.octets = octets; b.photo = 'nouvelle-' + (++P.n); P.ouvert = false; toucher(); }
 
-  // Photo : gardée dans le formulaire (X.octets), écrite seulement par « Valider », avec la fiche. X.octets : undefined = inchangée, null = retirée.
-  const P = X.photo || (X.photo = { ouvert: false, retirer: false, enCours: false, erreur: null, url: null, n: 0 });
+  // Écran de cadrage (4g-0.23). « Valider » revient au formulaire : rien n'est encore enregistré.
+  function retourFormulaire() { fermerCadrage(X); P.reperer = true; ctx.rendre(); }
+  function pageCadrage() {
+    const C = X.cadrage;
+    const toile = el('canvas', { class: 'cadre-photo evt', width: 640, height: 480, 'data-id': 'cadrage-cadre', role: 'img', 'aria-label': 'Partie de la photo qui sera gardée' });
+    const peindre = () => C.image.dessiner(toile, rectangle(C.c));
+    let doigt = null;
+    toile.addEventListener('pointerdown', (ev) => { doigt = { x: ev.clientX, y: ev.clientY }; if (toile.setPointerCapture) toile.setPointerCapture(ev.pointerId); });
+    toile.addEventListener('pointermove', (ev) => {
+      if (!doigt) return;
+      C.c = deplacerEvt(C.c, ev.clientX - doigt.x, ev.clientY - doigt.y, toile.clientWidth || 320);
+      doigt = { x: ev.clientX, y: ev.clientY }; peindre();
+    });
+    for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, () => { doigt = null; });
+    const zoom = el('input', { type: 'range', min: 1, max: ZOOM_MAX, step: 0.05, value: String(C.c.zoom), 'aria-label': 'Zoom', 'data-id': 'cadrage-zoom' });
+    zoom.addEventListener('input', (ev) => { C.c = zoomerEvt(C.c, Number(ev.target.value)); peindre(); });
+    const valider = async () => {
+      if (C.enCours) return;
+      C.enCours = true; C.erreur = null; ctx.rendre();
+      try {
+        const r = rectangle(C.c);
+        const octets = await C.image.exporter(r, sortieEvt(r));
+        if (E.edition !== X || X.cadrage !== C) return;
+        garderPhoto(octets); return retourFormulaire();
+      } catch (e) { if (E.edition !== X || X.cadrage !== C) return; C.erreur = (e && e.message) || String(e); }
+      C.enCours = false; ctx.rendre();
+    };
+    peindre();
+    return el('section', { class: 'carte', 'data-id': 'page-cadrage' }, el('h2', {}, 'Cadrer la photo'),
+      el('p', { class: 'note' }, 'Fais glisser la photo et règle le zoom. Seul le cadre est gardé.'),
+      toile,
+      el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Zoom'), zoom),
+      el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'cadrage-erreur' }, C.erreur || ''),
+      el('div', { class: 'actions' },
+        el('button', { 'data-id': 'cadrage-valider', disabled: C.enCours ? true : null, onclick: valider }, C.enCours ? 'Préparation…' : 'Valider'),
+        el('button', { class: 'sec', 'data-id': 'cadrage-annuler', onclick: retourFormulaire }, 'Annuler')));
+  }
+  if (X.cadrage) {
+    majBarre(); // la confirmation d'abandon doit rester visible si on touche un onglet pendant le cadrage
+    return el('div', {}, el('h1', {}, creation ? 'Nouvel évènement' : 'Modifier l\'évènement'), pageCadrage(), bandeau);
+  }
+
   const zonePhoto = el('div', { 'data-id': 'zone-photo-evt' });
-  const liberer = () => { if (P.url) { ctx.outils.libererUrl(P.url); P.url = null; } };
   function majPhoto() {
     const aPhoto = X.octets ? true : (X.octets === null ? false : !!X.actuelle);
     let apercu = null;
@@ -287,18 +333,30 @@ function pageFormulaire(ctx) {
         fermer: () => { P.ouvert = false; P.retirer = false; P.erreur = null; majPhoto(); } })
         : el('button', { class: 'sec', 'data-id': 'photo-evenement', onclick: () => { P.ouvert = true; majPhoto(); } }, aPhoto ? 'Gérer la photo' : 'Ajouter une photo')].filter(Boolean));
   }
+  // Photo déjà en 4:3 : gardée telle quelle. Sinon, écran « Cadrer la photo ».
   async function choisirPhoto(fichier) {
-    if (!fichier) return;
+    if (!fichier || P.enCours) return;
     P.enCours = true; P.erreur = null; majPhoto();
+    let image = null;
     try {
-      const octets = await ctx.outils.reduirePhotoEvenement(fichier);
-      if (E.edition !== X) return; // formulaire fermé entre-temps
-      liberer(); X.octets = octets; b.photo = 'nouvelle-' + (++P.n); P.ouvert = false; toucher();
-    } catch (e) { P.erreur = (e && e.message) || String(e); }
+      image = await ctx.outils.ouvrirCadrageEvenement(fichier);
+      if (E.edition !== X) { image.fermer(); return; } // formulaire fermé entre-temps
+      const c = cadrageInitial(image.largeur, image.hauteur);
+      if (!estEn43(image.largeur, image.hauteur)) {
+        X.cadrage = { image, c, erreur: null, enCours: false }; P.enCours = false; P.ouvert = false;
+        return ctx.rendre();
+      }
+      const r = rectangle(c);
+      const octets = await image.exporter(r, sortieEvt(r));
+      image.fermer();
+      if (E.edition !== X) return;
+      garderPhoto(octets);
+    } catch (e) { if (image) image.fermer(); P.erreur = (e && e.message) || String(e); }
     P.enCours = false; X.majPhoto(); // le formulaire a pu être redessiné pendant l'attente
   }
   X.majPhoto = majPhoto;
   majPhoto();
+  const reperer = (n) => { if (P.reperer) { P.reperer = false; planifierRepere(n, ctx.outils); } return n; };
 
   async function valider() {
     if (P.enCours) { X.global = 'Patiente : la photo est en cours de préparation.'; return majBarre(); }
@@ -430,8 +488,8 @@ function pageFormulaire(ctx) {
     el('section', { class: 'carte' }, texte('nom', 'Nom de l\'évènement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
-    el('section', { class: 'carte', 'data-id': 'photo-evt' }, el('h2', {}, 'Photo (facultative)'),
-      el('p', { class: 'note' }, 'Recadrée au centre au format 4:3. Elle est enregistrée quand tu valides.'), zonePhoto),
+    reperer(el('section', { class: 'carte', 'data-id': 'photo-evt' }, el('h2', {}, 'Photo (facultative)'),
+      el('p', { class: 'note' }, 'Format 4:3 : une photo d’un autre format se cadre à la main. Elle est enregistrée quand tu valides l’évènement.'), zonePhoto)),
     el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
       sports.map((s) => el('label', { class: 'case' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),

@@ -47,6 +47,7 @@
   .titre-evt { display:flex; gap:10px; align-items:center; }
   .titre-evt h1 { min-width:0; overflow-wrap:anywhere; }
   .cadre-photo { display:block; width:100%; max-width:320px; aspect-ratio:1; margin:8px auto; border-radius:8px; background:var(--fond); touch-action:none; cursor:move; }
+  .cadre-photo.evt { aspect-ratio:4/3; }
   input[type=range] { width:100%; min-height:44px; }
   .titre-photo { display:flex; align-items:center; gap:8px; min-width:0; }
   label.choix-photo { display:inline-flex; align-items:center; position:relative; min-height:48px; padding:12px 14px; border-radius:10px; background:var(--glacier); cursor:pointer; }
@@ -184,6 +185,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=65"></script>
+<script type="module" src="./app.js?v=66"></script>
 </body>
 </html>

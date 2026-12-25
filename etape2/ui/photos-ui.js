@@ -1,7 +1,6 @@
 // Affichage et réduction des photos (4g-0.14). La réduction utilise le navigateur : elle ne se prouve pas dans les tests Node.
 import { listeContenants } from '../src/inventaire-vue.js';
 import { cleRef, refPerso } from '../src/ids.js';
-import { recadrageCentre } from '../src/cadrage.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
 const CIBLE_VIGNETTE = 120 * 1024;
@@ -52,14 +51,19 @@ export async function reduirePhoto(fichier) {
   return enJpeg(toile, CIBLE);
 }
 
-// Photo d'évènement : redressée, recadrée au centre en 4:3, environ 250 Ko au plus.
-export async function reduirePhotoEvenement(fichier) {
+// Photo d'évènement en attente : dessin puis export du rectangle 4:3 choisi. « fermer » libère la mémoire.
+export async function ouvrirCadrageEvenement(fichier) {
   const image = await lireImage(fichier);
-  const r = recadrageCentre(image.width, image.height);
-  const toile = document.createElement('canvas'); toile.width = r.sortie.l; toile.height = r.sortie.h;
-  peindre(toile, image, r.x, r.y, r.l, r.h);
-  image.close();
-  return enJpeg(toile, CIBLE);
+  return {
+    largeur: image.width, hauteur: image.height,
+    dessiner(toile, r) { peindre(toile, image, r.x, r.y, r.l, r.h); },
+    async exporter(r, sortie) {
+      const toile = document.createElement('canvas'); toile.width = sortie.l; toile.height = sortie.h;
+      peindre(toile, image, r.x, r.y, r.l, r.h);
+      return enJpeg(toile, CIBLE);
+    },
+    fermer() { image.close(); },
+  };
 }
 
 export function libererPhotos(S, outils) {

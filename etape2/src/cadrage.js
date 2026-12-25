@@ -24,11 +24,28 @@ export function carre(c) {
 // Côté de l'image gardée : jamais agrandie au-delà de ce que la photo contient.
 export const coteSortie = (c) => Math.max(1, Math.min(COTE_VIGNETTE, Math.round(carre(c).cote)));
 
-// Photo d'évènement (4g-0.22) : recadrage centré automatique en 4:3 (décision du 24/12), 1280 px de large au plus, jamais agrandi.
+// Photo d'évènement : format 4:3, 1280 px de large au plus, jamais agrandie.
 export const RAPPORT_EVENEMENT = 4 / 3;
 export const LARGEUR_EVENEMENT = 1280;
-export function recadrageCentre(largeur, hauteur, rapport = RAPPORT_EVENEMENT) {
-  const l = Math.min(largeur, hauteur * rapport); const h = l / rapport;
-  const sortie = Math.max(1, Math.min(LARGEUR_EVENEMENT, Math.round(l)));
-  return { x: (largeur - l) / 2, y: (hauteur - h) / 2, l, h, sortie: { l: sortie, h: Math.max(1, Math.round(sortie / rapport)) } };
+
+// Cadrage à la main en 4:3 (4g-0.23). Fonctions séparées : le cadrage carré des variantes reste tel quel.
+export const estEn43 = (largeur, hauteur) => Math.abs(largeur / hauteur / RAPPORT_EVENEMENT - 1) <= 0.01; // à 1 % près : rien à choisir
+function contraindreEvt(c) {
+  const zoom = borner(Number(c.zoom) || 1, 1, ZOOM_MAX);
+  const demiL = Math.min(c.largeur, c.hauteur * RAPPORT_EVENEMENT) / zoom / 2; const demiH = demiL / RAPPORT_EVENEMENT;
+  return { ...c, zoom, cx: borner(c.cx, demiL, c.largeur - demiL), cy: borner(c.cy, demiH, c.hauteur - demiH) };
+}
+export const zoomerEvt = (c, zoom) => contraindreEvt({ ...c, zoom });
+export function rectangle(c) {
+  const l = Math.min(c.largeur, c.hauteur * RAPPORT_EVENEMENT) / c.zoom; const h = l / RAPPORT_EVENEMENT;
+  return { x: c.cx - l / 2, y: c.cy - h / 2, l, h };
+}
+export function deplacerEvt(c, dx, dy, largeurEcran) {
+  if (!(largeurEcran > 0)) return c;
+  const k = rectangle(c).l / largeurEcran;
+  return contraindreEvt({ ...c, cx: c.cx - dx * k, cy: c.cy - dy * k });
+}
+export function sortieEvt(r) {
+  const l = Math.max(1, Math.min(LARGEUR_EVENEMENT, Math.round(r.l)));
+  return { l, h: Math.max(1, Math.round(l / RAPPORT_EVENEMENT)) };
 }
