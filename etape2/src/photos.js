@@ -1,4 +1,4 @@
-// Photos des contenants (4g-0.14), des variantes d'articles (4g-0.18) et des évènements (4g-0.22). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
+// Photos des contenants (4g-0.14), des variantes d'articles (4g-0.18), des évènements (4g-0.22) et des modèles personnels (4g-0.24). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
 // « photos », écrite et supprimée dans la même transaction, et jamais chargée avec le profil. Un nouvel identifiant à chaque changement.
 import { Tx } from './etat.js';
 import { nouvelId } from './ids.js';
@@ -7,7 +7,7 @@ import { formaterTaille } from './documents.js';
 
 const refus = (code, message) => ({ ok: false, code, message });
 // Toutes les fiches qui peuvent porter une photo : la limite du profil est commune.
-const porteurs = (etat) => [...etat.lister('contenants'), ...etat.lister('articles_perso'), ...etat.lister('evenements')].filter((x) => x.photo_id);
+const porteurs = (etat) => [...etat.lister('contenants'), ...etat.lister('articles_perso'), ...etat.lister('evenements'), ...etat.lister('modeles_perso')].filter((x) => x.photo_id);
 export const totalPhotos = (etat) => porteurs(etat).reduce((t, x) => t + (x.photo_taille || 0), 0);
 export const nombrePhotos = (etat) => porteurs(etat).length;
 
@@ -66,4 +66,13 @@ export function photoEvenementTx(etat, tx, id, octets) {
   if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
   if (octets === null) return e.photo_id ? retirer(tx, 'evenements', e) : { ok: true, fichiers: [] };
   return definir(etat, tx, 'evenements', e, octets);
+}
+
+// Modèle personnel (4g-0.24) : même principe que l'évènement. Les modèles de référence et les modèles partagés n'ont pas de photo.
+export function photoModeleTx(etat, tx, id, octets) {
+  if (octets === undefined) return { ok: true, fichiers: [] };
+  const m = tx.lire('modeles_perso', id);
+  if (!m) return refus('MODELE_INCONNU', 'Modèle introuvable.');
+  if (octets === null) return m.photo_id ? retirer(tx, 'modeles_perso', m) : { ok: true, fichiers: [] };
+  return definir(etat, tx, 'modeles_perso', m, octets);
 }

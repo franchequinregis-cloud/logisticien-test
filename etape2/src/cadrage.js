@@ -29,15 +29,17 @@ export const RAPPORT_EVENEMENT = 4 / 3;
 export const LARGEUR_EVENEMENT = 1280;
 
 // Cadrage à la main en 4:3 (4g-0.23). Fonctions séparées : le cadrage carré des variantes reste tel quel.
-export const estEn43 = (largeur, hauteur) => Math.abs(largeur / hauteur / RAPPORT_EVENEMENT - 1) <= 0.01; // à 1 % près : rien à choisir
+export const RAPPORT_MODELE = 3 / 2; // format des aquarelles des modèles (4g-0.24)
+export const estAuFormat = (largeur, hauteur, rapport = RAPPORT_EVENEMENT) => Math.abs(largeur / hauteur / rapport - 1) <= 0.01; // à 1 % près : rien à choisir
+const rapportDe = (c) => c.rapport || RAPPORT_EVENEMENT;
 function contraindreEvt(c) {
   const zoom = borner(Number(c.zoom) || 1, 1, ZOOM_MAX);
-  const demiL = Math.min(c.largeur, c.hauteur * RAPPORT_EVENEMENT) / zoom / 2; const demiH = demiL / RAPPORT_EVENEMENT;
+  const demiL = Math.min(c.largeur, c.hauteur * rapportDe(c)) / zoom / 2; const demiH = demiL / rapportDe(c);
   return { ...c, zoom, cx: borner(c.cx, demiL, c.largeur - demiL), cy: borner(c.cy, demiH, c.hauteur - demiH) };
 }
 export const zoomerEvt = (c, zoom) => contraindreEvt({ ...c, zoom });
 export function rectangle(c) {
-  const l = Math.min(c.largeur, c.hauteur * RAPPORT_EVENEMENT) / c.zoom; const h = l / RAPPORT_EVENEMENT;
+  const l = Math.min(c.largeur, c.hauteur * rapportDe(c)) / c.zoom; const h = l / rapportDe(c);
   return { x: c.cx - l / 2, y: c.cy - h / 2, l, h };
 }
 export function deplacerEvt(c, dx, dy, largeurEcran) {
@@ -45,7 +47,7 @@ export function deplacerEvt(c, dx, dy, largeurEcran) {
   const k = rectangle(c).l / largeurEcran;
   return contraindreEvt({ ...c, cx: c.cx - dx * k, cy: c.cy - dy * k });
 }
-export function sortieEvt(r) {
+export function sortieEvt(r, rapport = RAPPORT_EVENEMENT) {
   const l = Math.max(1, Math.min(LARGEUR_EVENEMENT, Math.round(r.l)));
-  return { l, h: Math.max(1, Math.round(l / RAPPORT_EVENEMENT)) };
+  return { l, h: Math.max(1, Math.round(l / rapport)) };
 }

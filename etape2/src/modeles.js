@@ -10,6 +10,7 @@ import { nouvelId, maintenant, nomCle } from './ids.js';
 import { lirePrefs } from './prefs.js';
 import { correspond } from './inventaire-vue.js';
 import { uniteEntiere } from './unites.js';
+import { photoModeleTx } from './photos.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -293,7 +294,7 @@ export function copierModeleReference(etat, { modele, sports }) {
 
 // « Valider » : remplace l'en-tête et le contenu du modèle par le brouillon, en une seule écriture.
 // Favori, origine, dates de création / réception et dernier usage viennent toujours du modèle enregistré.
-export function enregistrerModele(etat, { id, brouillon, sports }) {
+export function enregistrerModele(etat, { id, brouillon, sports, photo }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
   const cur = tx.lire('modeles_perso', id);
@@ -306,9 +307,11 @@ export function enregistrerModele(etat, { id, brouillon, sports }) {
     groupes: m.groupes.map((g) => ({ id: g.id, nom: g.nom.trim(), ordre: g.ordre, ...(g.hors_groupe ? { hors_groupe: true } : {}),
       lignes: g.lignes.map((l) => ({ id: l.id, ref: { source: l.ref.source, id: l.ref.id }, quantite: l.quantite, statut: l.statut, note: l.note || null })) })),
   };
-  if (!brouillonModifie(cur, { id, ...propre })) return termine(tx, { id, inchange: true });
+  const contenu = brouillonModifie(cur, { id, ...propre });
+  if (!contenu && (photo === undefined || (photo === null && !cur.photo_id))) return termine(tx, { id, inchange: true });
   tx.put('modeles_perso', { ...cur, ...propre, modifie_le: maintenant() });
-  return termine(tx, { id });
+  const p = photoModeleTx(etat, tx, id, photo); if (!p.ok) return p; // refus : rien n'est écrit
+  return termine(tx, { id, fichiers: p.fichiers });
 }
 
 function sansRecent(recents, source, id) { return recents.filter((r) => !(r.source === source && r.id === id)); }
@@ -316,13 +319,15 @@ function sansRecent(recents, source, id) { return recents.filter((r) => !(r.sour
 export function supprimerModele(etat, { id }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
-  if (!tx.lire('modeles_perso', id)) return refus('MODELE_INCONNU', 'Modèle introuvable.');
+  const m = tx.lire('modeles_perso', id);
+  if (!m) return refus('MODELE_INCONNU', 'Modèle introuvable.');
   tx.delete('modeles_perso', id);
+  const fichiers = m.photo_id ? [{ store: 'photos', op: 'delete', id: m.photo_id }] : [];
   const prefs = lirePrefs(etat);
   if (prefs.recents.some((r) => r.source === 'perso' && r.id === id)) {
     tx.put('preferences', { ...prefs, recents: sansRecent(prefs.recents, 'perso', id), id: etat.profilId, profil_id: etat.profilId });
   }
-  return termine(tx);
+  return termine(tx, { fichiers });
 }
 
 export function definirFavoriPerso(etat, { id, favori }) {

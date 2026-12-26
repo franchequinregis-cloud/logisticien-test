@@ -7,19 +7,29 @@ import { cleRef } from '../src/ids.js';
 import { champTexte, champSelect } from './champs.js';
 import { brancherGlisser } from './glisser.js';
 import { planifierReperes } from './repere.js';
+import { champPhoto, fermerCadrage } from './photo-formulaire.js';
+import { RAPPORT_MODELE } from '../src/cadrage.js';
 
 const HORS = '__hors__';
 
 export function demarrerEdition(V, modele) {
   V.edition = { id: modele.id, b: M.brouillonDe(modele), ligne: null, ajout: null, ouvertes: new Set(), erreurs: new Map(), global: null,
-    confirmSuppr: null, destSuppr: '', abandon: false, quitter: null, nomGroupe: '', cibleLignes: new Set(), cibleGroupe: null, repereNoeuds: [] };
+    confirmSuppr: null, destSuppr: '', abandon: false, quitter: null, nomGroupe: '', cibleLignes: new Set(), cibleGroupe: null, repereNoeuds: [], actuelle: modele.photo_id || null, octets: undefined };
   V.confirmer = false;
 }
 // Vrai si on édite un modèle dont le brouillon diffère de l'enregistré (il faut alors confirmer avant de quitter).
 export function brouillonEnCours(V, etat) {
   if (!V.edition) return false;
   const m = etat.lire('modeles_perso', V.edition.id);
-  return !!m && M.brouillonModifie(m, V.edition.b);
+  return !!m && (V.edition.octets !== undefined || M.brouillonModifie(m, V.edition.b));
+}
+
+// Libère l'image en attente de cadrage et l'aperçu : à appeler dès que le formulaire est abandonné.
+export function fermerEdition(V, outils) {
+  const E = V.edition; if (!E) return;
+  fermerCadrage(E);
+  if (E.photo && E.photo.url) { if (outils) outils.libererUrl(E.photo.url); E.photo.url = null; }
+  V.edition = null;
 }
 
 export function pageEdition(ctx) {
@@ -38,13 +48,14 @@ export function pageEdition(ctx) {
   const bandeau = el('div', { 'data-id': 'bandeau-edition' });
   const effacerGlobal = () => { if (E.global) { E.global = null; majBarre(); } };
   async function valider() {
-    const r = await ctx.ecrire((etat) => M.enregistrerModele(etat, { id: E.id, brouillon: b, sports }));
+    if (E.photo && E.photo.enCours) { E.global = 'Patiente : la photo est en cours de préparation.'; return majBarre(); }
+    const r = await ctx.ecrire((etat) => M.enregistrerModele(etat, { id: E.id, brouillon: b, sports, photo: E.octets }));
     if (!r.ok) { E.global = r.message; return majBarre(); }
     V.message = r.inchange ? 'Aucun changement à enregistrer.' : 'Modèle enregistré.';
-    V.edition = null; ctx.rendre();
+    fermerEdition(V, ctx.outils); ctx.rendre();
   }
   function annuler() {
-    if (!brouillonEnCours(V, S.etat)) { V.edition = null; return ctx.rendre(); }
+    if (!brouillonEnCours(V, S.etat)) { fermerEdition(V, ctx.outils); return ctx.rendre(); }
     E.abandon = true; majBarre();
   }
   function majBarre() {
@@ -55,9 +66,17 @@ export function pageEdition(ctx) {
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-edition', onclick: () => { E.global = null; majBarre(); } }, 'OK')) : null,
       confirme
         ? el('div', { class: 'confirm', 'data-id': 'confirmation-abandon', role: 'alert' }, 'Abandonner les changements non enregistrés ? ',
-            el('button', { class: 'danger', 'data-id': 'confirmer-abandon', onclick: () => { const vers = E.quitter; V.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
+            el('button', { class: 'danger', 'data-id': 'confirmer-abandon', onclick: () => { const vers = E.quitter; fermerEdition(V, ctx.outils); if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
             el('button', { class: 'sec', 'data-id': 'continuer-edition', onclick: () => { E.abandon = false; E.quitter = null; majBarre(); } }, 'Continuer à modifier'))
         : null].filter(Boolean)); // replaceChildren n'accepte pas null (un navigateur écrirait « null »)
+  }
+
+  const photo = champPhoto(ctx, E, { suffixe: 'mod', bouton: 'photo-modele', rapport: RAPPORT_MODELE, alt: 'Photo du modèle', question: 'Retirer la photo de ce modèle ?',
+    note: 'Format 3:2 : une photo d’un autre format se cadre à la main. Elle est enregistrée quand tu valides le modèle. Elle n’est pas envoyée quand tu partages le modèle.',
+    ouvert: () => V.edition === E, surChange: effacerGlobal });
+  if (E.cadrage) {
+    majBarre(); // la confirmation d'abandon doit rester visible si on touche un onglet pendant le cadrage
+    return el('div', {}, el('h1', {}, 'Modifier le modèle'), photo.pageCadrage(), bandeau);
   }
 
   // ---------- Groupes et lignes ----------
@@ -219,5 +238,5 @@ export function pageEdition(ctx) {
       champTexte(el, b, 'nom', { libelle: 'Nom du modèle', id: 'edit-nom', maxlength: 200, surChangement: effacerGlobal }),
       champSelect(el, b, 'sport_id', optionsSport, { libelle: 'Sport', id: 'edit-sport', surChangement: effacerGlobal }),
       champTexte(el, b, 'description', { libelle: 'Description (facultative)', id: 'edit-description', maxlength: 2000, multiligne: true, surChangement: effacerGlobal })),
-    barreHaut, zone, barreBas, bandeau);
+    photo.carte(), barreHaut, zone, barreBas, bandeau);
 }

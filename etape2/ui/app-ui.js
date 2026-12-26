@@ -102,7 +102,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = route; S.evt.edition.abandon = false; rendre(); return false; }
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
-    reinitModeles(S.mod); reinitEvenements(S.evt);
+    reinitModeles(S.mod, out); reinitEvenements(S.evt);
     S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}

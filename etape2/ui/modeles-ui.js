@@ -3,17 +3,26 @@
 // La modification (créer, renommer, groupes, lignes) arrive en 3c. Rien ici n'écrit sans une action explicite de l'utilisateur.
 import * as M from '../src/modeles.js';
 import { champSelect, champTexte } from './champs.js';
-import { pageEdition, demarrerEdition } from './modeles-edition-ui.js';
+import { pageEdition, demarrerEdition, fermerEdition } from './modeles-edition-ui.js';
+import { vignettePhoto } from './photos-ui.js';
 import { exporterModele, analyserImport, importerModele, nomFichierModele } from '../src/partage.js';
 import { TAILLE_MAX_MODELE } from '../src/constantes.js';
 
 export const etatModelesInitial = () => ({
   onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null, import: null, importErreur: null });
-export function reinitModeles(V) { V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; V.import = null; V.importErreur = null; }
+export function reinitModeles(V, outils) { fermerEdition(V, outils); V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; V.import = null; V.importErreur = null; }
 
 const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-'); return `${j}/${m}/${a}`; };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const texteQuantite = (q, unite) => (['g', 'ml', 'L'].includes(unite) ? `${q} ${unite}` : `× ${q}`);
+
+// Vignette à gauche du texte d'un modèle personnel qui a une photo ; sans photo, rien ne change.
+export function avecPhoto(ctx, source, id, dataId, contenu) {
+  const m = source === 'perso' ? ctx.S.etat.lire('modeles_perso', id) : null;
+  const fils = contenu.filter(Boolean);
+  if (!m || !m.photo_id) return fils;
+  return ctx.el('span', { class: 'evt-avec-photo' }, vignettePhoto(ctx, m.photo_id, 'Photo du modèle', dataId, 'vignette mod'), ctx.el('span', { class: 'evt-texte' }, fils));
+}
 
 export function pageModeles(ctx) {
   const { el, S } = ctx;
@@ -45,9 +54,9 @@ export function pageModeles(ctx) {
           if (!r.ok) V.erreur = r.message;
           ctx.rendre(); } }, m.favori ? '★' : '☆');
       const ouvrir = el('button', { class: 'ligne modele', 'data-id': 'ouvrir-' + k, onclick: () => { V.detail = { source: m.source, id: m.id }; V.ouvertes.clear(); V.confirmer = false; ctx.rendre(); } },
-        el('span', { class: 'article-nom' }, m.nom), el('br'),
-        el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · ')),
-        m.recu_le ? el('span', { class: 'badge', 'data-id': 'recu-' + k }, 'Reçu le ' + dateFr(m.recu_le)) : null);
+        avecPhoto(ctx, m.source, m.id, 'photo-modele-' + k, [el('span', { class: 'article-nom' }, m.nom), el('br'),
+          el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · ')),
+          m.recu_le ? el('span', { class: 'badge', 'data-id': 'recu-' + k }, 'Reçu le ' + dateFr(m.recu_le)) : null]));
       return el('div', { class: 'ligne-modele' }, ouvrir, fav);
     }
     function majZone() {
@@ -220,6 +229,7 @@ export function pageModeles(ctx) {
         modele.description ? el('p', {}, modele.description) : null,
         el('div', { class: 'note', 'data-id': 'detail-resume' },
           [pluriel(groupes.length, 'groupe'), pluriel(nbArt, 'article') + (nbInd ? ' (dont ' + pluriel(nbInd, 'indispensable') + ')' : '')].join(' · ')),
+        source === 'perso' && modele.photo_id ? vignettePhoto(ctx, modele.photo_id, 'Photo du modèle', 'fiche-photo-modele', 'vignette mod grand') : null,
         el('div', { class: 'actions' }, actions)),
       el('section', { class: 'carte' }, groupes.length ? groupes.map(blocGroupe) : el('p', { class: 'note', 'data-id': 'modele-vide' }, 'Ce modèle est vide.')));
   }

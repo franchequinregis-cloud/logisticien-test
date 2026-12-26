@@ -6,6 +6,7 @@ import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
 import * as V from '../src/evenements.js';
 import * as M from '../src/modeles.js';
+import { avecPhoto } from './modeles-ui.js';
 import { cleRef } from '../src/ids.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
@@ -300,7 +301,7 @@ export function pageChecklist(ctx, e) {
       if (!l.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-modele' }, Mo_.onglet === 'recents' ? 'Aucun modèle récent.' : 'Aucun modèle ne correspond.'));
       zone.replaceChildren(el('div', {}, l.map((m) => el('button', { class: 'ligne', 'data-id': 'modele-choisir-' + m.source + '-' + m.id,
         onclick: () => { Mo_.choisi = { source: m.source, id: m.id }; Mo_.cles = null; Mo_.doublons = null; Mo_.erreur = null; dessiner(); } },
-        el('span', { class: 'article-nom' }, m.nom), el('br'), el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · '))))));
+        avecPhoto(ctx, m.source, m.id, 'photo-choix-' + m.source + '-' + m.id, [el('span', { class: 'article-nom' }, m.nom), el('br'), el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · '))])))));
     };
     liste();
     const recherche = Mo_.onglet !== 'recents' ? el('input', { type: 'text', value: Mo_.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'modele-recherche',
