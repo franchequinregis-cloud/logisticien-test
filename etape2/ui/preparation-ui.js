@@ -6,7 +6,7 @@ import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
-import { vignettePhoto, photosParContenant, photosParVariante } from './photos-ui.js';
+import { vignettePhoto, vignetteContenant, dessinsParContenant, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 import * as GL from './glisse.js';
@@ -25,6 +25,7 @@ export function vuePreparation(h) {
   const aplatir = (noeuds, niveau = 0) => noeuds.flatMap((n) => [{ ...n, niveau }, ...aplatir(n.sous, niveau + 1)]);
   const tous = aplatir(data.contenants);
   const photos = photosParContenant(S.etat);
+  const dessins = dessinsParContenant(S.etat);
   const photosArticles = photosParVariante(S.etat);
   const toutesLignes = [...tous.flatMap((n) => n.lignes), ...data.hors.flatMap((g) => g.lignes)];
   const nomDestination = (v) => (v === '__hors' ? 'Hors contenant' : (tous.find((n) => n.id === v) || {}).nom);
@@ -206,7 +207,7 @@ export function vuePreparation(h) {
     const sectionContenant = el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
       el('div', { class: 'entete-groupe' },
         el('div', { class: 'titre-photo' },
-          photos[n.contenant_id] ? vignettePhoto(ctx, photos[n.contenant_id], 'Photo de ' + n.nom, 'prep-photo-' + n.id, 'vignette petite') : null,
+          vignetteContenant(ctx, photos[n.contenant_id], dessins[n.contenant_id], 'Photo de ' + n.nom, 'prep-photo-' + n.id, 'prep-dessin-' + n.id),
           el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
             (deplie ? '▾ ' : '▸ ') + n.nom))),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,

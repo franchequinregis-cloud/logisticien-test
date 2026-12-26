@@ -285,16 +285,19 @@ function pageFormulaire(ctx) {
   const creation = X.id === null;
 
   // Bannière FIXE (erreur de Valider, confirmation d'abandon) collée au-dessus des onglets : visible où qu'on soit dans le formulaire.
+  // 4g-0.28 : le même bloc fixe porte aussi « Valider » et « Annuler » (sauf pendant le cadrage, qui a ses propres boutons).
   const bandeau = el('div', { 'data-id': 'bandeau-formulaire-evenement' });
+  let boutons = null;
   function majBarre() {
     const confirme = X.abandon || X.quitter;
-    bandeau.setAttribute('class', X.global || confirme ? 'bandeau-fixe' : '');
+    bandeau.setAttribute('class', boutons && !confirme ? 'bandeau-fixe barre-formulaire' : X.global || confirme ? 'bandeau-fixe' : '');
     bandeau.replaceChildren(...[
       X.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire-evenement' }, X.global,
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-evenement', onclick: () => { X.global = null; majBarre(); } }, 'OK')) : null,
       confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-evenement' }, 'Abandonner les changements non enregistrés ? ',
         el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; liberer(); fermerCadrage(X); E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
-        el('button', { class: 'sec', 'data-id': 'continuer-evenement', onclick: () => { X.abandon = false; X.quitter = null; majBarre(); } }, 'Continuer à modifier')) : null].filter(Boolean));
+        el('button', { class: 'sec', 'data-id': 'continuer-evenement', onclick: () => { X.abandon = false; X.quitter = null; majBarre(); } }, 'Continuer à modifier')) : null,
+      confirme ? null : boutons].filter(Boolean)); // pendant la question d'abandon, seuls « Oui » et « Continuer » restent
   }
   const toucher = () => { if (X.global) { X.global = null; majBarre(); } };
   const photo = champPhoto(ctx, X, { suffixe: 'evt', bouton: 'photo-evenement', rapport: RAPPORT_EVENEMENT, alt: 'Photo de l\'événement', question: 'Retirer la photo de cet événement ?',
@@ -305,6 +308,10 @@ function pageFormulaire(ctx) {
     majBarre(); // la confirmation d'abandon doit rester visible si on touche un onglet pendant le cadrage
     return el('div', {}, el('h1', {}, creation ? 'Nouvel événement' : 'Modifier l\'événement'), photo.pageCadrage(), bandeau);
   }
+  boutons = el('div', { class: 'actions', 'data-id': 'barre-formulaire-evenement' },
+    el('button', { 'data-id': 'valider-evenement', onclick: valider }, 'Valider'),
+    el('button', { class: 'sec', 'data-id': 'annuler-formulaire-evenement', onclick: annuler }, 'Annuler'));
+  majBarre();
 
   async function valider() {
     if (P.enCours) { X.global = 'Patiente : la photo est en cours de préparation.'; return majBarre(); }
@@ -447,9 +454,7 @@ function pageFormulaire(ctx) {
       zoneLocalisation),
     el('section', { class: 'carte' }, el('h2', {}, 'Participants'), zoneParticipants, champParticipant,
       el('button', { class: 'sec', 'data-id': 'ajouter-participant', onclick: ajouterParticipant }, 'Ajouter')),
-    el('div', { class: 'actions' },
-      el('button', { 'data-id': 'valider-evenement', onclick: valider }, 'Valider'),
-      el('button', { class: 'sec', 'data-id': 'annuler-formulaire-evenement', onclick: annuler }, 'Annuler')),
+    el('div', { class: 'espace-barre', 'aria-hidden': 'true' }),
     bandeau);
 }
 

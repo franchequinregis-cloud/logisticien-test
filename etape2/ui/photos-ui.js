@@ -1,5 +1,6 @@
 // Affichage et réduction des photos (4g-0.14). La réduction utilise le navigateur : elle ne se prouve pas dans les tests Node.
 import { listeContenants } from '../src/inventaire-vue.js';
+import { dessinContenant } from './dessins-contenants.js';
 import { cleRef, refPerso } from '../src/ids.js';
 export const COTE_MAX = 1280;
 const CIBLE = 250 * 1024;
@@ -73,6 +74,14 @@ export function libererPhotos(S, outils) {
 }
 
 // Image d'une photo : lue dans la base au premier affichage, puis gardée en mémoire (l'identifiant change avec la photo).
+// 4g-0.28 : vignette d'un contenant dans une check-list : sa photo ; sans photo, le dessin de son type ; type sans dessin : rien.
+export const dessinsParContenant = (etat) => Object.fromEntries(listeContenants(etat).map((c) => [c.id, dessinContenant(c.ref_type)]).filter(([, src]) => src));
+export function vignetteContenant(ctx, photo_id, src, alt, dataPhoto, dataDessin) {
+  const { el } = ctx;
+  if (photo_id) return vignettePhoto(ctx, photo_id, alt, dataPhoto, 'vignette petite');
+  return src ? el('img', { class: 'vignette petite dessin', src, alt: '', 'data-id': dataDessin }) : null;
+}
+
 export function vignettePhoto(ctx, photo_id, alt, dataId, classe = 'vignette') {
   const { el, S, db, outils } = ctx;
   if (!S.photos) S.photos = new Map();
