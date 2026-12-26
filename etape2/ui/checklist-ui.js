@@ -8,6 +8,8 @@ import * as V from '../src/evenements.js';
 import * as M from '../src/modeles.js';
 import { avecPhoto } from './modeles-ui.js';
 import { cleRef } from '../src/ids.js';
+import { vignettePhoto } from './photos-ui.js';
+import { dessinContenant } from './dessins-contenants.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
@@ -77,6 +79,12 @@ export function pageChecklist(ctx, e) {
   function pastilleContenant(l) {
     return l.est_contenant ? el('span', { class: 'badge mobilise', 'data-id': 'pastille-contenant-' + l.besoin_id }, l.contenant_associe_nom ? 'Contenant : ' + l.contenant_associe_nom : 'Choisis ton contenant') : null;
   }
+  // 4g-0.26 : la photo du contenant ; sans photo, le dessin de son type ; type sans dessin : case vide, pour garder l'alignement.
+  function imageContenant(c) {
+    if (c.photo_id) return vignettePhoto(ctx, c.photo_id, '', 'assoc-photo-' + c.id, 'vignette petite');
+    const src = dessinContenant(c.ref_type);
+    return src ? el('img', { class: 'vignette petite dessin', src, alt: '', 'data-id': 'assoc-dessin-' + c.id }) : el('span', { class: 'vignette petite vide', 'aria-hidden': 'true' });
+  }
   function panneauAssocier(l, vue) {
     const A = CL.ligne.associer;
     const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'assoc-erreur-' + l.besoin_id });
@@ -95,8 +103,8 @@ export function pageChecklist(ctx, e) {
         const groupes = groupesContenants(S.etat, A.q).map((g) => ({ ...g, lignes: g.lignes.filter((c) => ids.has(c.id)) })).filter((g) => g.lignes.length);
         if (!groupes.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'assoc-aucun-resultat-' + l.besoin_id }, 'Aucun contenant ne correspond à ta recherche.'));
         zone.replaceChildren(...groupes.map((g) => el('div', {}, el('h2', {}, g.titre),
-          g.lignes.map((c) => el('button', { class: 'ligne' + (A.choix === c.id ? ' choisi' : ''), 'data-id': 'assoc-choisir-' + c.id, 'aria-pressed': A.choix === c.id ? 'true' : 'false',
-            onclick: () => { A.choix = c.id; montrer(null); majSelection(); majListe(); } }, el('span', { class: 'article-nom' }, c.nom), A.choix === c.id ? el('span', { class: 'badge' }, 'Sélectionné') : null)))));
+          g.lignes.map((c) => el('button', { class: 'ligne assoc' + (A.choix === c.id ? ' choisi' : ''), 'data-id': 'assoc-choisir-' + c.id, 'aria-pressed': A.choix === c.id ? 'true' : 'false',
+            onclick: () => { A.choix = c.id; montrer(null); majSelection(); majListe(); } }, imageContenant(c), el('span', { class: 'article-nom' }, c.nom), A.choix === c.id ? el('span', { class: 'badge' }, 'Sélectionné') : null)))));
       };
       majSelection(); majListe();
       const recherche = el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id,

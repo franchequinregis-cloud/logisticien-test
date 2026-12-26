@@ -76,20 +76,41 @@ function avecPhoto(ctx, e, dataId, contenu) {
 }
 
 // ---------- Liste ----------
+const JOURS = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const jour = (iso) => new Date(iso + 'T00:00:00Z');
+const heureCourte = (h) => h ? h.replace(/^0?(\d{1,2}):(\d{2})$/, '$1 h $2') : '';
+// Ligne sous la case date (4g-0.26) : les heures seules ; pour plusieurs jours, la date de fin.
+export function texteHeures(e) {
+  const d = heureCourte(e.heure_debut); const f = heureCourte(e.heure_fin);
+  if (!e.date_fin || e.date_fin === e.date_debut) return d && f ? d + ' → ' + f : d || (f ? '→ ' + f : '');
+  const x = jour(e.date_fin); const fin = x.getUTCDate() + ' ' + MOIS[x.getUTCMonth()] + (f ? ' · ' + f : '');
+  return d ? d + ' → ' + fin : 'jusqu\'au ' + fin;
+}
+// Case date : jour, numéro, mois, année si ce n'est pas l'année en cours ; « J-n » pour un événement actif qui n'a pas commencé.
+function caseDate(el, e, aujourdhui) {
+  const d = jour(e.date_debut); const n = Math.round((d - jour(aujourdhui)) / 86400000);
+  return el('span', { class: 'case-date', 'data-id': 'case-date-' + e.id },
+    el('span', { class: 'cd-jour' }, JOURS[d.getUTCDay()]), el('span', { class: 'cd-num' }, String(d.getUTCDate())), el('span', { class: 'cd-mois' }, MOIS[d.getUTCMonth()]),
+    e.date_debut.slice(0, 4) !== aujourdhui.slice(0, 4) ? el('span', { class: 'cd-an', 'data-id': 'annee-' + e.id }, e.date_debut.slice(0, 4)) : null,
+    e.statut === 'actif' && n >= 0 ? el('span', { class: 'cd-jmoins', 'data-id': 'jmoins-' + e.id }, 'J-' + n) : null);
+}
 function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
   const badge = e.statut !== 'actif' ? STATUT_TEXTE[e.statut] : (aCloturer ? 'À clôturer' : null);
-  return el('button', { class: 'ligne evenement', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); } },
-    ...[avecPhoto(ctx, e, 'liste-photo-' + e.id, [
+  const heures = texteHeures(e);
+  return el('button', { class: 'ligne evenement datee', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); } },
+    el('span', { class: 'evt-corps' }, ...[avecPhoto(ctx, e, 'liste-photo-' + e.id, [
     el('span', { class: 'article-nom' }, e.nom),
     badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
     manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
     e.statut === 'actif' ? badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'statut-' + e.id) : null,
-    el('br'), el('span', { class: 'note' }, texteDates(e)),
+    heures ? el('br') : null, heures ? el('span', { class: 'note', 'data-id': 'heures-' + e.id }, heures) : null,
     meta ? el('br') : null, meta ? el('span', { class: 'note' }, meta) : null,
     e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null,
-    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null])].flat());
+    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null])].flat()),
+    caseDate(el, e, ctx.outils.aujourdhui()));
 }
 function pageListe(ctx) {
   const { el, S } = ctx; const E = S.evt;
@@ -100,10 +121,14 @@ function pageListe(ctx) {
   const enManque = K.evenementsEnManque(S.etat);
   return el('div', {}, el('h1', {}, 'Événements'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenements' }, msg) : null,
-    el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouvel-evenement', onclick: () => { E.selArch = null; ouvrirCreation(E); ctx.rendre(); } }, 'Créer un événement')),
-    actifs.length ? el('div', { 'data-id': 'liste-evenements' }, actifs.map((e) => carteEvenement(ctx, e, { aCloturer: aClore.has(e.id), manque: enManque.has(e.id) })))
-      : el('p', { class: 'note', 'data-id': 'aucun-evenement' }, 'Aucun événement programmé.'),
-    arch.length ? sectionArchives(ctx, arch) : null,
+    el('div', { class: 'segment' },
+      bascule(ctx, false, 'onglet-avenir', 'À venir (' + actifs.length + ')'),
+      bascule(ctx, true, 'archives-bascule', 'Archives (' + arch.length + ')')),
+    E.archives ? (arch.length ? sectionArchives(ctx, arch) : el('p', { class: 'note', 'data-id': 'aucune-archive' }, 'Aucune archive.'))
+      : el('div', {},
+        el('button', { class: 'creer-evt', 'data-id': 'nouvel-evenement', onclick: () => { E.selArch = null; ouvrirCreation(E); ctx.rendre(); } }, el('span', { class: 'plus', 'aria-hidden': 'true' }, '+ '), 'Créer un événement'),
+        actifs.length ? el('div', { 'data-id': 'liste-evenements' }, actifs.map((e) => carteEvenement(ctx, e, { aCloturer: aClore.has(e.id), manque: enManque.has(e.id) })))
+          : el('p', { class: 'note', 'data-id': 'aucun-evenement' }, 'Aucun événement programmé.')),
     E.archives && E.selArch ? barreArchives(ctx) : null);
 }
 
@@ -117,18 +142,21 @@ function carteSelection(ctx, e) {
     el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]),
     el('br'), el('span', { class: 'note' }, texteDates(e)));
 }
+function bascule(ctx, archives, dataId, libelle) {
+  const { el, S } = ctx; const E = S.evt; const actif = E.archives === archives;
+  return el('button', { class: 'seg' + (actif ? ' actif' : ''), 'data-id': dataId, 'aria-pressed': actif ? 'true' : 'false',
+    onclick: () => { E.archives = archives; E.selArch = null; ctx.rendre(); } }, libelle);
+}
 function sectionArchives(ctx, arch) {
   const { el, S } = ctx; const E = S.evt;
   const reste = arch.length - E.nbArch;
-  return el('section', { class: 'carte', 'data-id': 'archives' },
-    el('button', { class: 'lien', 'data-id': 'archives-bascule', 'aria-expanded': E.archives ? 'true' : 'false', onclick: () => { E.archives = !E.archives; E.selArch = null; ctx.rendre(); } },
-      (E.archives ? '▾ ' : '▸ ') + 'Archives (' + arch.length + ')'),
-    E.archives ? el('div', { 'data-id': 'liste-archives' },
+  return el('section', { 'data-id': 'archives' },
+    el('div', { 'data-id': 'liste-archives' },
       E.selArch ? el('p', { class: 'note' }, 'Touche les événements à supprimer.')
         : el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'supprimer-archives', onclick: () => { E.selArch = { ids: new Set(), confirme: false, erreur: null }; ctx.rendre(); } }, 'Supprimer des archives')),
       arch.slice(0, E.nbArch).map((e) => (E.selArch ? carteSelection(ctx, e) : carteEvenement(ctx, e))),
       reste > 0 ? el('button', { class: 'lien', 'data-id': 'archives-voir-plus', onclick: () => { E.nbArch += PAS_ARCHIVES; ctx.rendre(); } }, 'Voir plus (' + reste + ')') : null,
-      E.selArch ? el('div', { class: 'espace-barre' }) : null) : null);
+      E.selArch ? el('div', { class: 'espace-barre' }) : null));
 }
 function barreArchives(ctx) {
   const { el, S } = ctx; const E = S.evt; const n = E.selArch.ids.size;

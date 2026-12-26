@@ -44,6 +44,15 @@
   .vignette.mod { width:96px; height:64px; object-fit:cover; }
   .vignette.mod.grand { display:block; width:100%; max-width:320px; height:auto; aspect-ratio:3/2; margin:8px 0; }
   .vignette.evt.grand { display:block; width:100%; max-width:320px; height:auto; aspect-ratio:4/3; margin-bottom:8px; }
+  button.ligne.assoc { display:flex; align-items:center; gap:10px; }
+  .assoc .article-nom { flex:1; min-width:0; }
+  .assoc .vignette.petite.vide { display:block; }
+  button.ligne.evenement.datee { display:flex; gap:8px; align-items:flex-start; background:#fff; }
+  .evt-corps { flex:1; min-width:0; display:block; }
+  .case-date { flex:none; width:54px; display:flex; flex-direction:column; align-items:center; padding:5px 0; border-radius:12px; background:#DDEFFC; line-height:1.15; font-size:.75rem; font-weight:700; }
+  .case-date .cd-num { font-size:1.5rem; font-weight:800; }
+  .cd-jmoins { margin-top:4px; padding:1px 5px; border-radius:8px; background:#EBCB93; }
+  button.creer-evt { display:block; width:100%; margin:0 0 10px; }
   .evt-avec-photo { display:flex; gap:10px; align-items:flex-start; }
   .evt-texte { display:block; flex:1; min-width:0; }
   .titre-evt { display:flex; gap:10px; align-items:center; }
@@ -192,6 +201,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=68"></script>
+<script type="module" src="./app.js?v=70"></script>
 </body>
 </html>
