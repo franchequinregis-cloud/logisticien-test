@@ -1,4 +1,4 @@
-// Vue « Chargement » d'un évènement (étape 4d-2) : une case « chargé » par contenant du premier niveau et par exemplaire d'article « Hors contenant ».
+// Vue « Chargement » d'un événement (étape 4d-2) : une case « chargé » par contenant du premier niveau et par exemplaire d'article « Hors contenant ».
 // Un contenant se charge d'un appui (même incomplet : avertissement non bloquant). Un article hors contenant se charge exemplaire par exemplaire
 // (appui court : un de plus, appui long : un de moins) ; le charger le coche aussi dans la préparation. Décharger ne décoche rien.
 import * as G from '../src/chargement.js';

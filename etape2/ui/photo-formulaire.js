@@ -1,4 +1,4 @@
-// Photo facultative d'un formulaire sur brouillon : évènements (4g-0.22, 0.23) et modèles personnels (4g-0.24).
+// Photo facultative d'un formulaire sur brouillon : événements (4g-0.22, 0.23) et modèles personnels (4g-0.24).
 // La photo reste dans le formulaire (X.octets) et n'est écrite que par son « Valider ». X.octets : undefined = inchangée, null = retirée.
 // X.actuelle : identifiant de la photo déjà enregistrée. X.cadrage : image en attente sur l'écran « Cadrer la photo ».
 import { vignettePhoto, panneauPhoto } from './photos-ui.js';

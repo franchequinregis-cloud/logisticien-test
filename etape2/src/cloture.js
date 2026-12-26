@@ -1,4 +1,4 @@
-// Clôture simple d'un évènement (étape 4e-1) : aperçu de ce que la clôture fera au stock. Lecture seule ; l'écriture est Ops.cloturerEvenement.
+// Clôture simple d'un événement (étape 4e-1) : aperçu de ce que la clôture fera au stock. Lecture seule ; l'écriture est Ops.cloturerEvenement.
 // L'emporté est la quantité cochée de chaque consommable (C.proposerConsommations) ; le consommé vient de l'écran (emporté − rapporté).
 import * as C from './calculs.js';
 import { uniteEntiere } from './unites.js';

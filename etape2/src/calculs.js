@@ -149,8 +149,8 @@ export function manquePrevisionnel(vue) {
     }
   }
   // Règle (4c-4, 13/12/2026) : un consommable se cumule toujours (ce qui est consommé ne revient pas) ; un réutilisable ne se cumule qu'avec les
-  // évènements antérieurs dont les dates se chevauchent (début à fin, au jour près ; deux évènements le même jour se chevauchent).
-  // Le calcul est volontairement prudent : il compare l'évènement à chaque évènement antérieur qui le chevauche.
+  // événements antérieurs dont les dates se chevauchent (début à fin, au jour près ; deux événements le même jour se chevauchent).
+  // Le calcul est volontairement prudent : il compare l'événement à chaque événement antérieur qui le chevauche.
   const fin = (x) => x.date_fin || x.date_debut;
   const chevauche = (x, y) => x.date_debut <= fin(y) && y.date_debut <= fin(x);
   const alertes = [];

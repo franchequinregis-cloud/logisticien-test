@@ -35,7 +35,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, ...outils };
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
-  // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un évènement actif (vues « Préparation par contenant » et « Chargement »).
+  // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un événement actif (vues « Préparation par contenant » et « Chargement »).
   function majEcran() {
     const E = S.evt; const CL = E.cl;
     const surLaVue = S.ecran === 'app' && S.route === 'evenements' && !E.edition && !(E.selArch && E.selArch.confirme) && !E.impression && !E.cloture
@@ -98,7 +98,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     if (S.route === 'modeles' && brouillonEnCours(S.mod, S.etat)) { S.mod.edition.quitter = route; S.mod.edition.abandon = false; rendre(); return false; }
     // Sélection d'articles de la bibliothèque non validée (étape 3 des variantes) : même règle.
     if (S.route === 'inventaire' && brouillonAjoutEnCours(S.inv)) { S.inv.quitter = route; S.inv.abandon = false; rendre(); return false; }
-    // Même règle pour le formulaire d'un évènement.
+    // Même règle pour le formulaire d'un événement.
     if (S.route === 'evenements' && brouillonEvenementEnCours(S.evt)) { S.evt.edition.quitter = route; S.evt.edition.abandon = false; rendre(); return false; }
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
@@ -108,7 +108,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
     return true;
   }
-  // Ouvre la fiche d'un évènement (depuis l'accueil) ou le formulaire de création.
+  // Ouvre la fiche d'un événement (depuis l'accueil) ou le formulaire de création.
   function versEvenement(id) { if (aller('evenements') === false) return; S.evt.detail = id; S.evt.onglet = 'infos'; rendre(); }
   function versNouvelEvenement() { if (aller('evenements') === false) return; ouvrirCreation(S.evt); rendre(); }
 
@@ -151,7 +151,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     if (!cible) return null;
     const courant = profils.find((p) => p.id === actif);
     return el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-profil' },
-      el('p', {}, 'Passer au profil « ' + cible.nom + ' » ? Tu travailleras alors sur ses données (inventaire, modèles, évènements) et non plus sur celles de « ' + courant.nom + ' ».'),
+      el('p', {}, 'Passer au profil « ' + cible.nom + ' » ? Tu travailleras alors sur ses données (inventaire, modèles, événements) et non plus sur celles de « ' + courant.nom + ' ».'),
       el('div', { class: 'actions' },
         el('button', { 'data-id': 'confirmer-profil', onclick: () => choisir(cible.id) }, 'Passer à ' + cible.nom),
         el('button', { class: 'sec', 'data-id': 'annuler-profil', onclick: () => { S.confirmProfil = null; rendre(); } }, 'Annuler')));

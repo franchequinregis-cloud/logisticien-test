@@ -1,6 +1,6 @@
-// Météo d'un évènement (4g-3) : service Open-Meteo (données CC BY 4.0). Seule partie qui connaît ce service.
-// La lecture ne part que sur un appui : seules les coordonnées de l'évènement sont envoyées à api.open-meteo.com.
-// Forme rangée dans l'évènement : { lu_le, lat, lon, jours: [{ date, code, tmin, tmax, pluie, proba, vent }] }.
+// Météo d'un événement (4g-3) : service Open-Meteo (données CC BY 4.0). Seule partie qui connaît ce service.
+// La lecture ne part que sur un appui : seules les coordonnées de l'événement sont envoyées à api.open-meteo.com.
+// Forme rangée dans l'événement : { lu_le, lat, lon, jours: [{ date, code, tmin, tmax, pluie, proba, vent }] }.
 export const URL_METEO = 'https://api.open-meteo.com/v1/forecast';
 export const NB_JOURS = 16; // aujourd'hui compris
 export const DELAI_MAX_MS = 8000;
@@ -26,7 +26,7 @@ export function lireJours(json) {
     .filter((j) => dateValide(j.date) && !vide(j));
 }
 
-// Ce que la météo peut couvrir pour un évènement du `debut` au `fin` :
+// Ce que la météo peut couvrir pour un événement du `debut` au `fin` :
 //  - 'passe'    : la date de fin est passée ;
 //  - 'trop_tot' : aucun jour n'est encore prévisible (`des` = premier jour où ça le sera) ;
 //  - 'ouverte'  : jours de `du` à `au` prévisibles ; `suite` = date à partir de laquelle un jour de plus le sera (null si tout est couvert).

@@ -171,7 +171,7 @@ export async function documentsPerdus(db, analyse) {
   return perdus;
 }
 
-// Contenants, variantes, évènements et modèles dont la photo présente sur le téléphone serait effacée par la restauration. Rien n'est modifié.
+// Contenants, variantes, événements et modèles dont la photo présente sur le téléphone serait effacée par la restauration. Rien n'est modifié.
 export async function photosPerdues(db, analyse) {
   const perdues = [];
   for (const p of analyse.apercu.profils) {

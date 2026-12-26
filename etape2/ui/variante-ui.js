@@ -59,7 +59,7 @@ export function vueChoisirArticle(h) {
   });
 
   // ----- avertissement de manque (non bloquant) : le stock de l'article choisi est renseigné et la check-list en demanderait davantage -----
-  // On compte ce que la check-list demande déjà pour cet article, plus les exemplaires remplacés ; les autres évènements relèvent des alertes de manque (4c-4).
+  // On compte ce que la check-list demande déjà pour cet article, plus les exemplaires remplacés ; les autres événements relèvent des alertes de manque (4c-4).
   const choisi = info.options.find((o) => cleRef(o.ref) === C.choix);
   let avertissement = null;
   if (choisi && max >= 1 && typeof choisi.stock_reel === 'number') {

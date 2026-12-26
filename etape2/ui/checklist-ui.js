@@ -1,4 +1,4 @@
-// Écran « Check-list » d'un évènement (étape 4b-2) : lignes par groupe, ajout d'un modèle (avec choix des lignes), ajout d'un article,
+// Écran « Check-list » d'un événement (étape 4b-2) : lignes par groupe, ajout d'un modèle (avec choix des lignes), ajout d'un article,
 // groupes, quantité, note, déplacement, retrait, association d'un contenant, « Enregistrer comme modèle ».
 // Chaque action s'enregistre aussitôt (maître §8.4) : pas de brouillon ici. Seule la zone de la check-list est redessinée.
 // Les coches, le rangement et le chargement arrivent en 4c et 4d.
@@ -61,7 +61,7 @@ export function pageChecklist(ctx, e) {
   const ouvrirMode = (mode) => { CL.mode = mode; CL.message = null; CL.erreur = null; dessiner(); };
   const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; CL.choisir = null; dessiner(); };
 
-  // Bannière fixe au-dessus des onglets du bas (confirmations), comme pour les modèles et les évènements.
+  // Bannière fixe au-dessus des onglets du bas (confirmations), comme pour les modèles et les événements.
   const bandeauConfirm = (id, texte, ...boutons) => el('div', { class: 'bandeau-fixe', 'data-id': 'bandeau-' + id },
     el('div', { class: 'confirm', role: 'alert', 'data-id': id }, texte + ' ', ...boutons));
 
@@ -270,7 +270,7 @@ export function pageChecklist(ctx, e) {
         el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; ouvrirMode('article'); } }, 'Ajouter un article'),
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe'))
-        : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Évènement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
+        : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Événement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
       actif && CL.groupe.nouveau ? panneauGroupeNouveau() : null,
       vue.groupes.length ? vue.groupes.map((g) => groupeEl(g, vue))
         : (actif ? el('p', { class: 'note', 'data-id': 'checklist-vide' }, 'Ajoute un modèle pour partir d\'une liste toute prête, ou des articles un par un.') : null),
@@ -347,7 +347,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'danger', 'data-id': 'doublons-ajouter', onclick: () => ajouter(true) }, 'Ajouter'),
       el('button', { class: 'sec', 'data-id': 'doublons-annuler', onclick: () => { Mo_.doublons = null; dessiner(); } }, 'Annuler')) : null;
     return el('div', { 'data-id': 'selection-modele' },
-      el('p', { class: 'article-nom' }, modele.nom), compteur,
+      el('p', { class: 'article-nom' }, modele.nom),
       el('div', { class: 'actions' },
         el('button', { class: 'sec', 'data-id': 'modele-tout-cocher', onclick: () => { Mo_.cles = new Set(lignes.map((l) => l.cle)); dessiner(); } }, 'Tout cocher'),
         el('button', { class: 'sec', 'data-id': 'modele-tout-decocher', onclick: () => { Mo_.cles = new Set(); dessiner(); } }, 'Tout décocher')),
@@ -358,11 +358,12 @@ export function pageChecklist(ctx, e) {
           el('span', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
             l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
           l.note ? el('div', { class: 'note' }, l.note) : null)))),
-      erreur,
       el('div', { class: 'actions' },
-        el('button', { 'data-id': 'modele-ajouter', onclick: () => ajouter(false) }, 'Ajouter à la check-list'),
         el('button', { class: 'sec', 'data-id': 'modele-annuler', onclick: () => retourListe() }, 'Annuler')),
-      bandeau);
+      // Compteur et « Ajouter » restent à l'écran (4g-0.25) ; l'espace évite de cacher les derniers articles. La confirmation de doublon prend leur place.
+      el('div', { class: 'espace-barre haute' }),
+      bandeau || el('div', { class: 'barre-selection barre-modele', 'data-id': 'barre-modele' }, compteur, erreur,
+        el('button', { 'data-id': 'modele-ajouter', onclick: () => ajouter(false) }, 'Ajouter à la check-list')));
   }
 
   // ---------- Ajout d'un article ----------
@@ -414,7 +415,7 @@ export function pageChecklist(ctx, e) {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
       onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
     const segment = el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
-    // 4f : la feuille imprimable de la check-list (quelle que soit la vue et l'état de l'évènement)
+    // 4f : la feuille imprimable de la check-list (quelle que soit la vue et l'état de l'événement)
     return el('div', {}, segment, el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'imprimer-checklist', onclick: () => { ctx.S.evt.impression = true; ctx.rendre(); } }, 'Imprimer la check-list')));
   }
   // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes

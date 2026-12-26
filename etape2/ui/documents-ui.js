@@ -1,4 +1,4 @@
-// Onglet « Documents » de la fiche d'un évènement (4g-2). Les fichiers sont lus dans la base seulement quand on les demande.
+// Onglet « Documents » de la fiche d'un événement (4g-2). Les fichiers sont lus dans la base seulement quand on les demande.
 import * as D from '../src/documents.js';
 
 const dateCourte = (iso) => { const d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };

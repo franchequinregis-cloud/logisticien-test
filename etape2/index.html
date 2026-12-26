@@ -91,6 +91,10 @@
   .barre-selection { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom, 0px)); max-width:720px; margin-inline:auto; background:#fff; border-top:3px solid var(--champagne); padding:10px 14px; box-shadow:0 -4px 14px rgba(0,0,0,.18); z-index:30; display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .barre-selection .barre-compte { font-weight:600; }
   .espace-barre { height:84px; }
+  .barre-selection.barre-modele { flex-direction:column; align-items:stretch; gap:6px; text-align:center; }
+  .barre-modele p { margin:0; }
+  .barre-modele .erreur-champ:empty { display:none; }
+  .espace-barre.haute { height:120px; }
   .espace-deplacement { height:260px; }
   /* Feuille imprimable (4f-0.2) : cases 4,6 mm, décalage des enfants = case + espace (8 mm), quantité avant le nom, entête pleine largeur */
   .case-papier { display:inline-block; flex:none; width:4.6mm; height:4.6mm; border:.4mm solid #173653; border-radius:.8mm; background:#fff; margin-top:.5mm; }
@@ -107,7 +111,7 @@
   @page { size:A4 portrait; margin:12mm 0 16mm 0; }
   @page :first { margin-top:0; }
   @media print {
-    nav.barre, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .espace-deplacement { display:none !important; }
+    nav.barre, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .barre-modele, .espace-deplacement { display:none !important; }
     html, body { background:#fff !important; color:#000 !important; }
     #racine { max-width:none !important; margin:0 !important; padding:0 !important; min-height:0 !important; }
     main, main.plein { padding:0 !important; }
@@ -188,6 +192,6 @@
 </head>
 <body>
 <div id="racine">Chargement…</div>
-<script type="module" src="./app.js?v=67"></script>
+<script type="module" src="./app.js?v=68"></script>
 </body>
 </html>

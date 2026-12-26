@@ -51,7 +51,7 @@ export async function reduirePhoto(fichier) {
   return enJpeg(toile, CIBLE);
 }
 
-// Photo d'évènement en attente : dessin puis export du rectangle 4:3 choisi. « fermer » libère la mémoire.
+// Photo d'événement en attente : dessin puis export du rectangle 4:3 choisi. « fermer » libère la mémoire.
 export async function ouvrirCadrageEvenement(fichier) {
   const image = await lireImage(fichier);
   return {

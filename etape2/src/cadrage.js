@@ -24,7 +24,7 @@ export function carre(c) {
 // Côté de l'image gardée : jamais agrandie au-delà de ce que la photo contient.
 export const coteSortie = (c) => Math.max(1, Math.min(COTE_VIGNETTE, Math.round(carre(c).cote)));
 
-// Photo d'évènement : format 4:3, 1280 px de large au plus, jamais agrandie.
+// Photo d'événement : format 4:3, 1280 px de large au plus, jamais agrandie.
 export const RAPPORT_EVENEMENT = 4 / 3;
 export const LARGEUR_EVENEMENT = 1280;
 

@@ -1,4 +1,4 @@
-// Glisser-déposer par POIGNÉE (étape 3d). Évènements « pointer » : une seule logique pour le doigt et la souris.
+// Glisser-déposer par POIGNÉE (étape 3d). Événements « pointer » : une seule logique pour le doigt et la souris.
 // La poignée a `touch-action: none` (voir index.html) : le défilement de la page ne se mélange pas au geste de glissement.
 // Pendant le glissement : l'élément saisi suit le doigt, et les autres éléments S'ÉCARTENT (translation) pour ouvrir la place où il tombera.
 // Rien n'est modifié dans les données pendant le glissement ; au lâcher, `surDepot(position)` reçoit la position finale parmi les AUTRES éléments

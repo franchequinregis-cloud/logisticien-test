@@ -1,4 +1,4 @@
-// Statut d'un évènement en quatre temps (4d-2) : pastille colorée et texte du chargement. Le statut est calculé (src/chargement.js), jamais stocké.
+// Statut d'un événement en quatre temps (4d-2) : pastille colorée et texte du chargement. Le statut est calculé (src/chargement.js), jamais stocké.
 import { STATUT_EVENEMENT as S } from '../src/chargement.js';
 import { texteElementsCharges } from './accords.js';
 

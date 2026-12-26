@@ -1,4 +1,4 @@
-// Préparation d'un évènement (étape 4c-1) : coche exemplaire par exemplaire, déplacement de plusieurs lignes à la fois, vue « par contenant »,
+// Préparation d'un événement (étape 4c-1) : coche exemplaire par exemplaire, déplacement de plusieurs lignes à la fois, vue « par contenant »,
 // contenants que l'on peut ajouter. Même convention que operations.js : { ok, changements } ou { ok:false, code, message }.
 import { Tx } from './etat.js';
 import * as C from './calculs.js';
@@ -40,7 +40,7 @@ export function deplacerPlusieurs(etat, { deplacements, vers }) {
 }
 
 // ---------- Contenants que l'on peut ajouter à la check-list ----------
-// Contenants de l'inventaire qui n'y sont pas encore. `mobilise_ailleurs` : évènements actifs où ce contenant contient déjà des articles cochés
+// Contenants de l'inventaire qui n'y sont pas encore. `mobilise_ailleurs` : événements actifs où ce contenant contient déjà des articles cochés
 // (avertissement non bloquant à l'écran).
 const utilisesAilleurs = (vue, contenantId, checklistId) => C.contenantUtilisePar(vue, contenantId, C.evenementDeChecklist(vue, checklistId).id);
 export function contenantsAjoutables(vue, checklist_id) {

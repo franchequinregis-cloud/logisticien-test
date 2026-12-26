@@ -1,4 +1,4 @@
-// Carte « Météo » de la fiche d'un évènement (4g-3). Rien pour un évènement passé, terminé ou annulé (validé le 23/12) ; rien sur la feuille imprimée.
+// Carte « Météo » de la fiche d'un événement (4g-3). Rien pour un événement passé, terminé ou annulé (validé le 23/12) ; rien sur la feuille imprimée.
 import * as Ops from '../src/operations.js';
 import * as V from '../src/evenements.js';
 import * as M from '../src/meteo.js';
@@ -32,7 +32,7 @@ async function actualiser(ctx, id, point) {
       const e = V.lireEvenement(brut);
       const p = M.periodeMeteo(e.date_debut, V.jourFin(e), ctx.outils.aujourdhui());
       const jours = p.etat === 'ouverte' ? r.jours.filter((j) => j.date >= p.du && j.date <= p.au) : [];
-      if (!jours.length) suivi.message = 'Pas encore de prévision pour les jours de cet évènement.';
+      if (!jours.length) suivi.message = 'Pas encore de prévision pour les jours de cet événement.';
       else {
         const w = await ctx.ecrire((etat) => Ops.enregistrerMeteo(etat, { evenement_id: id, meteo: { lu_le: ctx.outils.maintenant(), lat: point.lat, lon: point.lon, jours } }));
         if (!w.ok) suivi.message = w.message;
@@ -54,7 +54,7 @@ export function carteMeteo(ctx, e) {
 
   const loc = localisationEffective(e.localisation, e.adresse, e.lieu);
   if (!loc) return carte(note('meteo-sans-lieu', texteReference(e.adresse, e.lieu)
-    ? 'Localise l\'évènement (« Localiser » ci-dessus) pour avoir la météo.'
+    ? 'Localise l\'événement (« Localiser » ci-dessus) pour avoir la météo.'
     : 'Ajoute un lieu, une adresse ou un point GPS (« Modifier ») puis localise-le pour avoir la météo.'));
   if (p.etat === 'trop_tot') return carte(note('meteo-trop-tot', 'Prévisions disponibles à partir du ' + dateLongue(p.des) + ' (' + M.NB_JOURS + ' jours au plus).'));
 
@@ -79,5 +79,5 @@ export function carteMeteo(ctx, e) {
     jours.length ? el('p', { class: 'note', 'data-id': 'meteo-credit' },
       el('a', { class: 'lien', href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Données météo : Open-Meteo.com'),
       el('a', { class: 'lien', href: 'https://creativecommons.org/licenses/by/4.0/deed.fr', target: '_blank', rel: 'noopener' }, 'Licence CC BY 4.0'), ' (valeurs arrondies)')
-      : note('meteo-envoi', 'Il faut une connexion ; seules les coordonnées de l\'évènement sont envoyées au service météo.'));
+      : note('meteo-envoi', 'Il faut une connexion ; seules les coordonnées de l\'événement sont envoyées au service météo.'));
 }

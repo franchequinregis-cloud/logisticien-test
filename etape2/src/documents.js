@@ -1,4 +1,4 @@
-// Documents d'un évènement (4g-2) : PDF, images, GPX. La fiche (nom, type, taille) est dans « documents » ; le contenu est dans le magasin
+// Documents d'un événement (4g-2) : PDF, images, GPX. La fiche (nom, type, taille) est dans « documents » ; le contenu est dans le magasin
 // « fichiers », écrit et supprimé dans la même transaction, et jamais chargé en mémoire avec le profil.
 import { Tx } from './etat.js';
 import { nouvelId, maintenant } from './ids.js';
@@ -39,8 +39,8 @@ export function controlerFichier(etat, { nom, mime, taille }) {
 export function ajouterDocument(etat, { evenement_id, nom, mime, octets, date }) {
   const pid = etat.profilId;
   const e = etat.lire('evenements', evenement_id);
-  if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
-  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet évènement n\'est plus modifiable.');
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
+  if (e.statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
   const c = controlerFichier(etat, { nom, mime, taille: octets ? octets.byteLength : 0 });
   if (!c.ok) return c;
   const t = typeDeFichier(nom, mime);
@@ -50,7 +50,7 @@ export function ajouterDocument(etat, { evenement_id, nom, mime, octets, date })
   return { ok: true, changements: tx.changements(), fichiers: [{ store: 'fichiers', op: 'put', rec: { id: d.id, profil_id: pid, octets } }], document_id: d.id };
 }
 
-// La suppression reste possible sur un évènement terminé ou annulé (validé le 22/12) : c'est le seul moyen de libérer la place.
+// La suppression reste possible sur un événement terminé ou annulé (validé le 22/12) : c'est le seul moyen de libérer la place.
 export function supprimerDocument(etat, { document_id }) {
   if (!etat.lire('documents', document_id)) return refus('INTROUVABLE', 'Document introuvable.');
   const tx = new Tx(etat);

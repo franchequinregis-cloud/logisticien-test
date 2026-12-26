@@ -1,4 +1,4 @@
-// Écran de clôture d'un évènement (étape 4e-1). Rien n'est écrit avant « Confirmer la clôture » (une seule écriture : stock déduit + évènement terminé).
+// Écran de clôture d'un événement (étape 4e-1). Rien n'est écrit avant « Confirmer la clôture » (une seule écriture : stock déduit + événement terminé).
 // Chaque consommable coché affiche « Emporté » (quantité cochée) ; on saisit « Rapporté » (0 par défaut) avec − / + ou au clavier.
 // Consommé = emporté − rapporté. Un « Rapporté » supérieur à l'« Emporté » est refusé (décision du 24/12).
 // Aperçu en place (stock avant → après) sans redessiner la page, pour que l'appui sur « Confirmer » ne soit jamais perdu.
@@ -67,18 +67,19 @@ export function pageCloture(ctx, e) {
     if (erreur) { X.erreur = 'Corrige les quantités indiquées avant de confirmer.'; ctx.rendre(); return; }
     const r = await ctx.ecrire((etat) => Ops.cloturerEvenement(etat, { evenement_id: e.id, consommations }));
     if (!r.ok) {
-      // Évènement déjà clôturé, annulé ou disparu pendant que la page était ouverte : on revient à la fiche avec l'erreur (rien n'est déduit deux fois).
+      // Événement déjà clôturé, annulé ou disparu pendant que la page était ouverte : on revient à la fiche avec l'erreur (rien n'est déduit deux fois).
       if (r.code === 'EVENEMENT_NON_ACTIF' || r.code === 'INTROUVABLE') { E.cloture = null; E.erreur = r.message; } else X.erreur = r.message;
       ctx.rendre(); return;
     }
-    E.cloture = null; E.message = 'Évènement clôturé.'; ctx.rendre();
+    E.cloture = null; E.message = 'Événement clôturé.'; ctx.rendre();
   }
 
   const erreur = X.erreur; X.erreur = null;
   return el('div', {},
-    el('button', { class: 'lien', 'data-id': 'retour-cloture', onclick: retour }, '← Retour à l\'évènement'),
-    el('h1', {}, 'Clôturer « ' + e.nom + ' »'),
-    el('p', { class: 'note', 'data-id': 'explication-cloture' }, 'Indique ce que tu rapportes : le reste est compté comme consommé et déduit de ton stock réel (jamais sous 0). Les articles réutilisables et les contenants seront libérés. L\'évènement passera à « Terminé » et ne sera plus modifiable.'),
+    el('button', { class: 'lien', 'data-id': 'retour-cloture', onclick: retour }, '← Retour à l\'événement'),
+    el('h1', {}, 'Clôturer l\'événement'),
+    el('p', { class: 'article-nom', 'data-id': 'cloture-nom' }, e.nom),
+    el('p', { class: 'note', 'data-id': 'explication-cloture' }, 'Indique ce que tu rapportes : le reste est compté comme consommé et déduit de ton stock réel (jamais sous 0). Les articles réutilisables et les contenants seront libérés. L\'événement passera à « Terminé » et ne sera plus modifiable.'),
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-cloture' }, erreur) : null,
     X.lignes.length ? X.lignes.map(ligne) : el('p', { class: 'note', 'data-id': 'cloture-sans-consommable' }, 'Aucun consommable coché : la clôture ne modifiera aucun stock.'),
     el('div', { class: 'actions' },

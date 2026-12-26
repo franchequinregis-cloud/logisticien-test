@@ -1,4 +1,4 @@
-// Localisation d'un évènement (4g-1) : coordonnées GPS enregistrées À CÔTÉ du texte saisi, qui n'est jamais modifié.
+// Localisation d'un événement (4g-1) : coordonnées GPS enregistrées À CÔTÉ du texte saisi, qui n'est jamais modifié.
 // Forme enregistrée : { lat, lon, source: 'recherche' | 'gps', libelle, texte }.
 //  - 'recherche' : résultat choisi dans l'assistant ; `texte` = ce qui a été cherché. Il ne vaut que tant que l'adresse (ou, sans adresse, le lieu) est la même.
 //  - 'gps'       : point saisi par l'utilisateur ; il reste valable même si l'adresse change.
@@ -36,7 +36,7 @@ export function validerLocalisation(loc) {
   return { ok: true, valeur: { lat: loc.lat, lon: loc.lon, source: loc.source, libelle: court(loc.libelle), texte: court(loc.texte) } };
 }
 
-// « Itinéraire » (4g-4) : les coordonnées si l'évènement est localisé, sinon le texte de l'adresse, à défaut le lieu ; null s'il n'y a rien.
+// « Itinéraire » (4g-4) : les coordonnées si l'événement est localisé, sinon le texte de l'adresse, à défaut le lieu ; null s'il n'y a rien.
 export function lienItineraire(localisation, adresse, lieu, nom = '') {
   const loc = localisationEffective(localisation, adresse, lieu);
   if (loc) return lienCarte(loc, nom);

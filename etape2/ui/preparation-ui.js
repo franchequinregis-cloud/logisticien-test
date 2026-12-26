@@ -1,4 +1,4 @@
-// Vue « Préparation par contenant » d'un évènement (étape 4c-2) : cases à cocher (un appui = un exemplaire, appui long = en retirer un),
+// Vue « Préparation par contenant » d'un événement (étape 4c-2) : cases à cocher (un appui = un exemplaire, appui long = en retirer un),
 // contenants et sous-contenants, lignes « Hors contenant », déplacement de plusieurs lignes à la fois, ajout et retrait de contenants.
 // On ne coche que dans cette vue (décision du 06/12). Chaque action s'enregistre aussitôt ; seule la zone de la check-list est redessinée.
 import * as Ops from '../src/operations.js';
@@ -11,7 +11,7 @@ import { cleRef } from '../src/ids.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 import * as GL from './glisse.js';
 
-// `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'évènement) ; `horsDeplie` : la rubrique « Hors contenant ».
+// `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'événement) ; `horsDeplie` : la rubrique « Hors contenant ».
 export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null,
   tenues: new Map(), replis: new Map(), bloque: null, appuiLong: null }); // 4g-0.20 : lignes éclairées avant de glisser, replis à venir, appuis suspendus
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
@@ -238,7 +238,7 @@ export function vuePreparation(h) {
       const c = choisi();
       selection.textContent = c ? 'Sélection : ' + c.nom + ' (' + c.typeNom + ')' : 'Aucun contenant sélectionné.';
       alerte.textContent = c && c.mobilise_ailleurs.length ? 'Attention : « ' + c.nom + ' » est déjà utilisé pour ' + c.mobilise_ailleurs.map((u) => '« ' + u.nom + ' »').join(', ')
-        + '. Tu peux l\'ajouter, mais tu ne pourras pas y cocher d\'article tant que cet évènement n\'est pas clôturé.' : '';
+        + '. Tu peux l\'ajouter, mais tu ne pourras pas y cocher d\'article tant que cet événement n\'est pas clôturé.' : '';
     };
     const majListe = () => {
       const q = nomCle(A.q || '');

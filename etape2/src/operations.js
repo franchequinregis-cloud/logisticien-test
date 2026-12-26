@@ -179,7 +179,7 @@ function creerEvenementTx(tx, pid, { nom, date_debut, heure_debut = null, date_f
   return { ok: true, evenement_id: e.id, checklist_id: cl.id };
 }
 
-// « Créer un évènement à partir de celui-ci » (4e-2) : seulement depuis un évènement terminé ou annulé. Les informations viennent du formulaire (pré-rempli
+// « Créer un événement à partir de celui-ci » (4e-2) : seulement depuis un événement terminé ou annulé. Les informations viennent du formulaire (pré-rempli
 // par l'écran) ; la check-list d'origine est recopiée en UNE écriture (tout ou rien) : groupes, lignes (quantités, notes, provenance, variantes), contenants
 // associés avec leur imbrication, rangement des articles dans les contenants. Coches, présences de sous-contenants, chargement, statut et priorité
 // repartent à zéro. La copie est indépendante de l'origine, qui n'est jamais modifiée. Une ligne dont l'article n'existe plus n'est pas reprise (comptée) ;
@@ -188,8 +188,8 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
   const pid = exigerProfil(etat);
   const tx = new Tx(etat);
   const src = tx.lire('evenements', source_id);
-  if (!src) return refus('INTROUVABLE', 'Évènement d\'origine introuvable.');
-  if (src.statut === 'actif') return refus('SOURCE_ACTIVE', 'On ne crée un évènement à partir d\'un autre que s\'il est terminé ou annulé.');
+  if (!src) return refus('INTROUVABLE', 'Événement d\'origine introuvable.');
+  if (src.statut === 'actif') return refus('SOURCE_ACTIVE', 'On ne crée un événement à partir d\'un autre que s\'il est terminé ou annulé.');
   const r = creerEvenementTx(tx, pid, args);
   if (!r.ok) return r;
   const ph = photoEvenementTx(etat, tx, r.evenement_id, args.photo); // la photo d'origine n'est pas reprise
@@ -256,7 +256,7 @@ export function modifierEvenement(etat, { evenement_id, sports, photo, ...champs
   return ph.ok ? termine(tx, { evenement_id, fichiers: ph.fichiers }) : ph;
 }
 
-// Dernière lecture météo (4g-3) : rangée dans l'évènement, donc sauvegardée, restaurée et supprimée avec lui. Rien d'autre n'est touché.
+// Dernière lecture météo (4g-3) : rangée dans l'événement, donc sauvegardée, restaurée et supprimée avec lui. Rien d'autre n'est touché.
 export function enregistrerMeteo(etat, { evenement_id, meteo }) {
   const tx = new Tx(etat);
   const e = tx.lire('evenements', evenement_id);
@@ -278,11 +278,11 @@ export function choisirPriorite(etat, { evenement_id, priorite }) {
   return termine(tx);
 }
 
-// Fixe l'ordre de priorité d'évènements à égalité exacte (4c-4) : le premier de la liste est prioritaire (0), puis 1, 2…
-// Une seule opération pour tous, tout ou rien ; seuls des évènements actifs sont acceptés.
+// Fixe l'ordre de priorité d'événements à égalité exacte (4c-4) : le premier de la liste est prioritaire (0), puis 1, 2…
+// Une seule opération pour tous, tout ou rien ; seuls des événements actifs sont acceptés.
 export function ordonnerPriorites(etat, { evenement_ids }) {
-  if (!Array.isArray(evenement_ids) || evenement_ids.length < 2) return refus('PRIORITE_INVALIDE', 'Il faut au moins deux évènements à départager.');
-  if (new Set(evenement_ids).size !== evenement_ids.length) return refus('PRIORITE_INVALIDE', 'Un évènement figure deux fois.');
+  if (!Array.isArray(evenement_ids) || evenement_ids.length < 2) return refus('PRIORITE_INVALIDE', 'Il faut au moins deux événements à départager.');
+  if (new Set(evenement_ids).size !== evenement_ids.length) return refus('PRIORITE_INVALIDE', 'Un événement figure deux fois.');
   const tx = new Tx(etat);
   const evs = [];
   for (const id of evenement_ids) {
@@ -811,16 +811,16 @@ export function annulerEvenement(etat, { evenement_id }) {
 }
 
 // ---------- Suppression des archives (4g-0.6, validée le 22/12) ----------
-// Seulement des évènements terminés ou annulés, un ou plusieurs, en UNE écriture : l'évènement, sa check-list (groupes, contenants, besoins,
-// placements) et ses documents (fiche et fichier). Un seul évènement refusé = rien n'est supprimé. Le stock n'est pas modifié.
+// Seulement des événements terminés ou annulés, un ou plusieurs, en UNE écriture : l'événement, sa check-list (groupes, contenants, besoins,
+// placements) et ses documents (fiche et fichier). Un seul événement refusé = rien n'est supprimé. Le stock n'est pas modifié.
 export function supprimerEvenements(etat, { evenement_ids }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
   const ids = new Set(evenement_ids || []);
-  if (!ids.size) return refus('AUCUNE_SELECTION', 'Choisis au moins un évènement.');
+  if (!ids.size) return refus('AUCUNE_SELECTION', 'Choisis au moins un événement.');
   for (const id of ids) {
     const e = tx.lire('evenements', id);
-    if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
+    if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
     if (e.statut === 'actif') return refus('EVENEMENT_ACTIF', '« ' + e.nom + ' » n\'est ni terminé ni annulé : il ne peut pas être supprimé.');
   }
   const cls = new Set(tx.lister('checklists', (c) => ids.has(c.evenement_id)).map((c) => c.id));
@@ -1069,7 +1069,7 @@ export function supprimerContenant(etat, { id }) {
     const actif = [...checklists].some((cid) => { const ev = C.evenementDeChecklist(tx, cid); return ev && ev.statut === 'actif'; });
     return actif
       ? refus('CONTENANT_ACTIF', 'Ce contenant est utilisé dans un événement actif.')
-      : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : supprime d\'abord cet évènement des Archives.');
+      : refus('CONTENANT_HISTORIQUE', 'Ce contenant figure dans un événement terminé ou annulé : supprime d\'abord cet événement des Archives.');
   }
   tx.delete('contenants', id);
   return termine(tx, c.photo_id ? { fichiers: [{ store: 'photos', op: 'delete', id: c.photo_id }] } : {});

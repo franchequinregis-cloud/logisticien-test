@@ -1,4 +1,4 @@
-// Photos des contenants (4g-0.14), des variantes d'articles (4g-0.18), des évènements (4g-0.22) et des modèles personnels (4g-0.24). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
+// Photos des contenants (4g-0.14), des variantes d'articles (4g-0.18), des événements (4g-0.22) et des modèles personnels (4g-0.24). La fiche garde l'identifiant et la taille ; l'image (JPEG réduit) est dans le magasin
 // « photos », écrite et supprimée dans la même transaction, et jamais chargée avec le profil. Un nouvel identifiant à chaque changement.
 import { Tx } from './etat.js';
 import { nouvelId } from './ids.js';
@@ -59,16 +59,16 @@ export function retirerPhotoVariante(etat, { id }) {
   return retirer(tx, 'articles_perso', a);
 }
 
-// Évènement (4g-0.22) : la photo suit la MÊME écriture que la fiche (tout ou rien). « octets » : undefined = inchangée, null = retirée.
+// Événement (4g-0.22) : la photo suit la MÊME écriture que la fiche (tout ou rien). « octets » : undefined = inchangée, null = retirée.
 export function photoEvenementTx(etat, tx, id, octets) {
   if (octets === undefined) return { ok: true, fichiers: [] };
   const e = tx.lire('evenements', id);
-  if (!e) return refus('INTROUVABLE', 'Évènement introuvable.');
+  if (!e) return refus('INTROUVABLE', 'Événement introuvable.');
   if (octets === null) return e.photo_id ? retirer(tx, 'evenements', e) : { ok: true, fichiers: [] };
   return definir(etat, tx, 'evenements', e, octets);
 }
 
-// Modèle personnel (4g-0.24) : même principe que l'évènement. Les modèles de référence et les modèles partagés n'ont pas de photo.
+// Modèle personnel (4g-0.24) : même principe que l'événement. Les modèles de référence et les modèles partagés n'ont pas de photo.
 export function photoModeleTx(etat, tx, id, octets) {
   if (octets === undefined) return { ok: true, fichiers: [] };
   const m = tx.lire('modeles_perso', id);

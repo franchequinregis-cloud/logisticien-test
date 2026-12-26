@@ -1,8 +1,8 @@
-// Chargement du véhicule et statuts d'évènement (étape 4d-1). Même convention que operations.js : { ok, changements } ou { ok:false, code, message }.
+// Chargement du véhicule et statuts d'événement (étape 4d-1). Même convention que operations.js : { ok, changements } ou { ok:false, code, message }.
 // Deux niveaux de « chargé » :
 //  - un contenant du PREMIER niveau de la check-list (champ `charge` ; un sous-contenant voyage avec son parent, il n'est pas chargé à part) ;
 //  - un article « Hors contenant », exemplaire par exemplaire (champ `quantite_chargee` du placement).
-// Rien de calculé n'est stocké : le statut de l'évènement se recalcule à partir des coches et des chargements.
+// Rien de calculé n'est stocké : le statut de l'événement se recalcule à partir des coches et des chargements.
 import { Tx } from './etat.js';
 import * as C from './calculs.js';
 import * as Ops from './operations.js';
@@ -31,7 +31,7 @@ export function marquerContenantCharge(etat, { checklist_contenant_id, charge })
 }
 
 // Article « Hors contenant » : fixe le nombre d'exemplaires chargés. Charger un exemplaire qui n'est pas encore coché le COCHE aussi (il est
-// physiquement dans le véhicule) : la coche suit les mêmes règles que partout (stock, réservation pour un autre évènement) et, si elle est
+// physiquement dans le véhicule) : la coche suit les mêmes règles que partout (stock, réservation pour un autre événement) et, si elle est
 // refusée, rien n'est écrit. Décharger ne décoche jamais. Un article rangé dans un contenant se charge avec son contenant.
 export function definirChargement(etat, { placement_id, quantite_chargee }) {
   const tx = new Tx(etat);
@@ -77,7 +77,7 @@ export function chargementDeChecklist(vue, checklist_id) {
   return { contenants, hors: prep.hors, total, charges, pourcentage: total ? Math.round((charges / total) * 100) : 0, tout_charge: total > 0 && charges >= total, progression: prep.progression };
 }
 
-// Statut d'un évènement, en quatre temps : À préparer (rien de coché) → En cours (remplissage) → À charger (check-list à 100 %) → Prêt (à 100 % ET tout chargé).
+// Statut d'un événement, en quatre temps : À préparer (rien de coché) → En cours (remplissage) → À charger (check-list à 100 %) → Prêt (à 100 % ET tout chargé).
 // Prêt est automatique : il apparaît au dernier « chargé » et disparaît tout seul si on décoche, ajoute un article ou décharge quelque chose.
 export function statutEvenement(vue, evenement_id) {
   const cl = checklistDeEvenement(vue, evenement_id);

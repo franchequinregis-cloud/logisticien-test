@@ -1,4 +1,4 @@
-// 4c-4 (13/12/2026) : manques prévisionnels d'un évènement — textes, panneau de synthèse en haut de la check-list, choix de priorité.
+// 4c-4 (13/12/2026) : manques prévisionnels d'un événement — textes, panneau de synthèse en haut de la check-list, choix de priorité.
 // Ce sont des alertes non bloquantes : elles ne modifient jamais un besoin.
 import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
@@ -8,11 +8,11 @@ const dateCourte = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''
 const quand = (x) => dateCourte(x.date) + (x.heure ? ' à ' + x.heure : '');
 const MAX_AVANT = 3;
 
-// Phrase décrivant un manque : combien il en manquera, et pourquoi (stock seul, ou évènements antérieurs qui le consomment).
+// Phrase décrivant un manque : combien il en manquera, et pourquoi (stock seul, ou événements antérieurs qui le consomment).
 export function texteManque(m) {
   const q = (n) => formaterQuantite(n, m.unite || 'unité');
-  // Formulation sans accord à gérer : « demandé : 2 unités, disponible pour cet évènement : 1 unité ».
-  let t = 'Il en manquera ' + q(m.manque) + ' (demandé : ' + q(m.requis) + ', disponible pour cet évènement : ' + q(m.disponible);
+  // Formulation sans accord à gérer : « demandé : 2 unités, disponible pour cet événement : 1 unité ».
+  let t = 'Il en manquera ' + q(m.manque) + ' (demandé : ' + q(m.requis) + ', disponible pour cet événement : ' + q(m.disponible);
   if (m.avant.length) {
     const noms = m.avant.slice(0, MAX_AVANT).map((x) => '« ' + x.nom + ' » (' + dateCourte(x.date) + ', ' + q(x.quantite) + ')');
     const reste = m.avant.length - MAX_AVANT;
@@ -45,7 +45,7 @@ export function panneauManques({ ctx, e, CL, actif, dessiner, manques }) {
   const choixPriorite = (m) => {
     const candidats = [{ id: e.id, nom: e.nom, date: e.date_debut, heure: e.heure_debut || null }, ...m.egaux];
     return el('div', { class: 'fiche', 'data-id': 'priorite-' + m.cle },
-      el('p', { class: 'note' }, 'Quel évènement doit avoir « ' + m.nom + ' » en premier ? La priorité vaut pour tous les articles de ces évènements, et s\'efface si tu changes la date ou l\'heure de début de l\'un d\'eux.'),
+      el('p', { class: 'note' }, 'Quel événement doit avoir « ' + m.nom + ' » en premier ? La priorité vaut pour tous les articles de ces événements, et s\'efface si tu changes la date ou l\'heure de début de l\'un d\'eux.'),
       el('div', { class: 'actions' }, candidats.map((c) => el('button', { class: 'sec', 'data-id': 'prio-' + m.cle + '-' + c.id, onclick: () => choisir(m, c.id) }, '« ' + c.nom + ' » en premier (' + quand(c) + ')'))),
       el('button', { class: 'lien', 'data-id': 'prio-fermer', onclick: () => { M.prio = null; dessiner(); } }, 'Fermer'));
   };
