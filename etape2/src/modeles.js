@@ -292,6 +292,36 @@ export function copierModeleReference(etat, { modele, sports }) {
   return termine(tx, { id: m.id });
 }
 
+// Nom proposé pour une copie (« Partir de ») : toujours numéroté, à partir de (2), et libre dans Mes modèles.
+export function nomDeCopie(etat, nomSource) {
+  const base = String(nomSource).replace(/ \(\d+\)$/, '').trim().slice(0, LIMITES.nom - 6);
+  const pris = new Set(etat.lister('modeles_perso').map((x) => norm(x.nom)));
+  let k = 2;
+  while (pris.has(norm(`${base} (${k})`))) k++;
+  return `${base} (${k})`;
+}
+// « Nouveau modèle » parti d'un autre (4g-0.31) : groupes et articles recopiés avec de nouveaux identifiants ; nom, sport et description
+// viennent de l'écran. La source (personnelle ou de référence) ne change pas. Favori et date de réception ne sont pas repris.
+// `photo` : octets de la photo du modèle personnel d'origine (facultatif), écrits dans la même transaction (tout ou rien).
+export function copierModele(etat, { source, modele, nom, sport_id, description = '', sports, photo }) {
+  exigerProfil(etat);
+  exigerSports(sports);
+  if (!modele || !Array.isArray(modele.groupes) || !['perso', 'reference'].includes(source)) return refus('MODELE_INCONNU', 'Le modèle de départ n\'existe plus.');
+  const e = verifNom(nom) || verifSport(sport_id, sports) || verifDescription(description); if (e) return e;
+  const tx = new Tx(etat);
+  const groupes = [...modele.groupes].sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((g, i) => ({
+    id: nouvelId(), nom: g.nom, ordre: i + 1, ...(g.hors_groupe ? { hors_groupe: true } : {}),
+    lignes: g.lignes.map((l) => ({ id: nouvelId(), ref: { ...refDeLigne(l) }, quantite: l.quantite, statut: l.statut, note: l.note || null })),
+  }));
+  const propre = { nom: nom.trim(), sport_id, description: description || '', groupes };
+  const v = validerModele(tx, { id: 'nouveau', ...propre }, { sports }); if (!v.ok) return v;
+  const date = maintenant();
+  const m = tx.put('modeles_perso', { id: nouvelId(), profil_id: etat.profilId, ...propre, favori: false,
+    origine: source === 'reference' ? 'copie_reference' : 'copie_perso', copie_de: modele.id, cree_le: date, modifie_le: date, dernier_usage: null });
+  const p = photoModeleTx(etat, tx, m.id, photo); if (!p.ok) return p;
+  return termine(tx, { id: m.id, fichiers: p.fichiers });
+}
+
 // « Valider » : remplace l'en-tête et le contenu du modèle par le brouillon, en une seule écriture.
 // Favori, origine, dates de création / réception et dernier usage viennent toujours du modèle enregistré.
 export function enregistrerModele(etat, { id, brouillon, sports, photo }) {

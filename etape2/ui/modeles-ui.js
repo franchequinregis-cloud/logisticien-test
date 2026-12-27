@@ -9,8 +9,8 @@ import { exporterModele, analyserImport, importerModele, nomFichierModele } from
 import { TAILLE_MAX_MODELE } from '../src/constantes.js';
 
 export const etatModelesInitial = () => ({
-  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null, import: null, importErreur: null });
-export function reinitModeles(V, outils) { fermerEdition(V, outils); V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; V.import = null; V.importErreur = null; }
+  onglet: 'perso', q: '', sport: '', detail: null, ouvertes: new Set(), confirmer: false, message: null, erreur: null, edition: null, creation: null, importer: false, import: null, importErreur: null });
+export function reinitModeles(V, outils) { fermerEdition(V, outils); V.onglet = 'perso'; V.q = ''; V.sport = ''; V.detail = null; V.ouvertes.clear(); V.confirmer = false; V.erreur = null; V.edition = null; V.creation = null; V.importer = false; V.import = null; V.importErreur = null; }
 
 const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-'); return `${j}/${m}/${a}`; };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -35,6 +35,7 @@ export function pageModeles(ctx) {
   V.erreur = null;
   if (V.edition) return pageEdition(ctx);
   if (V.creation) return pageCreation();
+  if (V.importer) return pageImport();
   return V.detail ? pageDetail() : pageListe();
 
   // ---------- Liste ----------
@@ -79,7 +80,9 @@ export function pageModeles(ctx) {
         el('button', { class: 'seg' + (V.onglet === 'perso' ? ' actif' : ''), 'data-id': 'onglet-perso', 'aria-pressed': V.onglet === 'perso' ? 'true' : 'false', onclick: () => { V.onglet = 'perso'; ctx.rendre(); } }, 'Mes modèles'),
         el('button', { class: 'seg' + (V.onglet === 'reference' ? ' actif' : ''), 'data-id': 'onglet-reference', 'aria-pressed': V.onglet === 'reference' ? 'true' : 'false', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Modèles de référence')),
       V.onglet === 'reference' ? el('p', { class: 'note' }, 'Fournis avec l\'application, non modifiables. Copie-en un dans Mes modèles pour l\'adapter.')
-        : el('div', {}, el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { nom: '', sport_id: '', description: '' }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle')), sectionImport()),
+        : el('div', { class: 'ligne-actions' },
+            el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { depart: '', nom: '', sport_id: '', description: '', propose: { nom: '', sport_id: '', description: '' } }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle'),
+            ' ', el('button', { class: 'sec', 'data-id': 'importer-modele', onclick: () => { V.importer = true; V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Importer un modèle reçu')),
       recents.length ? el('section', { class: 'carte', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
         ...recents.map((r) => el('button', { class: 'ligne', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, r.nom))) : null,
       el('input', { type: 'text', value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles', oninput: (e) => { V.q = e.target.value; majZone(); } }),
@@ -105,8 +108,15 @@ export function pageModeles(ctx) {
     V.import = null;
     const r = await ctx.ecrire((etat) => importerModele(etat, texte, { sports, recuLe: ctx.outils.maintenant() }));
     if (!r.ok) { V.importErreur = r.message; return ctx.rendre(); }
+    V.importer = false;
     V.message = 'Modèle importé : « ' + r.apercu.nom_final + ' ». Il est dans Mes modèles, tu peux l\'adapter.';
     V.detail = { source: 'perso', id: r.modele_id }; V.ouvertes.clear(); ctx.rendre();
+  }
+  // Écran pour importer un modèle reçu (4g-0.31) : on y arrive par « Importer un modèle reçu » ; l'aperçu et les refus s'y affichent.
+  function pageImport() {
+    return el('div', {}, messageNode, erreurNode,
+      el('button', { class: 'lien', 'data-id': 'retour-import', onclick: () => { V.importer = false; V.import = null; V.importErreur = null; ctx.rendre(); } }, '← Retour aux modèles'),
+      el('h1', {}, 'Modèles'), sectionImport());
   }
   function sectionImport() {
     const ap = V.import && V.import.apercu;
@@ -125,28 +135,67 @@ export function pageModeles(ctx) {
             el('button', { 'data-id': 'confirmer-import-modele', onclick: confirmerImport }, 'Importer dans Mes modèles'),
             el('button', { class: 'sec', 'data-id': 'annuler-import-modele', onclick: () => { V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Annuler')))
         : el('div', {}, el('p', { class: 'note' }, 'Choisis le fichier .txt reçu (WhatsApp, courriel…). Rien n\'est ajouté avant ta confirmation ; un modèle déjà présent n\'est jamais remplacé.'),
-            el('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', 'aria-label': 'Choisir un modèle reçu', 'data-id': 'fichier-modele',
-              onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierModele(f); } })));
+            champFichier()));
   }
 
-  // ---------- Création d'un modèle vierge ----------
+  function champFichier() {
+    const champ = el('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: 'hidden', 'aria-label': 'Choisir un modèle reçu', 'data-id': 'fichier-modele',
+      onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierModele(f); } });
+    return el('div', {}, champ, el('button', { class: 'sec', 'data-id': 'choisir-fichier-modele', onclick: () => champ.click() }, 'Choisir un fichier'));
+  }
+
+  // ---------- Nouveau modèle : vide, ou parti d'un modèle existant (« Partir de ») ----------
+  function modeleDeDepart(depart) {
+    const [source, id] = [depart.slice(0, depart.indexOf(':')), depart.slice(depart.indexOf(':') + 1)];
+    return { source, modele: source === 'perso' ? S.etat.lire('modeles_perso', id) : refs.find((x) => x.id === id) };
+  }
+  // Au changement de départ : nom, sport et description sont préremplis, sans écraser ce qui a été saisi à la main.
+  function changerDepart(f) {
+    const m = f.depart ? modeleDeDepart(f.depart).modele : null;
+    const propose = m ? { nom: M.nomDeCopie(S.etat, m.nom), sport_id: m.sport_id, description: m.description || '' } : { nom: '', sport_id: '', description: '' };
+    for (const k of Object.keys(propose)) if (f[k] === '' || f[k] === f.propose[k]) f[k] = propose[k];
+    f.propose = propose;
+    ctx.rendre();
+  }
   function pageCreation() {
     const f = V.creation;
     const err = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-creation-modele' });
     const montrer = (m) => { err.textContent = m || ''; };
+    const departs = [{ v: '', l: 'Un modèle vide' },
+      ...M.listerMesModeles(S.etat, { sports }).map((m) => ({ v: 'perso:' + m.id, l: m.nom })),
+      ...M.listerReferences(S.etat, { references: refs, sports }).map((m) => ({ v: 'reference:' + m.id, l: m.nom + ' (référence)' }))];
+
+    async function creer() {
+      if (!f.depart) {
+        const r = await ctx.ecrire((etat) => M.creerModele(etat, { nom: f.nom, sport_id: f.sport_id, description: f.description, sports }));
+        if (!r.ok) return montrer(r.message);
+        V.creation = null; V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear();
+        demarrerEdition(V, S.etat.lire('modeles_perso', r.id)); // on enchaîne sur la modification : le modèle est vide
+        return ctx.rendre();
+      }
+      const { source, modele } = modeleDeDepart(f.depart);
+      if (!modele) return montrer('Le modèle de départ n\'existe plus.');
+      let photo;
+      if (source === 'perso' && modele.photo_id) {
+        try { const p = await ctx.db.lirePhoto(S.etat.profilId, modele.photo_id); if (p && p.octets) photo = p.octets; } catch (_) {}
+      }
+      const r = await ctx.ecrire((etat) => M.copierModele(etat, { source, modele, nom: f.nom, sport_id: f.sport_id, description: f.description, sports, photo }));
+      if (!r.ok) return montrer(r.message);
+      V.message = 'Modèle créé. Tu peux maintenant l\'adapter ; « ' + modele.nom + ' » ne change pas.'
+        + (source === 'perso' && modele.photo_id && !photo ? ' Sa photo n\'a pas pu être copiée.' : '');
+      V.creation = null; V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear(); ctx.rendre();
+    }
+
     return el('div', {}, el('h1', {}, 'Nouveau modèle'),
       el('section', { class: 'carte' },
+        champSelect(el, f, 'depart', departs, { libelle: 'Partir de', id: 'creation-depart', surChangement: () => changerDepart(f) }),
+        f.depart ? null : el('p', { class: 'note', 'data-id': 'creation-aide' }, 'Après la création, ajoute d\'abord un groupe (ex. Vêtements, Nutrition) : les articles se rangent dedans.'),
         champTexte(el, f, 'nom', { libelle: 'Nom du modèle', id: 'creation-nom', maxlength: 200, surChangement: () => montrer(null) }),
         champSelect(el, f, 'sport_id', [{ v: '', l: 'Choisir…' }, ...sports.map((s) => ({ v: s.id, l: s.nom }))], { libelle: 'Sport', id: 'creation-sport', surChangement: () => montrer(null) }),
         champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true }),
         err,
         el('div', { class: 'actions' },
-          el('button', { 'data-id': 'creer-modele', onclick: async () => {
-            const r = await ctx.ecrire((etat) => M.creerModele(etat, { nom: f.nom, sport_id: f.sport_id, description: f.description, sports }));
-            if (!r.ok) return montrer(r.message);
-            V.creation = null; V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear();
-            demarrerEdition(V, S.etat.lire('modeles_perso', r.id)); // on enchaîne sur la modification : le modèle est vide
-            ctx.rendre(); } }, 'Créer le modèle'),
+          el('button', { 'data-id': 'creer-modele', onclick: creer }, 'Créer le modèle'),
           el('button', { class: 'sec', 'data-id': 'annuler-creation-modele', onclick: () => { V.creation = null; ctx.rendre(); } }, 'Annuler'))));
   }
 
