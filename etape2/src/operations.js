@@ -695,7 +695,14 @@ export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = 
   const delta = quantite - b.quantite_requise;
   if (delta === 0) return termine(tx, { aucun_changement: true });
   const artQ = tx.article(b.ref); const enBloc = caseUnique(artQ ? artQ.unite : null, quantite);
-  if (delta > 0) {
+  let rangeDans = null;
+  // 4g-0.35 : une ligne entièrement rangée dans UN contenant y reçoit le supplément (à cocher) ; répartie ou « Hors contenant », rien ne change.
+  const places = delta > 0 ? C.placementsDeBesoin(tx, b.id) : [];
+  const seul = places.length === 1 && places[0].checklist_contenant_id !== null ? places[0] : null;
+  if (seul) {
+    tx.put('checklist_placements', { ...seul, quantite: seul.quantite + delta });
+    rangeDans = { checklist_contenant_id: seul.checklist_contenant_id, ajoute: delta, charge: chargeEffective(tx, tx.lire('checklist_contenants', seul.checklist_contenant_id)) };
+  } else if (delta > 0) {
     // Case unique : la ligne reste en un seul morceau, la quantité de plus s'ajoute au premier placement (et la ligne n'est plus entièrement cochée).
     const premier = enBloc ? C.placementsDeBesoin(tx, b.id).slice().sort((x, y) => x.ordre - y.ordre)[0] : null;
     if (premier) tx.put('checklist_placements', { ...premier, quantite: premier.quantite + delta });
@@ -735,7 +742,7 @@ export function modifierQuantiteBesoin(etat, { besoin_id, quantite, confirmer = 
     }
   }
   tx.put('checklist_besoins', { ...b, quantite_requise: quantite });
-  return termine(tx);
+  return termine(tx, rangeDans ? { range_dans: rangeDans } : {});
 }
 
 export function retirerBesoin(etat, { besoin_id }) {

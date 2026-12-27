@@ -153,6 +153,7 @@ export function pageChecklist(ctx, e) {
       CL.ligne.erreur = null;
       const r = await ctx.ecrire((etat) => Ops.modifierQuantiteBesoin(etat, { besoin_id: l.besoin_id, quantite: q }));
       if (!r.ok) CL.ligne.erreur = { besoin_id: l.besoin_id, message: r.message };
+      else signalerRangement(l.nom, r.range_dans);
       dessiner();
     };
     const champQ = el('input', { type: 'text', inputmode: 'numeric', value: String(l.quantite), 'aria-label': 'Quantité de ' + l.nom, 'data-id': 'ligne-quantite-' + l.besoin_id });
@@ -452,7 +453,7 @@ export function pageChecklist(ctx, e) {
       if (!res.ok && res.code === 'DOUBLON') { A.doublon = { ref: r.ref, nom: r.nom, quantite: res.quantite_actuelle }; A.erreur = null; return dessiner(); }
       A.doublon = null;
       if (res.ok) reperesDepuis(avant); // repérés au retour sur la liste (« Terminé » ou « Retour »)
-      if (!res.ok) { A.erreur = res.message; A.dernier = null; } else { A.erreur = null; A.dernier = fusionner ? 'Quantité augmentée : ' + r.nom : 'Ajouté : ' + r.nom; }
+      if (!res.ok) { A.erreur = res.message; A.dernier = null; } else { A.erreur = null; A.dernier = res.range_dans ? texteRangement(r.nom, res.range_dans) : fusionner ? 'Quantité augmentée : ' + r.nom : 'Ajouté : ' + r.nom; }
       dessiner();
     }
     const majResultats = () => {
@@ -494,13 +495,24 @@ export function pageChecklist(ctx, e) {
   // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes
   // (4 s par défaut ; `outils.dureeMessage` pour les tests) ou au toucher. Les refus restent sous la ligne concernée.
   const dureeMessage = (ctx.outils && ctx.outils.dureeMessage) || 4000;
+  // 4g-0.35 : quand le supplément part dans un contenant, on dit lequel ; s'il est déjà chargé, le message reste deux fois plus longtemps.
+  function texteRangement(nom, r) {
+    const cc = S.etat.lire('checklist_contenants', r.checklist_contenant_id);
+    const debut = '« ' + nom + ' » : +' + r.ajoute + ' dans « ' + S.etat.lire('contenants', cc.contenant_id).nom + ' »';
+    return r.charge ? debut + ', déjà chargé : pense à l\'y mettre.' : debut + ', à cocher.';
+  }
+  function signalerRangement(nom, r) {
+    CL.message = r ? texteRangement(nom, r) : null;
+    CL.messageLong = r && r.charge ? CL.message : null;
+    CL.messageProgramme = null; // deux « + » de suite : le délai repart
+  }
   function toast() {
     if (!CL.message) { CL.messageProgramme = null; return null; }
     const texteMsg = CL.message;
     const n = el('div', { class: 'toast-info', role: 'status', 'data-id': 'message-checklist', onclick: () => masquer(texteMsg, CL.messageNo) }, texteMsg);
     CL.toastEl = n;
     // Chaque affichage a son numéro : l'ancien minuteur d'un message déjà effacé ne doit pas masquer un message identique réaffiché plus tard.
-    if (CL.messageProgramme !== texteMsg) { CL.messageProgramme = texteMsg; const no = CL.messageNo = (CL.messageNo || 0) + 1; setTimeout(() => masquer(texteMsg, no), dureeMessage); }
+    if (CL.messageProgramme !== texteMsg) { CL.messageProgramme = texteMsg; const no = CL.messageNo = (CL.messageNo || 0) + 1; setTimeout(() => masquer(texteMsg, no), CL.messageLong === texteMsg ? dureeMessage * 2 : dureeMessage); }
     return n;
   }
   function masquer(texteMsg, no) {
