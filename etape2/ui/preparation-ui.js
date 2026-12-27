@@ -8,12 +8,11 @@ import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
 import { vignettePhoto, vignetteContenant, dessinsParContenant, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
-import { rechercherArticles } from '../src/modeles.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 import * as GL from './glisse.js';
 
 // `deplies` : contenants dépliés (vide = tout est replié à l'ouverture de l'événement) ; `horsDeplie` : la rubrique « Hors contenant ».
-export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, ouverte: null, article: null, options: null, retrait: null, erreur: null,
+export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: false, selection: null, destination: '', erreurSelection: null, ajout: null, options: null, retrait: null, erreur: null,
   tenues: new Map(), replis: new Map(), bloque: null, appuiLong: null }); // 4g-0.20 : lignes éclairées avant de glisser, replis à venir, appuis suspendus
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -40,8 +39,7 @@ export function vuePreparation(h) {
   const glissement = (ctx.outils && ctx.outils.glissement) || GL;
   // Le redessin remplace les cases : un appui long commencé sur l'ancienne case ne doit plus se déclencher.
   if (PR.appuiLong) { clearTimeout(PR.appuiLong); PR.appuiLong = null; }
-  // La ligne ouverte (quantité) ne bouge pas tant qu'elle reste ouverte.
-  const enBas = (l) => (PR.ouverte && PR.ouverte.id === l.placement_id ? PR.ouverte.bas : PR.tenues.has(l.placement_id) ? PR.tenues.get(l.placement_id).bas : l.complete);
+  const enBas = (l) => (PR.tenues.has(l.placement_id) ? PR.tenues.get(l.placement_id).bas : l.complete);
   const aFaire = (ls) => ls.filter((l) => !enBas(l));
   const faites = (ls) => ls.filter(enBas).sort((a, b) => b.ordre_coche - a.ordre_coche);
   function suspendre() {
@@ -49,7 +47,7 @@ export function vuePreparation(h) {
     PR.bloque = setTimeout(() => { PR.bloque = null; }, dureeGlisse);
   }
   // Un redessin différé ne doit pas tomber sur un autre écran ni sur une saisie en cours (le clavier se fermerait).
-  const visible = () => CL.vue === 'preparation' && CL.mode === 'liste' && !PR.ajout && !PR.article;
+  const visible = () => CL.vue === 'preparation' && CL.mode === 'liste' && !PR.ajout;
   function lacher(id) {
     PR.tenues.delete(id);
     if (!visible()) return;
@@ -141,32 +139,6 @@ export function vuePreparation(h) {
     b.addEventListener('click', () => { if (long) { long = false; return; } appui(l); });
     return b;
   }
-  // ---------- Quantité d'une ligne (4g-0.33) ----------
-  function fermerLigne() {
-    const o = PR.ouverte; if (!o) return;
-    PR.ouverte = null; prevoirReplis(o.prets, 0);
-  }
-  function basculerLigne(l) {
-    const deja = PR.ouverte && PR.ouverte.id === l.placement_id;
-    const bas = enBas(l);
-    fermerLigne();
-    if (!deja) PR.ouverte = { id: l.placement_id, bas, prets: prets(data), erreur: null };
-    dessiner();
-  }
-  async function ajuster(l, delta) {
-    const r = await ctx.ecrire((etat) => Ops.ajusterPlacement(etat, { placement_id: l.placement_id, delta }));
-    if (PR.ouverte) PR.ouverte.erreur = r.ok ? null : r.message;
-    if (r.ok) { CL.message = null; CL.erreur = null; }
-    dessiner();
-  }
-  function panneauQuantite(l) {
-    return el('div', { class: 'detail-ligne', 'data-id': 'prep-detail-' + l.placement_id },
-      el('div', { class: 'qte-ligne' },
-        el('button', { class: 'sec', type: 'button', 'data-id': 'prep-moins-' + l.placement_id, 'aria-label': 'Un de moins : ' + l.nom, disabled: l.quantite <= 1, onclick: () => ajuster(l, -1) }, '−'),
-        el('span', { class: 'article-nom', role: 'status', 'data-id': 'prep-qte-' + l.placement_id }, formaterQuantite(l.quantite, l.unite || 'unité')),
-        el('button', { class: 'sec', type: 'button', 'data-id': 'prep-plus-' + l.placement_id, 'aria-label': 'Un de plus : ' + l.nom, onclick: () => ajuster(l, 1) }, '+')),
-      PR.ouverte.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'prep-erreur-qte-' + l.placement_id }, PR.ouverte.erreur) : null);
-  }
   function ligneEl(l) {
     const erreur = PR.erreur && PR.erreur.id === l.placement_id ? PR.erreur.message : null;
     const sel = PR.selection;
@@ -176,16 +148,12 @@ export function vuePreparation(h) {
     const qte = sel && choisie && l.quantite > 1 && !l.case_unique ? el('input', { type: 'text', inputmode: 'numeric', value: String(sel.get(l.placement_id)), 'aria-label': 'Quantité à déplacer de ' + l.nom, 'data-id': 'sel-qte-' + l.placement_id,
       onchange: (ev) => { const t = String(ev.target.value).trim(); if (/^\d+$/.test(t)) sel.set(l.placement_id, Number(t)); else { PR.erreurSelection = 'Quantité à déplacer : un nombre entier d\'au moins 1.'; dessiner(); } } }) : null;
     const tenue = PR.tenues.has(l.placement_id);
-    const depliee = actif && !sel && PR.ouverte && PR.ouverte.id === l.placement_id;
-    const rangee = el('div', { class: 'prep-ligne' + (tenue ? ' eclat' : (l.complete ? ' faite' : '')), 'data-id': 'prepligne-' + l.placement_id },
+    return el('div', { class: 'prep-ligne' + (tenue ? ' eclat' : (l.complete ? ' faite' : '')), 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
       photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'prep-vphoto-' + l.placement_id, 'vignette petite') : null,
-      el('div', { class: 'prep-texte' }, actif && !sel
-          ? el('button', { class: 'nom-qte article-nom', type: 'button', 'data-id': 'prep-ouvrir-' + l.placement_id, 'aria-expanded': depliee ? 'true' : 'false', onclick: () => basculerLigne(l) }, l.nom)
-          : el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
+      el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
         actif && (l.nb_variantes > 0 || l.est_variante) && !sel ? el('div', {}, el('button', { class: 'lien', 'data-id': 'prep-choisir-' + l.placement_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-coche-' + l.placement_id }, erreur) : null));
-    return depliee ? el('div', {}, rangee, panneauQuantite(l)) : rangee;
   }
 
   // ---------- Contenants ----------
@@ -254,50 +222,9 @@ export function vuePreparation(h) {
         aFaire(n.lignes).map(ligneEl),
         !n.lignes.length && !n.sous.length ? el('p', { class: 'note' }, 'Aucune ligne dans ce contenant.') : null,
         n.sous.map(noeudEl),
-        faites(n.lignes).map(ligneEl),
-        blocArticle(n)] : null);
+        faites(n.lignes).map(ligneEl)] : null);
     if (CL.cibles.contenants.has(n.id)) CL.repereNoeuds.push(sectionContenant); // 4c-3f : contenant qu'on vient d'ajouter
     return sectionContenant;
-  }
-
-  // ---------- Article oublié, ajouté dans un contenant (4g-0.33) ----------
-  function panneauArticle(n) {
-    const A = PR.article;
-    const zone = el('div', { 'data-id': 'prep-article-resultats' });
-    async function ajouter(r, fusionner) {
-      const res = await ctx.ecrire((etat) => Ops.ajouterDansContenant(etat, { checklist_id: idChecklist(), checklist_contenant_id: n.id, ref: r.ref, fusionner }));
-      A.doublon = null; A.erreur = null; A.dernier = null;
-      if (!res.ok && res.code === 'DOUBLON') A.doublon = { ref: r.ref, nom: r.nom, quantite: res.quantite_actuelle };
-      else if (!res.ok) A.erreur = '« ' + r.nom + ' » : ' + res.message;
-      else { A.dernier = 'Ajouté dans « ' + n.nom + ' » : ' + r.nom; CL.message = null; CL.erreur = null; }
-      dessiner();
-    }
-    const majResultats = () => {
-      const { resultats, total } = rechercherArticles(S.etat, A.q);
-      if (String(A.q).trim().length < 2) return zone.replaceChildren(el('p', { class: 'note' }, 'Tape au moins deux lettres (ex. gants, gel).'));
-      const l = resultats.filter((r) => !r.contenant);
-      if (!l.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'prep-article-aucun' }, 'Aucun article ne correspond.'));
-      zone.replaceChildren(el('div', {}, l.map((r) => el('div', { class: 'ligne-ajout', 'data-id': 'prep-resultat-' + cleRef(r.ref) },
-        el('div', {}, el('div', { class: 'article-nom' }, r.nom, r.perso ? el('span', { class: 'badge' }, 'Personnel') : null), el('div', { class: 'note' }, r.categorie)),
-        el('button', { type: 'button', 'data-id': 'prep-article-ajouter-' + cleRef(r.ref), onclick: () => ajouter(r, false) }, 'Ajouter'))),
-        total > resultats.length ? el('p', { class: 'note' }, total + ' résultats : affine ta recherche pour voir les autres.') : null));
-    };
-    majResultats();
-    return el('div', { class: 'detail-ligne', 'data-id': 'prep-article-' + n.id },
-      el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter dans ' + n.nom, 'data-id': 'prep-article-recherche',
-        oninput: (ev) => { A.q = ev.target.value; majResultats(); } }),
-      (A.erreur || A.dernier) ? el('p', { role: 'status', class: A.erreur ? 'erreur-champ' : 'ok', 'data-id': 'prep-article-info' }, A.erreur || A.dernier) : null,
-      zone,
-      el('button', { class: 'sec', type: 'button', 'data-id': 'prep-article-termine', onclick: () => { PR.article = null; dessiner(); } }, 'Terminé'),
-      A.doublon ? bandeauConfirm('confirmation-prep-doublon', '« ' + A.doublon.nom + ' » est déjà dans la check-list (quantité ' + A.doublon.quantite + '). En ajouter 1 dans « ' + n.nom + ' » ?',
-        el('button', { class: 'danger', type: 'button', 'data-id': 'prep-doublon-ajouter', onclick: () => ajouter(A.doublon, true) }, 'Ajouter'),
-        el('button', { class: 'sec', type: 'button', 'data-id': 'prep-doublon-annuler', onclick: () => { A.doublon = null; dessiner(); } }, 'Annuler')) : null);
-  }
-  function blocArticle(n) {
-    if (!actif || PR.selection) return null;
-    if (PR.article && PR.article.cc === n.id) return panneauArticle(n);
-    return el('div', { class: 'actions' }, el('button', { class: 'sec', type: 'button', 'data-id': 'prep-article-ici-' + n.id,
-      onclick: () => { fermerLigne(); PR.article = { cc: n.id, q: '', doublon: null, erreur: null, dernier: null }; dessiner(); } }, 'Ajouter un article dans « ' + n.nom + ' »'));
   }
 
   // ---------- Ajouter un contenant ----------
@@ -376,7 +303,7 @@ export function vuePreparation(h) {
     ...messages(),
     actif ? el('div', { class: 'actions' },
       el('button', { 'data-id': 'prep-ajouter-contenant', onclick: () => { PR.ajout = { q: '', choix: '', parent: '' }; PR.selection = null; dessiner(); } }, 'Ajouter un contenant'),
-      toutesLignes.length ? el('button', { class: 'sec', 'data-id': 'prep-deplacer', 'aria-pressed': PR.selection ? 'true' : 'false', onclick: () => { fermerLigne(); PR.article = null; PR.selection = PR.selection ? null : new Map(); PR.destination = ''; PR.erreurSelection = null; PR.ajout = null; dessiner(); } },
+      toutesLignes.length ? el('button', { class: 'sec', 'data-id': 'prep-deplacer', 'aria-pressed': PR.selection ? 'true' : 'false', onclick: () => { PR.selection = PR.selection ? null : new Map(); PR.destination = ''; PR.erreurSelection = null; PR.ajout = null; dessiner(); } },
         PR.selection ? 'Terminer le déplacement' : 'Déplacer des lignes') : null) : null,
     actif && PR.ajout ? panneauAjout() : null,
     (tous.length || data.hors.length) ? el('div', { class: 'actions' },

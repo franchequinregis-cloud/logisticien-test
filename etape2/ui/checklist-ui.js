@@ -7,7 +7,7 @@ import * as K from '../src/checklist.js';
 import * as V from '../src/evenements.js';
 import * as M from '../src/modeles.js';
 import { avecPhoto } from './modeles-ui.js';
-import { cleRef } from '../src/ids.js';
+import { cleRef, nomCle } from '../src/ids.js';
 import { vignettePhoto } from './photos-ui.js';
 import { dessinContenant } from './dessins-contenants.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
@@ -29,6 +29,7 @@ export const etatChecklistInitial = () => ({
   deplies: new Set(), // 4g-0.29 : groupes dépliés dans « Par groupe » ; repliés à l'ouverture, sans mémoire
   ligne: { retirer: null, erreur: null, associer: null },
   enreg: null, choisir: null,
+  recherche: '', // 4g-0.34 : recherche d'un article de la check-list dans « Par groupe »
   charg: { erreur: null, signal: null, signalEl: null }, // 4d-2 : vue « Chargement »
   manques: { ouvert: false, prio: null }, // 4c-4 : panneau des manques prévisionnels replié par défaut ; `prio` : article dont on choisit la priorité
 });
@@ -295,24 +296,60 @@ export function pageChecklist(ctx, e) {
       if (toutOuvert) { CL.deplies.clear(); CL.ouvert = null; CL.groupe.renommer = null; } else for (const k of cles) CL.deplies.add(k);
       dessiner(); } }, toutOuvert ? 'Tout replier' : 'Tout déplier');
   }
+  // ---------- Recherche dans « Par groupe » (4g-0.34) ----------
+  // À partir de deux lettres : seuls les articles trouvés restent, sous le nom de leur groupe, avec le contenant où ils sont rangés.
+  // La ligne trouvée s'ouvre et se modifie comme d'habitude. Les groupes dépliés avant la recherche ne sont pas touchés.
+  const chercheActive = () => CL.recherche.trim().length >= 2;
+  function rangement(l) {
+    const ps = S.etat.lister('checklist_placements', (p) => p.besoin_id === l.besoin_id);
+    const nom = (p) => { const cc = p.checklist_contenant_id ? S.etat.lire('checklist_contenants', p.checklist_contenant_id) : null;
+      const c = cc ? S.etat.lire('contenants', cc.contenant_id) : null; return c ? c.nom : 'Hors contenant'; };
+    if (ps.length === 1) return ps[0].checklist_contenant_id ? 'Dans : ' + nom(ps[0]) : 'Hors contenant';
+    return 'Dans : ' + ps.map((p) => nom(p) + ' (' + p.quantite + ')').join(', ');
+  }
+  function resultatsRecherche(vue) {
+    const mots = nomCle(CL.recherche).split(/\s+/).filter(Boolean);
+    const trouve = (l) => { const t = nomCle(l.nom + ' ' + (l.generique_nom || '')); return mots.every((m) => t.includes(m)); };
+    const groupes = vue.groupes.map((g) => ({ ...g, lignes: g.lignes.filter(trouve) })).filter((g) => g.lignes.length);
+    if (!groupes.length) return [el('p', { class: 'note', 'data-id': 'cl-recherche-aucun' }, 'Aucun article de la check-list ne correspond.')];
+    return groupes.map((g) => el('section', { class: 'carte', 'data-id': 'trouve-' + (g.id || 'hors') }, el('h2', {}, g.nom),
+      g.lignes.map((l) => el('div', {}, ligneEl(l, vue), l.est_contenant ? null : el('p', { class: 'note', 'data-id': 'rangement-' + l.besoin_id }, rangement(l))))));
+  }
+  function zoneGroupes(vue) {
+    if (chercheActive()) return resultatsRecherche(vue);
+    return [vue.groupes.length ? el('div', { class: 'ligne-actions' }, boutonToutPlier(vue)) : null,
+      vue.groupes.length ? vue.groupes.map((g) => groupeEl(g, vue))
+        : (actif ? el('p', { class: 'note', 'data-id': 'checklist-vide' }, 'Ajoute un modèle pour partir d\'une liste toute prête, ou des articles un par un.') : null)];
+  }
   function vueListe() {
     const vue = K.checklistAffichable(S.etat, idChecklist());
-    return [
+    if (!vue.nb_lignes) CL.recherche = '';
+    const zone = el('div', { 'data-id': 'cl-zone-groupes' });
+    let boutons = null; // masqués pendant la recherche : les résultats arrivent juste sous le champ
+    const remplir = () => { if (boutons) boutons.hidden = chercheActive(); zone.replaceChildren(...zoneGroupes(vue).flat(Infinity).filter(Boolean)); };
+    const effacer = el('button', { class: 'lien', type: 'button', 'data-id': 'cl-recherche-effacer', onclick: () => { CL.recherche = ''; dessiner(); } }, 'Effacer la recherche');
+    effacer.hidden = !CL.recherche;
+    // Pendant la frappe, seule la liste est redessinée : le clavier reste ouvert.
+    const champ = el('input', { type: 'text', value: CL.recherche, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article de la check-list', 'data-id': 'cl-recherche',
+      oninput: (ev) => { CL.recherche = ev.target.value; CL.ouvert = null; effacer.hidden = !CL.recherche; CL.repereNoeuds = []; remplir(); } });
+    champ.addEventListener('focus', () => { if (champ.scrollIntoView) champ.scrollIntoView({ block: 'start' }); });
+    const page = [
       el('p', { class: 'note', 'data-id': 'checklist-resume' }, vue.nb_lignes ? pluriel(vue.nb_lignes, 'ligne') + ' dans la check-list.' : 'La check-list est vide.'),
       toast(),
       CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
-      actif ? el('div', { class: 'actions' },
-        el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
-        el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; ouvrirMode('article'); } }, 'Ajouter un article'),
-        el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe'))
+      vue.nb_lignes ? el('div', { class: 'champ recherche-groupe' }, champ, effacer) : null,
+      actif ? (boutons = el('div', { class: 'actions' },
+        el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; CL.recherche = ''; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
+        el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; CL.recherche = ''; ouvrirMode('article'); } }, 'Ajouter un article'),
+        el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe')))
         : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Événement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
       actif && CL.groupe.nouveau ? panneauGroupeNouveau() : null,
-      vue.groupes.length ? el('div', { class: 'ligne-actions' }, boutonToutPlier(vue)) : null,
-      vue.groupes.length ? vue.groupes.map((g) => groupeEl(g, vue))
-        : (actif ? el('p', { class: 'note', 'data-id': 'checklist-vide' }, 'Ajoute un modèle pour partir d\'une liste toute prête, ou des articles un par un.') : null),
+      zone,
       vue.nb_lignes ? el('div', { class: 'ligne-actions' }, CL.enreg ? null : el('button', { class: 'lien', 'data-id': 'cl-enregistrer-modele', onclick: () => { CL.enreg = { nom: e.nom }; CL.message = null; CL.erreur = null; dessiner(); } }, 'Enregistrer comme modèle')) : null,
       CL.enreg ? panneauEnregistrer() : null,
     ];
+    remplir(); // après la construction : les boutons existent
+    return page;
   }
 
   // ---------- Ajout d'un modèle ----------
@@ -449,7 +486,7 @@ export function pageChecklist(ctx, e) {
   // Deux vues de la même check-list : « Par groupe » (composer la liste) et « Préparation par contenant » (cocher, ranger).
   function selecteurVue() {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
-      onclick: () => { CL.vue = cle; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.ouverte = null; CL.prep.article = null; CL.prep.options = null; dessiner(); } }, libelle);
+      onclick: () => { CL.vue = cle; CL.recherche = ''; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
     const segment = el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
     // 4f : la feuille imprimable de la check-list (quelle que soit la vue et l'état de l'événement)
     return el('div', {}, segment, el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'imprimer-checklist', onclick: () => { ctx.S.evt.impression = true; ctx.rendre(); } }, 'Imprimer la check-list')));
