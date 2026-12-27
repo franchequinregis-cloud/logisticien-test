@@ -8,6 +8,7 @@ import * as C from './calculs.js';
 import { validerLocalisation, localisationEffective } from './localisation.js';
 import { validerMeteo } from './meteo.js';
 import { photoEvenementTx } from './photos.js';
+import { estPhotoFournie } from './photos-fournies.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const termine = (tx, extra = {}) => ({ ok: true, changements: tx.changements(), ...extra });
@@ -158,6 +159,18 @@ function validerChampsEvenement(c, sports) {
   return { ok: true, valeurs: { nom, date_debut: c.date_debut, heure_debut: c.heure_debut, date_fin: c.date_fin, heure_fin: c.heure_fin, sport_ids, lieu, adresse, participants, localisation } };
 }
 
+// Photo fournie (4g-0.37) : « nom » undefined = inchangée, vide = retirée. Une photo personnelle (octets) l'emporte toujours.
+// Appelée AVANT photoEvenementTx, qui relit la fiche.
+function photoFournieTx(tx, evenement_id, nom, octets) {
+  if (nom && !estPhotoFournie(nom)) return refus('PHOTO_INCONNUE', 'Photo inconnue : choisis dans la liste.');
+  const voulue = octets ? '' : nom;
+  if (voulue === undefined) return { ok: true };
+  const { photo_fournie: avant, ...sans } = tx.lire('evenements', evenement_id);
+  if (voulue) tx.put('evenements', { ...sans, photo_fournie: voulue });
+  else if (avant) tx.put('evenements', sans);
+  return { ok: true };
+}
+
 // Création : nom et date de début obligatoires ; fin, horaires, lieu, adresse et participants facultatifs.
 // Sans sport fourni, « Autre / multisports » est retenu. Une check-list vide est créée avec l'événement.
 export function creerEvenement(etat, args) {
@@ -165,6 +178,8 @@ export function creerEvenement(etat, args) {
   const tx = new Tx(etat);
   const r = creerEvenementTx(tx, pid, args);
   if (!r.ok) return r;
+  const pf = photoFournieTx(tx, r.evenement_id, args.photo_fournie, args.photo);
+  if (!pf.ok) return pf;
   const ph = photoEvenementTx(etat, tx, r.evenement_id, args.photo);
   return ph.ok ? termine(tx, { evenement_id: r.evenement_id, checklist_id: r.checklist_id, fichiers: ph.fichiers }) : ph;
 }
@@ -192,6 +207,8 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
   if (src.statut === 'actif') return refus('SOURCE_ACTIVE', 'On ne crée un événement à partir d\'un autre que s\'il est terminé ou annulé.');
   const r = creerEvenementTx(tx, pid, args);
   if (!r.ok) return r;
+  const pf = photoFournieTx(tx, r.evenement_id, args.photo_fournie, args.photo);
+  if (!pf.ok) return pf;
   const ph = photoEvenementTx(etat, tx, r.evenement_id, args.photo); // la photo d'origine n'est pas reprise
   if (!ph.ok) return ph;
   const clSrc = tx.lister('checklists', (c) => c.evenement_id === source_id)[0];
@@ -230,7 +247,7 @@ export function creerEvenementDepuis(etat, { source_id, ...args }) {
 // Modification : seulement un événement actif. Un champ non fourni (undefined) reste inchangé ; null efface
 // date_fin, heures, lieu et adresse. Changer la date ou l'heure de début efface le choix de priorité
 // (l'égalité éventuelle n'est plus forcément la même).
-export function modifierEvenement(etat, { evenement_id, sports, photo, ...champs }) {
+export function modifierEvenement(etat, { evenement_id, sports, photo, photo_fournie, ...champs }) {
   if (champs.sport_ids !== undefined && !Array.isArray(sports)) throw new Error('Liste des sports obligatoire');
   const tx = new Tx(etat);
   const e = tx.lire('evenements', evenement_id);
@@ -252,6 +269,8 @@ export function modifierEvenement(etat, { evenement_id, sports, photo, ...champs
   if (!v.ok) return v;
   const debutChange = v.valeurs.date_debut !== e.date_debut || v.valeurs.heure_debut !== (e.heure_debut ?? null);
   tx.put('evenements', { ...e, ...v.valeurs, priorite: debutChange ? null : e.priorite });
+  const pf = photoFournieTx(tx, evenement_id, photo_fournie, photo);
+  if (!pf.ok) return pf;
   const ph = photoEvenementTx(etat, tx, evenement_id, photo);
   return ph.ok ? termine(tx, { evenement_id, fichiers: ph.fichiers }) : ph;
 }
