@@ -2,7 +2,7 @@
 import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
 
-const VERSION = '4g-0.29 (27/12/2026)';
+const VERSION = '4g-0.30 (27/12/2026)';
 const NOM_BASE = 'logisticien-v2-test';
 const racine = document.getElementById('racine');
 
@@ -31,7 +31,7 @@ async function partagerFichier(nom, texte, mime, titre) {
 }
 
 async function lire(f) {
-  const r = await fetch('./data/' + f);
+  const r = await fetch('./data/' + f + new URL(import.meta.url).search); // même numéro de version que app.js
   if (!r.ok) throw new Error('Données introuvables : ' + f);
   return r.json();
 }
