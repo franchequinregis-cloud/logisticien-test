@@ -399,6 +399,56 @@ export function ajouterBesoin(etat, args) {
   return r.ok ? termine(tx, { besoin_id: r.besoin_id, placement_id: r.placement_id }) : r;
 }
 
+// Depuis « Préparation par contenant » (4g-0.33) : un exemplaire de plus ou de moins sur la ligne touchée, donc dans le contenant où l'on est.
+// « − » ne retire ni un exemplaire coché ni la ligne : retirer une ligne reste dans « Par groupe ».
+export function ajusterPlacement(etat, { placement_id, delta }) {
+  const tx = new Tx(etat);
+  const p = tx.lire('checklist_placements', placement_id);
+  if (!p) return refus('INTROUVABLE', 'Ligne introuvable.');
+  const b = tx.lire('checklist_besoins', p.besoin_id);
+  if (C.evenementDeChecklist(tx, b.checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  if (delta !== 1 && delta !== -1) return refus('QUANTITE_INVALIDE', 'La quantité se change un exemplaire à la fois.');
+  if (b.quantite_requise + delta > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité est trop grande.');
+  if (delta < 0 && p.quantite <= 1) return refus('MINIMUM', 'Pour retirer la ligne, passe par « Par groupe ».');
+  if (delta < 0 && p.quantite_cochee >= p.quantite) return refus('TOUT_COCHE', 'Tout est coché : décoche d\'abord un exemplaire (appui long sur la case).');
+  const q = p.quantite + delta;
+  tx.put('checklist_besoins', { ...b, quantite_requise: b.quantite_requise + delta });
+  tx.put('checklist_placements', { ...p, quantite: q, ...(p.quantite_chargee > q ? { quantite_chargee: q } : {}) });
+  return termine(tx);
+}
+
+// Article oublié, ajouté directement dans un contenant (4g-0.33). Nouvel article : ligne « hors groupe de matériel ». Article déjà dans la
+// check-list : refus « DOUBLON » (l'écran demande), puis avec `fusionner` la quantité augmente et le supplément va dans ce contenant.
+export function ajouterDansContenant(etat, { checklist_id, checklist_contenant_id, ref, quantite = 1, fusionner = false }) {
+  const tx = new Tx(etat);
+  if (!tx.lister('checklists', (c) => c.id === checklist_id).length) return refus('INTROUVABLE', 'Check-list introuvable.');
+  if (C.evenementDeChecklist(tx, checklist_id).statut !== 'actif') return refus('EVENEMENT_NON_ACTIF', 'Cet événement n\'est plus modifiable.');
+  const cible = tx.lire('checklist_contenants', checklist_contenant_id);
+  if (!cible || cible.checklist_id !== checklist_id) return refus('CONTENANT_INVALIDE', 'Contenant introuvable dans cette check-list.');
+  const a = tx.article(ref);
+  if (!a) return refus('ARTICLE_INCONNU', 'Article introuvable : ' + cleRef(ref));
+  if (a.peut_etre_contenant) return refus('EST_CONTENANT', 'Un contenant s\'ajoute avec « Ajouter un contenant ».');
+  if (!entier(quantite) || quantite < 1) return refus('QUANTITE_INVALIDE', 'La quantité doit être un nombre entier d\'au moins 1.');
+  const b = besoinFusionnable(tx, checklist_id, ref);
+  if (!b) {
+    const r = creerBesoinTx(tx, { checklist_id, ref, quantite, groupe_id: null });
+    if (!r.ok) return r;
+    tx.delete('checklist_placements', r.placement_id);
+    const id = fusionnerOuCreer(tx, r.besoin_id, cible.id, quantite, 0);
+    return termine(tx, { besoin_id: r.besoin_id, placement_id: id });
+  }
+  const total = b.quantite_requise + quantite;
+  if (total > MAX_QUANTITE) return refus('QUANTITE_TROP_GRANDE', 'La quantité est trop grande.');
+  // Case unique (grosse quantité) : la ligne reste en un seul morceau, on ne la coupe pas entre deux endroits.
+  if (caseUnique(a.unite, total) && C.placementsDeBesoin(tx, b.id).some((p) => p.checklist_contenant_id !== cible.id)) {
+    return refus('CASE_UNIQUE_AILLEURS', 'Cette ligne se range en un seul bloc et elle est ailleurs : déplace-la avec « Déplacer des lignes », ou change sa quantité là où elle est.');
+  }
+  if (!fusionner) return refus('DOUBLON', 'Cet article est déjà dans la check-list.', { besoin_id: b.id, quantite_actuelle: b.quantite_requise });
+  tx.put('checklist_besoins', { ...b, quantite_requise: total });
+  const id = fusionnerOuCreer(tx, b.id, cible.id, quantite, 0);
+  return termine(tx, { besoin_id: b.id, placement_id: id });
+}
+
 // Articles du modèle déjà présents dans la check-list (pour l'avertissement Ajouter / Annuler).
 // Besoin existant de même article vers lequel on fusionne (jamais pour un contenant : chaque ligne « contenant » reste distincte).
 function besoinFusionnable(tx, checklist_id, ref) {
