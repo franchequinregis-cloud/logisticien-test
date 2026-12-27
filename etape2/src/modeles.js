@@ -301,12 +301,12 @@ export function nomDeCopie(etat, nomSource) {
   return `${base} (${k})`;
 }
 // « Nouveau modèle » parti d'un autre (4g-0.31) : groupes et articles recopiés avec de nouveaux identifiants ; nom, sport et description
-// viennent de l'écran. La source (personnelle ou de référence) ne change pas. Favori et date de réception ne sont pas repris.
+// viennent de l'écran. La source (un de mes modèles) ne change pas ; une référence se copie depuis sa fiche. Favori et date de réception ne sont pas repris.
 // `photo` : octets de la photo du modèle personnel d'origine (facultatif), écrits dans la même transaction (tout ou rien).
-export function copierModele(etat, { source, modele, nom, sport_id, description = '', sports, photo }) {
+export function copierModele(etat, { modele, nom, sport_id, description = '', sports, photo }) {
   exigerProfil(etat);
   exigerSports(sports);
-  if (!modele || !Array.isArray(modele.groupes) || !['perso', 'reference'].includes(source)) return refus('MODELE_INCONNU', 'Le modèle de départ n\'existe plus.');
+  if (!modele || !Array.isArray(modele.groupes)) return refus('MODELE_INCONNU', 'Le modèle de départ n\'existe plus.');
   const e = verifNom(nom) || verifSport(sport_id, sports) || verifDescription(description); if (e) return e;
   const tx = new Tx(etat);
   const groupes = [...modele.groupes].sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((g, i) => ({
@@ -317,7 +317,7 @@ export function copierModele(etat, { source, modele, nom, sport_id, description 
   const v = validerModele(tx, { id: 'nouveau', ...propre }, { sports }); if (!v.ok) return v;
   const date = maintenant();
   const m = tx.put('modeles_perso', { id: nouvelId(), profil_id: etat.profilId, ...propre, favori: false,
-    origine: source === 'reference' ? 'copie_reference' : 'copie_perso', copie_de: modele.id, cree_le: date, modifie_le: date, dernier_usage: null });
+    origine: 'copie_perso', copie_de: modele.id, cree_le: date, modifie_le: date, dernier_usage: null });
   const p = photoModeleTx(etat, tx, m.id, photo); if (!p.ok) return p;
   return termine(tx, { id: m.id, fichiers: p.fichiers });
 }

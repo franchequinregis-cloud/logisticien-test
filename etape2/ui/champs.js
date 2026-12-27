@@ -32,8 +32,10 @@ export function champStock(el, b, cle, { libelle, id, unite = () => '', surChang
 }
 // options : [{ v, l }]
 export function champSelect(el, b, cle, options, { libelle, id, desactive = false, surChangement = () => {} }) {
+  // Une entrée { groupe, options } donne un intertitre dans la liste (4g-0.32).
+  const option = (o) => el('option', { value: o.v, selected: b[cle] === o.v }, o.l);
   const sel = el('select', { 'data-id': id, 'aria-label': libelle, disabled: desactive },
-    options.map((o) => el('option', { value: o.v, selected: b[cle] === o.v }, o.l)));
+    options.map((o) => (o.options ? el('optgroup', { label: o.groupe }, o.options.map(option)) : option(o))));
   const saisie = (e) => { b[cle] = e.target.value; surChangement(); };
   sel.addEventListener('change', saisie);
   return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), sel);
