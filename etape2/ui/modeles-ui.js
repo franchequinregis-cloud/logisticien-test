@@ -127,7 +127,7 @@ export function pageModeles(ctx) {
           el('p', {}, 'Voici ce qui va être ajouté à Mes modèles :'),
           el('p', { class: 'article-nom', 'data-id': 'apercu-import-nom' }, ap.nom_final),
           ap.nom_final !== ap.nom_importe ? el('p', { class: 'note' }, 'Un modèle « ' + ap.nom_importe + ' » existe déjà : le nouveau est numéroté, rien n\'est remplacé.') : null,
-          el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_lignes, 'ligne')].filter(Boolean).join(' · ')),
+          el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_articles, 'article')].filter(Boolean).join(' · ')),
           ap.articles_perso_crees.length ? el('p', { class: 'note', 'data-id': 'apercu-import-crees' }, 'Articles personnels créés chez toi : ' + ap.articles_perso_crees.join(', ') + '.') : null,
           ap.articles_perso_reutilises.length ? el('p', { class: 'note' }, 'Articles déjà connus, réutilisés : ' + ap.articles_perso_reutilises.join(', ') + '.') : null,
           ...ap.avertissements.map((a) => el('p', { class: 'note', 'data-id': 'apercu-import-avertissement' }, a)),
