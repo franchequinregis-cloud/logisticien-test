@@ -209,6 +209,9 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const actif = S.etat.profilId;
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
     return el('div', {}, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
+      el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
+        el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
+      sectionSauvegarde(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
         ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => { S.confirmProfil = p.id; S.renommage = null; rendre(); } },
           p.nom + (p.id === actif ? ' (actif)' : ''))),
@@ -216,9 +219,6 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         blocRenommage(),
         el('div', {}, el('button', { class: 'lien risque', 'data-id': 'supprimer-profil', onclick: () => { S.suppr = etatSuppressionInitial(); S.menuVue = 'suppression'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Supprimer mon profil')),
         champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
-      el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
-        el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
-      sectionSauvegarde(ctx()),
       carteEcran(),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),

@@ -26,6 +26,7 @@ export const etatChecklistInitial = () => ({
   modele: { onglet: null, q: '', choisi: null, cles: null, doublons: null, erreur: null },
   article: { q: '', groupe_id: '', dernier: null, erreur: null, doublon: null },
   groupe: { nouveau: false, nom: '', renommer: null, erreur: null },
+  deplies: new Set(), // 4g-0.29 : groupes dépliés dans « Par groupe » ; repliés à l'ouverture, sans mémoire
   ligne: { retirer: null, erreur: null, associer: null },
   enreg: null, choisir: null,
   charg: { erreur: null, signal: null, signalEl: null }, // 4d-2 : vue « Chargement »
@@ -171,6 +172,7 @@ export function pageChecklist(ctx, e) {
       optionsGroupe.map((o) => el('option', { value: o.v, selected: (groupeActuel && groupeActuel.id ? groupeActuel.id : '') === o.v }, o.l)));
     selGroupe.addEventListener('change', async (ev) => {
       const r = await ctx.ecrire((etat) => K.deplacerBesoinDansGroupe(etat, { besoin_id: l.besoin_id, groupe_id: ev.target.value === '' ? null : ev.target.value }));
+      if (r.ok) CL.deplies.add(ev.target.value || 'hors');
       if (!r.ok) CL.ligne.erreur = { besoin_id: l.besoin_id, message: r.message };
       dessiner();
     });
@@ -208,10 +210,18 @@ export function pageChecklist(ctx, e) {
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
     return racineLigne;
   }
+  // Anneau de progression d'un groupe : 100 % (vert) seulement quand tout est coché.
+  const anneau = (fait, total, idg) => {
+    const p = Math.floor((fait * 100) / total);
+    return el('div', { class: 'anneau' + (p === 100 ? ' complet' : ''), style: '--p:' + p + '%', 'data-id': 'groupe-anneau-' + idg, 'aria-hidden': 'true' }, el('span', {}, p + ' %'));
+  };
   function groupeEl(g, vue) {
     const idg = g.id || 'hors';
     const renom = CL.groupe.renommer && CL.groupe.renommer.id === g.id ? CL.groupe.renommer : null;
     const erreurG = CL.groupe.erreur && CL.groupe.erreur.id === idg ? CL.groupe.erreur.message : null;
+    // Ce qui vient d'arriver dans un groupe (ajout, nouveau groupe) le déplie, pour que le repère reste visible.
+    if (g.lignes.some((l) => CL.cibles.besoins.has(l.besoin_id)) || (g.id && CL.cibles.groupe === g.id)) CL.deplies.add(idg);
+    const deplie = CL.deplies.has(idg);
     let entete;
     if (renom) {
       const inp = el('input', { type: 'text', maxlength: 200, value: renom.nom, 'aria-label': 'Nouveau nom du groupe', 'data-id': 'groupe-renommer-nom' });
@@ -224,17 +234,27 @@ export function pageChecklist(ctx, e) {
           dessiner(); } }, 'Enregistrer'),
         el('button', { class: 'sec', 'data-id': 'groupe-renommer-annuler', onclick: () => { CL.groupe.renommer = null; CL.groupe.erreur = null; dessiner(); } }, 'Annuler')));
     } else {
-      entete = el('div', { class: 'entete-groupe' }, el('h2', {}, g.nom + ' (' + g.lignes.length + ')', g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, ' · ' + texteExemplaires(g.cochees, g.requis)) : null),
-        actif && g.id ? el('div', { class: 'actions' },
+      const manque = g.lignes.some((l) => !l.est_contenant && manques.some((m) => m.cle === cleRef(l.ref)));
+      const sansContenant = g.lignes.some((l) => l.est_contenant && !l.contenant_associe_nom);
+      entete = el('div', { class: 'entete-groupe' },
+        el('div', { class: 'titre-groupe' },
+          el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'groupe-plier-' + idg, 'aria-expanded': deplie ? 'true' : 'false',
+            onclick: () => { if (deplie) { CL.deplies.delete(idg); CL.ouvert = null; } else CL.deplies.add(idg); dessiner(); } }, (deplie ? '▾ ' : '▸ ') + g.nom + ' (' + g.lignes.length + ')')),
+          g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, texteExemplaires(g.cochees, g.requis)) : null,
+          !deplie && manque ? el('span', { class: 'badge indispensable', 'data-id': 'groupe-manque-' + idg }, 'Manque prévu') : null,
+          !deplie && sansContenant ? el('span', { class: 'badge mobilise', 'data-id': 'groupe-choisir-' + idg }, 'Choisis ton contenant') : null),
+        g.requis ? anneau(g.cochees, g.requis, idg) : null);
+    }
+    const actionsGroupe = deplie && !renom && actif && g.id ? el('div', { class: 'actions' },
           el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
           el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: async () => {
             const r = await ctx.ecrire((etat) => K.supprimerGroupe(etat, { groupe_id: g.id }));
-            if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.erreur = null; CL.message = 'Groupe « ' + g.nom + ' » supprimé.'; }
-            dessiner(); } }, 'Supprimer')) : null);
-    }
+            if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.erreur = null; CL.deplies.delete(g.id); if (g.lignes.length) CL.deplies.add('hors'); CL.message = 'Groupe « ' + g.nom + ' » supprimé.'; }
+            dessiner(); } }, 'Supprimer')) : null;
     const sectionGroupe = el('section', { class: 'carte', 'data-id': 'groupe-' + idg }, entete,
       erreurG ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-groupe-' + idg }, erreurG) : null,
-      g.lignes.length ? g.lignes.map((l) => ligneEl(l, vue)) : el('p', { class: 'note' }, 'Aucune ligne dans ce groupe.'));
+      actionsGroupe || null,
+      !deplie ? null : g.lignes.length ? g.lignes.map((l) => ligneEl(l, vue)) : el('p', { class: 'note' }, 'Aucune ligne dans ce groupe.'));
     if (CL.cibles.groupe && CL.cibles.groupe === g.id) CL.repereNoeuds.push(sectionGroupe);
     return sectionGroupe;
   }
@@ -268,6 +288,13 @@ export function pageChecklist(ctx, e) {
           dessiner(); } }, 'Enregistrer'),
         el('button', { class: 'sec', 'data-id': 'enreg-annuler', onclick: () => { CL.enreg = null; dessiner(); } }, 'Annuler')));
   }
+  function boutonToutPlier(vue) {
+    const cles = vue.groupes.map((g) => g.id || 'hors');
+    const toutOuvert = cles.every((k) => CL.deplies.has(k));
+    return el('button', { class: 'lien', 'data-id': 'cl-tout-plier', onclick: () => {
+      if (toutOuvert) { CL.deplies.clear(); CL.ouvert = null; CL.groupe.renommer = null; } else for (const k of cles) CL.deplies.add(k);
+      dessiner(); } }, toutOuvert ? 'Tout replier' : 'Tout déplier');
+  }
   function vueListe() {
     const vue = K.checklistAffichable(S.etat, idChecklist());
     return [
@@ -280,6 +307,7 @@ export function pageChecklist(ctx, e) {
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe'))
         : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Événement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
       actif && CL.groupe.nouveau ? panneauGroupeNouveau() : null,
+      vue.groupes.length ? el('div', { class: 'ligne-actions' }, boutonToutPlier(vue)) : null,
       vue.groupes.length ? vue.groupes.map((g) => groupeEl(g, vue))
         : (actif ? el('p', { class: 'note', 'data-id': 'checklist-vide' }, 'Ajoute un modèle pour partir d\'une liste toute prête, ou des articles un par un.') : null),
       vue.nb_lignes ? el('div', { class: 'ligne-actions' }, CL.enreg ? null : el('button', { class: 'lien', 'data-id': 'cl-enregistrer-modele', onclick: () => { CL.enreg = { nom: e.nom }; CL.message = null; CL.erreur = null; dessiner(); } }, 'Enregistrer comme modèle')) : null,
