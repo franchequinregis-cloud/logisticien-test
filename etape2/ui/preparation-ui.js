@@ -202,16 +202,23 @@ export function vuePreparation(h) {
   // Repli (4c-3d) : tous les contenants arrivent repliés ; on déplie celui dans lequel on travaille. Le déplacement de lignes montre tout (il faut voir les lignes pour les choisir).
   const estDeplie = (id) => !!PR.selection || PR.deplies.has(id);
   const basculerPli = (id) => { if (PR.deplies.has(id)) PR.deplies.delete(id); else PR.deplies.add(id); dessiner(); };
+  // Disque de remplissage d'un contenant (4g-0.38) : même compte que « n articles cochés sur m » ; vert seulement quand tout est coché,
+  // sous-contenants compris (4g-0.39) : à 100 % avec un sous-contenant à cocher, il reste bleu.
+  const anneau = (fait, total, id, resteACocher = 0) => {
+    const t = Math.floor((fait * 100) / total);
+    return el('div', { class: 'anneau' + (t === 100 && !resteACocher ? ' complet' : ''), style: '--p:' + t + '%', 'data-id': id, 'aria-hidden': 'true' }, el('span', {}, t + ' %'));
+  };
   function noeudEl(n) {
     const ouvert = PR.options === n.id; const deplie = estDeplie(n.id);
     const sectionContenant = el('section', { class: 'carte contenant-prep', 'data-id': 'contenant-' + n.id },
-      el('div', { class: 'entete-groupe' },
+      el('div', { class: 'entete-prep' }, el('div', { class: 'entete-groupe' },
         el('div', { class: 'titre-photo' },
           vignetteContenant(ctx, photos[n.contenant_id], dessins[n.contenant_id], 'Photo de ' + n.nom, 'prep-photo-' + n.id, 'prep-dessin-' + n.id),
           el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'cc-plier-' + n.id, 'aria-expanded': deplie ? 'true' : 'false', disabled: !!PR.selection, onclick: () => basculerPli(n.id) },
             (deplie ? '▾ ' : '▸ ') + n.nom))),
         el('div', {}, n.pret ? el('span', { class: 'badge ok', 'data-id': 'contenant-pret-' + n.id }, 'Prêt à être chargé') : null,
           n.utilise_par.length ? el('span', { class: 'badge indispensable', 'data-id': 'cc-utilise-' + n.id }, 'Utilisé pour ' + n.utilise_par.map((u) => '« ' + u.nom + ' »').join(', ')) : null)),
+        n.requis ? anneau(n.cochees, n.requis, 'contenant-anneau-' + n.id, n.presences_manquantes) : null),
       el('p', { class: 'note', 'data-id': 'contenant-compteur-' + n.id }, n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Vide'),
       n.presences_manquantes > 0 ? el('p', { class: 'note', 'data-id': 'contenant-presences-' + n.id }, pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null,
       n.parent_id ? el('button', { class: 'case-presence' + (n.present ? ' coche' : ''), type: 'button', 'data-id': 'cc-present-' + n.id, 'aria-pressed': n.present ? 'true' : 'false', disabled: !actif,
@@ -315,8 +322,9 @@ export function vuePreparation(h) {
       el('button', { class: 'lien', 'data-id': 'prep-vers-groupe', onclick: () => { CL.vue = 'groupe'; dessiner(); } }, 'Aller à la vue par groupe')) : null,
     data.contenants.map(noeudEl),
     data.hors.length ? el('section', { class: 'carte', 'data-id': 'prep-hors' },
-      el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'hors-plier', 'aria-expanded': (PR.selection || PR.horsDeplie) ? 'true' : 'false', disabled: !!PR.selection,
+      el('div', { class: 'entete-prep' }, el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'hors-plier', 'aria-expanded': (PR.selection || PR.horsDeplie) ? 'true' : 'false', disabled: !!PR.selection,
         onclick: () => { PR.horsDeplie = !PR.horsDeplie; dessiner(); } }, ((PR.selection || PR.horsDeplie) ? '▾ ' : '▸ ') + 'Hors contenant')),
+        data.hors_requis ? anneau(data.hors_cochees, data.hors_requis, 'hors-anneau') : null),
       el('p', { class: 'note', 'data-id': 'prep-hors-compteur' }, texteArticlesCoches(data.hors_cochees, data.hors_requis)),
       (PR.selection || PR.horsDeplie) ? [
         data.hors.filter((g) => aFaire(g.lignes).length).map((g) => el('div', { 'data-id': 'prep-hors-groupe-' + (g.groupe_id || 'sans') }, data.hors.length > 1 || !g.hors_groupe ? el('p', { class: 'note' }, g.nom) : null, aFaire(g.lignes).map(ligneEl))),

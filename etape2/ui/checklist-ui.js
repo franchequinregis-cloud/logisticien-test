@@ -200,23 +200,20 @@ export function pageChecklist(ctx, e) {
             el('button', { class: 'sec', 'data-id': 'ligne-retirer-annuler-' + l.besoin_id, onclick: () => { CL.ligne.retirer = null; dessiner(); } }, 'Non'))
         : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.besoin_id, onclick: () => { CL.ligne.retirer = l.besoin_id; dessiner(); } }, 'Retirer de la check-list')));
   }
-  function ligneEl(l, vue) {
+  // « dans » : où la ligne est rangée, montré dans la ligne par la recherche seulement (4g-0.38).
+  function ligneEl(l, vue, dans = null) {
     const ouvert = CL.ouvert === l.besoin_id;
     const racineLigne = el('div', { class: 'article', 'data-id': 'ligne-' + l.besoin_id },
       el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
         el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
-        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.case_unique ? (l.cochees >= l.quantite ? ' · coché' : '') : (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '')) + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : ''))),
+        el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.case_unique ? (l.cochees >= l.quantite ? ' · coché' : '') : (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '')) + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '')),
+        dans ? el('br') : null, dans ? el('strong', { class: 'note rangement', 'data-id': 'rangement-' + l.besoin_id }, dans) : null),
       (() => { const m = manques.find((x) => x.cle === cleRef(l.ref)); return m && !l.est_contenant ? alerteLigne(el, m, l.besoin_id) : null; })(),
       ouvert && actif ? detailLigne(l, vue) : null);
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);
     return racineLigne;
   }
-  // Anneau de progression d'un groupe : 100 % (vert) seulement quand tout est coché.
-  const anneau = (fait, total, idg) => {
-    const p = Math.floor((fait * 100) / total);
-    return el('div', { class: 'anneau' + (p === 100 ? ' complet' : ''), style: '--p:' + p + '%', 'data-id': 'groupe-anneau-' + idg, 'aria-hidden': 'true' }, el('span', {}, p + ' %'));
-  };
   function groupeEl(g, vue) {
     const idg = g.id || 'hors';
     const renom = CL.groupe.renommer && CL.groupe.renommer.id === g.id ? CL.groupe.renommer : null;
@@ -244,8 +241,7 @@ export function pageChecklist(ctx, e) {
             onclick: () => { if (deplie) { CL.deplies.delete(idg); CL.ouvert = null; } else CL.deplies.add(idg); dessiner(); } }, (deplie ? '▾ ' : '▸ ') + g.nom + ' (' + g.lignes.length + ')')),
           g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, texteExemplaires(g.cochees, g.requis)) : null,
           !deplie && manque ? el('span', { class: 'badge indispensable', 'data-id': 'groupe-manque-' + idg }, 'Manque prévu') : null,
-          !deplie && sansContenant ? el('span', { class: 'badge mobilise', 'data-id': 'groupe-choisir-' + idg }, 'Choisis ton contenant') : null),
-        g.requis ? anneau(g.cochees, g.requis, idg) : null);
+          !deplie && sansContenant ? el('span', { class: 'badge mobilise', 'data-id': 'groupe-choisir-' + idg }, 'Choisis ton contenant') : null));
     }
     const actionsGroupe = deplie && !renom && actif && g.id ? el('div', { class: 'actions' },
           el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
@@ -314,7 +310,7 @@ export function pageChecklist(ctx, e) {
     const groupes = vue.groupes.map((g) => ({ ...g, lignes: g.lignes.filter(trouve) })).filter((g) => g.lignes.length);
     if (!groupes.length) return [el('p', { class: 'note', 'data-id': 'cl-recherche-aucun' }, 'Aucun article de la check-list ne correspond.')];
     return groupes.map((g) => el('section', { class: 'carte', 'data-id': 'trouve-' + (g.id || 'hors') }, el('h2', {}, g.nom),
-      g.lignes.map((l) => el('div', {}, ligneEl(l, vue), l.est_contenant ? null : el('p', { class: 'note', 'data-id': 'rangement-' + l.besoin_id }, rangement(l))))));
+      g.lignes.map((l) => ligneEl(l, vue, l.est_contenant ? null : rangement(l)))));
   }
   function zoneGroupes(vue) {
     if (chercheActive()) return resultatsRecherche(vue);
