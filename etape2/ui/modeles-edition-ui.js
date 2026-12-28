@@ -12,6 +12,12 @@ import { RAPPORT_MODELE } from '../src/cadrage.js';
 
 const HORS = '__hors__';
 
+// Textes de la suppression d'un groupe non vide, accordés au nombre de ses lignes (4g-0.46).
+export function textesSuppressionGroupe(n) {
+  return n === 1
+    ? { question: 'Ce groupe contient 1 ligne. Où la déplacer ?', libelle: 'Destination de la ligne', bouton: 'Déplacer la ligne et supprimer' }
+    : { question: 'Ce groupe contient ' + n + ' lignes. Où les déplacer ?', libelle: 'Destination des lignes', bouton: 'Déplacer les lignes et supprimer' };
+}
 export function demarrerEdition(V, modele) {
   V.edition = { id: modele.id, b: M.brouillonDe(modele), ligne: null, ajout: null, ouvertes: new Set(), erreurs: new Map(), global: null,
     confirmSuppr: null, destSuppr: '', abandon: false, quitter: null, nomGroupe: '', cibleLignes: new Set(), cibleGroupe: null, repereNoeuds: [], actuelle: modele.photo_id || null, octets: undefined };
@@ -139,13 +145,14 @@ export function pageEdition(ctx) {
     const panneauSuppr = E.confirmSuppr === g.id ? (() => {
       const options = [...ord.filter((x) => x !== g).map((x) => ({ v: x.id, l: x.nom })), { v: HORS, l: 'Hors groupe de matériel' }];
       if (!options.some((o) => o.v === E.destSuppr)) E.destSuppr = options[0].v;
+      const textes = textesSuppressionGroupe(g.lignes.length);
       return el('div', { class: 'confirm suppr', 'data-id': 'suppression-groupe-' + g.id },
-        el('p', {}, 'Ce groupe contient ' + g.lignes.length + ' ligne' + (g.lignes.length > 1 ? 's' : '') + '. Où les déplacer ? '),
-        champSelect(el, E, 'destSuppr', options, { libelle: 'Destination des lignes', id: 'destination-' + g.id }),
+        el('p', {}, textes.question + ' '),
+        champSelect(el, E, 'destSuppr', options, { libelle: textes.libelle, id: 'destination-' + g.id }),
         el('div', { class: 'bts col' },
         el('button', { class: 'danger', 'data-id': 'confirmer-suppression-groupe-' + g.id, onclick: () => {
           const r = M.supprimerGroupe(b, { groupe_id: g.id, vers_groupe_id: E.destSuppr === HORS ? null : E.destSuppr });
-          E.confirmSuppr = null; apres(r, g.id); } }, 'Déplacer les lignes et supprimer'),
+          E.confirmSuppr = null; apres(r, g.id); } }, textes.bouton),
         el('button', { class: 'sec', 'data-id': 'annuler-suppression-groupe-' + g.id, onclick: () => { E.confirmSuppr = null; majZone(); } }, 'Annuler')));
     })() : null;
 
