@@ -3,7 +3,7 @@
 import { Tx } from './etat.js';
 import { nouvelId, maintenant, nomCle } from './ids.js';
 import { SCHEMA_VERSION, FORMAT_MODELE, TAILLE_MAX_MODELE } from './constantes.js';
-import { NOM_HORS_GROUPE, validerModele } from './modeles.js';
+import { NOM_HORS_GROUPE, validerModele, poidsArticles } from './modeles.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
 const norm = nomCle;
@@ -132,6 +132,13 @@ export function analyserImport(texte, etat, { sports = [] } = {}) {
   let nomFinal = nomImporte; let k = 2;
   while (existants.has(norm(nomFinal))) { nomFinal = `${nomImporte} (${k})`; k++; }
 
+  // Nombre réel d'articles, même calcul que la fiche (4g-0.36) : un article personnel du fichier n'existe pas encore ici, son unité vient du fichier.
+  const unites = new Map(persosFichier.map((p) => [p.id, p.unite]));
+  const nbArticles = groupes.reduce((n, g) => n + g.lignes.reduce((s, l) => {
+    const unite = l.article.source === 'perso' ? unites.get(l.article.id) : etat.article(l.article).unite;
+    return s + poidsArticles(unite, l.quantite);
+  }, 0), 0);
+
   const avertissements = [];
   let sport = m.sport_id;
   if (sport !== null && sport !== undefined && !sports.some((s) => s.id === sport)) { avertissements.push('Sport inconnu dans cette application : « Autre / multisports » est utilisé.'); sport = 'multisports'; }
@@ -139,7 +146,7 @@ export function analyserImport(texte, etat, { sports = [] } = {}) {
   if (renommes) avertissements.push(renommes === 1 ? 'Un groupe portait le même nom qu\'un autre : il a été numéroté.' : renommes + ' groupes portaient le même nom qu\'un autre : ils ont été numérotés.');
   if (o.bibliotheque_version && etat.versionBibliotheque && o.bibliotheque_version !== etat.versionBibliotheque) avertissements.push('Le modèle vient d\'une autre version de la bibliothèque ; tous ses articles existent ici.');
   return { ok: true,
-    apercu: { nom_importe: nomImporte, nom_final: nomFinal, sport_id: sport || null, nb_groupes: groupes.length, nb_lignes: nbLignes, articles_perso_crees: crees.map((p) => p.nom), articles_perso_reutilises: reutilises, avertissements },
+    apercu: { nom_importe: nomImporte, nom_final: nomFinal, sport_id: sport || null, nb_groupes: groupes.length, nb_lignes: nbLignes, nb_articles: nbArticles, articles_perso_crees: crees.map((p) => p.nom), articles_perso_reutilises: reutilises, avertissements },
     plan: { nom: nomFinal, sport_id: sport || null, description: m.description || '', groupes, crees, correspondance } };
 }
 

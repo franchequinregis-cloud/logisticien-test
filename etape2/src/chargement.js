@@ -74,7 +74,11 @@ export function chargementDeChecklist(vue, checklist_id) {
     pret: n.pret, vide: n.vide && n.sous.length === 0, sous_contenants: n.sous.length, presences_manquantes: n.presences_manquantes }));
   const total = contenants.length + horsLignes.reduce((n, l) => n + l.u_requis, 0); // une ligne en case unique compte pour 1 élément
   const charges = contenants.filter((c) => c.charge).length + horsLignes.reduce((n, l) => n + l.u_charge, 0);
-  return { contenants, hors: prep.hors, total, charges, pourcentage: total ? Math.round((charges / total) * 100) : 0, tout_charge: total > 0 && charges >= total, progression: prep.progression };
+  // Sous-contenants pas encore cochés présents, avec le contenant où les chercher (à tous les niveaux).
+  const manquants = [];
+  const chercherManquants = (n) => n.sous.forEach((s) => { if (!s.present) manquants.push({ id: s.id, nom: s.nom, dans: n.nom }); chercherManquants(s); });
+  prep.contenants.forEach(chercherManquants);
+  return { manquants, contenants, hors: prep.hors, total, charges, pourcentage: total ? Math.round((charges / total) * 100) : 0, tout_charge: total > 0 && charges >= total, progression: prep.progression };
 }
 
 // Statut d'un événement, en quatre temps : À préparer (rien de coché) → En cours (remplissage) → À charger (check-list à 100 %) → Prêt (à 100 % ET tout chargé).
@@ -84,7 +88,11 @@ export function statutEvenement(vue, evenement_id) {
   if (!cl) return { statut: STATUT_EVENEMENT.A_PREPARER, requis: 0, coche: 0, pourcentage: 0, total_a_charger: 0, charges: 0 };
   const ch = chargementDeChecklist(vue, cl.id);
   const { requis, coche, pourcentage } = ch.progression;
-  const statut = coche === 0 ? STATUT_EVENEMENT.A_PREPARER
-    : (coche < requis ? STATUT_EVENEMENT.EN_COURS : (ch.tout_charge ? STATUT_EVENEMENT.PRET : STATUT_EVENEMENT.A_CHARGER));
+  // Un sous-contenant pas encore coché présent empêche « Prêt » : une fois tout chargé, on revient à « En cours ».
+  const sousManquant = ch.contenants.some((c) => c.presences_manquantes > 0);
+  // Rien à cocher (contenants sans article prévu) et tout chargé : c'est normal, l'événement peut être « Prêt ».
+  const statut = coche === 0 && !(requis === 0 && ch.tout_charge) ? STATUT_EVENEMENT.A_PREPARER
+    : (coche < requis || (ch.tout_charge && sousManquant) ? STATUT_EVENEMENT.EN_COURS
+      : (ch.tout_charge ? STATUT_EVENEMENT.PRET : STATUT_EVENEMENT.A_CHARGER));
   return { statut, requis, coche, pourcentage, total_a_charger: ch.total, charges: ch.charges };
 }

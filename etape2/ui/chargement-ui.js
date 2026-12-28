@@ -4,7 +4,7 @@
 import * as G from '../src/chargement.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches, texteExemplaires, texteElementsCharges, accordCoche } from './accords.js';
-import { badgeStatut } from './statut-ui.js';
+import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 import { vignettePhoto, vignetteContenant, dessinsParContenant, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
 
@@ -33,11 +33,8 @@ export function vueChargement(h) {
     CL.erreur = null;
     if (veut) { // chargement permis même incomplet : simple avertissement
       const reste = [];
-      if (n.vide) reste.push('il est vide');
-      else {
-        if (n.requis > n.cochees) reste.push(texteArticlesCoches(n.cochees, n.requis));
-        if (n.presences_manquantes > 0) reste.push(pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher');
-      }
+      if (n.requis > n.cochees) reste.push(texteArticlesCoches(n.cochees, n.requis));
+      if (n.presences_manquantes > 0) reste.push(pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher');
       CL.message = reste.length ? '« ' + n.nom + ' » est chargé, mais incomplet : ' + reste.join(' ; ') + '.' : null;
     } else CL.message = null;
     dessiner();
@@ -45,12 +42,14 @@ export function vueChargement(h) {
   function ligneContenant(n) {
     const b = el('button', { class: 'case-coche' + (n.charge ? ' chargee' : ''), 'data-id': 'charge-contenant-' + n.id, 'aria-label': (n.charge ? 'Décharger ' : 'Charger ') + n.nom,
       'aria-pressed': n.charge ? 'true' : 'false', disabled: actif ? null : true, onclick: () => basculerContenant(n) }, n.charge ? '✓' : '');
-    return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + n.id }, b,
+    // Point 26 : fond de ligne une fois chargé. Un contenant sans article prévu est complet (décision du 28/12).
+    const fond = !n.charge ? '' : (n.pret || n.vide ? ' charg-complet' : ' charg-incomplet');
+    return el('div', { class: 'prep-ligne' + fond, 'data-id': 'chargligne-' + n.id }, b,
       vignetteContenant(ctx, photos[n.contenant_id], dessins[n.contenant_id], 'Photo de ' + n.nom, 'charg-photo-' + n.id, 'charg-dessin-' + n.id),
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, n.nom),
         n.pret ? el('span', { class: 'badge ok', 'data-id': 'charg-pret-' + n.id }, 'Prêt à être chargé') : null, el('br'),
-        el('span', { class: 'note', 'data-id': 'charg-compteur-' + n.id }, n.vide ? 'Vide' : (n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Aucun article') + (n.sous_contenants ? ' · avec ' + pluriel(n.sous_contenants, 'sous-contenant') : '')),
-        n.presences_manquantes > 0 ? el('span', { class: 'note', 'data-id': 'charg-presences-' + n.id }, ' · ' + pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null));
+        el('span', { class: 'note' + (n.charge && n.cochees < n.requis ? ' compte-incomplet' : ''), 'data-id': 'charg-compteur-' + n.id }, n.vide ? 'Vide' : (n.requis ? texteArticlesCoches(n.cochees, n.requis) : 'Aucun article') + (n.sous_contenants ? ' · avec ' + pluriel(n.sous_contenants, 'sous-contenant') : '')),
+        n.presences_manquantes > 0 ? el('div', { class: 'charg-a-cocher', 'data-id': 'charg-presences-' + n.id }, pluriel(n.presences_manquantes, 'sous-contenant') + ' à cocher') : null));
   }
 
   // ---------- Article hors contenant ----------
@@ -94,18 +93,37 @@ export function vueChargement(h) {
   }
   function ligneHors(l) {
     const erreur = CH.erreur && CH.erreur.id === l.placement_id ? CH.erreur.message : null;
-    return el('div', { class: 'prep-ligne', 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
+    return el('div', { class: 'prep-ligne' + (l.chargees >= l.quantite ? ' charg-complet' : ''), 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
       photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'charg-vphoto-' + l.placement_id, 'vignette petite') : null,
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)),
         l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + (l.case_unique ? 'pas encore coché' : texteExemplaires(l.cochees, l.quantite))) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));
   }
 
+  // ---------- Disque de progression ----------
+  // « 4/13 » au centre, toujours bleu : quand l'événement est « Prêt », le bandeau prend sa place.
+  const disque = () => el('div', { class: 'anneau anneau-charg', style: '--p:' + data.pourcentage + '%', 'data-id': 'charg-progression',
+    role: 'img', 'aria-label': texteElementsCharges(data.charges, data.total) }, el('span', {}, data.charges + '/' + data.total));
+
+  // ---------- En-tête : bandeau « Prêt » (point 24) ou pastille, ⓘ et disque ----------
+  const avecAide = actif && data.total > 0;
+  const info = () => avecAide ? el('button', { class: 'charg-info' + (CH.aide ? ' ouvert' : ''), 'data-id': 'charg-info', 'aria-label': 'Aide du chargement',
+    'aria-expanded': CH.aide ? 'true' : 'false', onclick: () => { CH.aide = !CH.aide; dessiner(); } }, el('span', {}, 'i')) : null;
+  const entete = () => st.statut === 'PRET'
+    ? el('div', { class: 'charg-pret', 'data-id': 'charg-bandeau' }, el('span', { class: 'charg-pret-coche', 'aria-hidden': 'true' }, '✓'),
+      el('div', { class: 'charg-pret-texte' }, el('strong', { 'data-id': 'charg-statut' }, 'Prêt'), el('p', { 'data-id': 'charg-progression' }, texteChargementStatut(st))), info())
+    : el('div', { class: 'charg-entete', 'data-id': 'charg-entete' },
+      el('div', { class: 'charg-etat' }, badgeStatut(el, st.statut, 'charg-statut'), info()),
+      data.total ? disque() : el('span', { class: 'note', 'data-id': 'charg-progression' }, 'Rien à charger pour l\'instant.'));
+
   // ---------- Assemblage ----------
   return [
-    el('div', { 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
-      el('span', { class: 'note', 'data-id': 'charg-progression' }, data.total ? ' ' + texteElementsCharges(data.charges, data.total) + ' (' + data.pourcentage + ' %)' : ' Rien à charger pour l\'instant.')),
-    actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.' + (horsLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se chargent d\'un seul appui.' : '')) : null,
+    entete(),
+    avecAide && CH.aide ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.' + (horsLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se chargent d\'un seul appui.' : '')) : null,
+    // Point 25 : l'encadré n'apparaît qu'une fois le disque plein.
+    actif && data.tout_charge && data.manquants.length ? el('div', { class: 'alerte alerte-manque', role: 'alert', 'data-id': 'charg-manquants' },
+      el('strong', {}, 'Pas encore « Prêt » : à cocher dans « Préparation par contenant »'),
+      data.manquants.map((m) => el('div', { 'data-id': 'charg-manquant-' + m.id }, '« ' + m.nom + ' », à vérifier dans « ' + m.dans + ' »'))) : null,
     ...messages(),
     data.contenants.length ? el('section', { class: 'carte', 'data-id': 'charg-contenants' }, el('h2', {}, 'Contenants'), data.contenants.map(ligneContenant)) : null,
     horsLignes.length ? el('section', { class: 'carte', 'data-id': 'charg-hors' }, el('h2', {}, 'Hors contenant'), horsLignes.map(ligneHors)) : null,

@@ -127,7 +127,7 @@ export function pageModeles(ctx) {
           el('p', {}, 'Voici ce qui va être ajouté à Mes modèles :'),
           el('p', { class: 'article-nom', 'data-id': 'apercu-import-nom' }, ap.nom_final),
           ap.nom_final !== ap.nom_importe ? el('p', { class: 'note' }, 'Un modèle « ' + ap.nom_importe + ' » existe déjà : le nouveau est numéroté, rien n\'est remplacé.') : null,
-          el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_lignes, 'ligne')].filter(Boolean).join(' · ')),
+          el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_articles, 'article')].filter(Boolean).join(' · ')),
           ap.articles_perso_crees.length ? el('p', { class: 'note', 'data-id': 'apercu-import-crees' }, 'Articles personnels créés chez toi : ' + ap.articles_perso_crees.join(', ') + '.') : null,
           ap.articles_perso_reutilises.length ? el('p', { class: 'note' }, 'Articles déjà connus, réutilisés : ' + ap.articles_perso_reutilises.join(', ') + '.') : null,
           ...ap.avertissements.map((a) => el('p', { class: 'note', 'data-id': 'apercu-import-avertissement' }, a)),
@@ -145,13 +145,11 @@ export function pageModeles(ctx) {
   }
 
   // ---------- Nouveau modèle : vide, ou parti d'un modèle existant (« Partir de ») ----------
-  function modeleDeDepart(depart) {
-    const [source, id] = [depart.slice(0, depart.indexOf(':')), depart.slice(depart.indexOf(':') + 1)];
-    return { source, modele: source === 'perso' ? S.etat.lire('modeles_perso', id) : refs.find((x) => x.id === id) };
-  }
+  // « Partir de » ne propose que mes modèles (4g-0.32) : une référence se copie depuis sa fiche.
+  function modeleDeDepart(depart) { return S.etat.lire('modeles_perso', depart); }
   // Au changement de départ : nom, sport et description sont préremplis, sans écraser ce qui a été saisi à la main.
   function changerDepart(f) {
-    const m = f.depart ? modeleDeDepart(f.depart).modele : null;
+    const m = f.depart ? modeleDeDepart(f.depart) : null;
     const propose = m ? { nom: M.nomDeCopie(S.etat, m.nom), sport_id: m.sport_id, description: m.description || '' } : { nom: '', sport_id: '', description: '' };
     for (const k of Object.keys(propose)) if (f[k] === '' || f[k] === f.propose[k]) f[k] = propose[k];
     f.propose = propose;
@@ -161,9 +159,10 @@ export function pageModeles(ctx) {
     const f = V.creation;
     const err = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-creation-modele' });
     const montrer = (m) => { err.textContent = m || ''; };
+    const miens = M.listerMesModeles(S.etat, { sports });
     const departs = [{ v: '', l: 'Un modèle vide' },
-      ...M.listerMesModeles(S.etat, { sports }).map((m) => ({ v: 'perso:' + m.id, l: m.nom })),
-      ...M.listerReferences(S.etat, { references: refs, sports }).map((m) => ({ v: 'reference:' + m.id, l: m.nom + ' (référence)' }))];
+      ...sports.map((sp) => ({ groupe: sp.nom, image: './images/sport/' + sp.id + '.png', options: miens.filter((m) => m.sport_id === sp.id).map((m) => ({ v: m.id, l: m.nom })) }))
+        .filter((g) => g.options.length)];
 
     async function creer() {
       if (!f.depart) {
@@ -173,22 +172,23 @@ export function pageModeles(ctx) {
         demarrerEdition(V, S.etat.lire('modeles_perso', r.id)); // on enchaîne sur la modification : le modèle est vide
         return ctx.rendre();
       }
-      const { source, modele } = modeleDeDepart(f.depart);
+      const modele = modeleDeDepart(f.depart);
       if (!modele) return montrer('Le modèle de départ n\'existe plus.');
       let photo;
-      if (source === 'perso' && modele.photo_id) {
+      if (modele.photo_id) {
         try { const p = await ctx.db.lirePhoto(S.etat.profilId, modele.photo_id); if (p && p.octets) photo = p.octets; } catch (_) {}
       }
-      const r = await ctx.ecrire((etat) => M.copierModele(etat, { source, modele, nom: f.nom, sport_id: f.sport_id, description: f.description, sports, photo }));
+      const r = await ctx.ecrire((etat) => M.copierModele(etat, { modele, nom: f.nom, sport_id: f.sport_id, description: f.description, sports, photo }));
       if (!r.ok) return montrer(r.message);
       V.message = 'Modèle créé. Tu peux maintenant l\'adapter ; « ' + modele.nom + ' » ne change pas.'
-        + (source === 'perso' && modele.photo_id && !photo ? ' Sa photo n\'a pas pu être copiée.' : '');
+        + (modele.photo_id && !photo ? ' Sa photo n\'a pas pu être copiée.' : '');
       V.creation = null; V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear(); ctx.rendre();
     }
 
     return el('div', {}, el('h1', {}, 'Nouveau modèle'),
       el('section', { class: 'carte' },
         champSelect(el, f, 'depart', departs, { libelle: 'Partir de', id: 'creation-depart', surChangement: () => changerDepart(f) }),
+        el('p', { class: 'note', 'data-id': 'creation-vers-references' }, 'Pour partir d\'un modèle de référence : ouvre-le dans « Modèles de référence », puis « Copier dans Mes modèles ».'),
         f.depart ? null : el('p', { class: 'note', 'data-id': 'creation-aide' }, 'Après la création, ajoute d\'abord un groupe (ex. Vêtements, Nutrition) : les articles se rangent dedans.'),
         champTexte(el, f, 'nom', { libelle: 'Nom du modèle', id: 'creation-nom', maxlength: 200, surChangement: () => montrer(null) }),
         champSelect(el, f, 'sport_id', [{ v: '', l: 'Choisir…' }, ...sports.map((s) => ({ v: s.id, l: s.nom }))], { libelle: 'Sport', id: 'creation-sport', surChangement: () => montrer(null) }),
