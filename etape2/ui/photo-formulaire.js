@@ -8,7 +8,6 @@ import { planifierRepere } from './repere.js';
 export function fermerCadrage(X) { if (X && X.cadrage) { X.cadrage.image.fermer(); X.cadrage = null; } }
 
 // o : suffixe (repères des boutons), rapport, note, alt, question, ouvert() = le formulaire est toujours là, surChange(marque).
-// o.sansPhoto() (facultatif) : ce qui est montré au-dessus du bouton tant qu'il n'y a pas de photo personnelle (4g-0.37).
 export function champPhoto(ctx, X, o) {
   const { el } = ctx;
   const P = X.photo || (X.photo = { ouvert: false, retirer: false, enCours: false, erreur: null, url: null, n: 0, reperer: false });
@@ -63,7 +62,7 @@ export function champPhoto(ctx, X, o) {
       if (!P.url) P.url = ctx.outils.urlFichier(X.octets, 'image/jpeg');
       apercu = el('img', { class: classe, alt: 'Aperçu de la photo', src: P.url, 'data-id': dataId });
     } else if (aPhoto) apercu = vignettePhoto(ctx, X.actuelle, o.alt, dataId, classe);
-    zone.replaceChildren(...[apercu, !aPhoto && o.sansPhoto ? o.sansPhoto() : null,
+    zone.replaceChildren(...[apercu,
       P.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-photo-' + o.suffixe }, P.erreur) : null,
       P.ouvert ? panneauPhoto(ctx, { cle: o.suffixe, aPhoto, enCours: P.enCours, retirer: P.retirer, question: o.question, surFichier: choisir,
         demanderRetrait: () => { P.retirer = true; maj(); }, garder: () => { P.retirer = false; maj(); },

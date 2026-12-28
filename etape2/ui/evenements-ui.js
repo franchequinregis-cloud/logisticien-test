@@ -2,7 +2,6 @@
 // modification sur BROUILLON (rien n'est enregistré avant « Valider », confirmation avant d'abandonner), annulation avec confirmation,
 // bloc des événements de l'accueil. La check-list de l'événement est dans checklist-ui.js (4b) ; les documents (dont GPX) dans documents-ui.js (4g-2) ; la météo dans meteo-ui.js (4g-3).
 import { vignettePhoto } from './photos-ui.js';
-import { PHOTO_PAR_DEFAUT, estPhotoFournie, adressePhotoFournie, photosDesSports } from '../src/photos-fournies.js';
 import { champPhoto, fermerCadrage } from './photo-formulaire.js';
 import { RAPPORT_EVENEMENT } from '../src/cadrage.js';
 import * as Ops from '../src/operations.js';
@@ -38,16 +37,16 @@ export function texteProgression(p) { return p.requis === 0 ? 'Check-list vide' 
 const STATUT_TEXTE = { termine: 'Terminé', annule: 'Annulé' };
 
 // ---------- Formulaire : brouillon ----------
-function brouillonVide() { return { photo: '', fournie: null, nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '', gps: '', loc: null }; }
+function brouillonVide() { return { photo: '', nom: '', date_debut: '', heure_debut: '', date_fin: '', heure_fin: '', sport_ids: [], lieu: '', adresse: '', participants: [], saisieParticipant: '', gps: '', loc: null }; }
 function brouillonDe(e) {
-  return { photo: '', fournie: e.photo_fournie || '', nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
+  return { photo: '', nom: e.nom, date_debut: e.date_debut, heure_debut: e.heure_debut || '', date_fin: e.date_fin || '', heure_fin: e.heure_fin || '',
     sport_ids: [...e.sport_ids], lieu: e.lieu || '', adresse: e.adresse || '', participants: [...e.participants], saisieParticipant: '',
     gps: e.localisation && e.localisation.source === 'gps' ? L.texteCoordonnees(e.localisation) : '',
     loc: e.localisation ? { ...e.localisation } : null };
 }
 // 4e-2 : formulaire de création pré-rempli depuis un événement terminé ou annulé (dates à saisir) ; la check-list est recopiée à la validation.
 function ouvrirCreationDepuis(E, e) {
-  const b = brouillonDe(e); b.date_debut = ''; b.date_fin = ''; b.fournie = null; // ni l'une ni l'autre photo n'est reprise
+  const b = brouillonDe(e); b.date_debut = ''; b.date_fin = '';
   E.edition = { id: null, depuis: e.id, depuisNom: e.nom, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null;
 }
 export function ouvrirCreation(E) { const b = brouillonVide(); E.edition = { id: null, b, initial: JSON.stringify(b), global: null, abandon: false, quitter: null, erreurParticipant: null }; E.detail = null; }
@@ -70,24 +69,10 @@ export function pageEvenements(ctx) {
 
 // ---------- Photo de l'événement (4g-0.22) ----------
 // Sans photo, rien ne change à l'écran (les icônes de sport viendront avec le graphisme).
-// La photo personnelle passe avant la photo fournie (4g-0.37). Un nom inconnu n'affiche rien.
-const aUnePhoto = (e) => !!e.photo_id || estPhotoFournie(e.photo_fournie);
-function vignetteEvenement(ctx, e, dataId, classe) {
-  if (e.photo_id) return vignettePhoto(ctx, e.photo_id, '', dataId, classe);
-  return ctx.el('img', { class: classe, alt: '', src: adressePhotoFournie(e.photo_fournie), 'data-id': dataId });
-}
 function avecPhoto(ctx, e, dataId, contenu) {
-  if (!aUnePhoto(e)) return contenu;
+  if (!e.photo_id) return contenu;
   const { el } = ctx;
-  return el('span', { class: 'evt-avec-photo' }, vignetteEvenement(ctx, e, dataId, 'vignette evt'), el('span', { class: 'evt-texte' }, ...contenu));
-}
-
-// Choix affiché dans le formulaire. b.fournie : null = rien choisi, '' = « Aucune », sinon le nom de l'image.
-// Rien choisi : seule la photo générique d'« Autre / multisports » est proposée d'office, et à la création seulement.
-function fournieChoisie(X) {
-  const b = X.b;
-  if (b.fournie !== null) return b.fournie;
-  return X.id === null && b.sport_ids.includes('multisports') ? PHOTO_PAR_DEFAUT : '';
+  return el('span', { class: 'evt-avec-photo' }, vignettePhoto(ctx, e.photo_id, '', dataId, 'vignette evt'), el('span', { class: 'evt-texte' }, ...contenu));
 }
 
 // ---------- Liste ----------
@@ -269,8 +254,8 @@ function pageFiche(ctx, e) {
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
     el('button', { class: 'lien', 'data-id': 'retour-evenements', onclick: () => { E.detail = null; E.confirmAnnul = false; if (E.meteo && !E.meteo.enCours) E.meteo = null; ctx.rendre(); } }, '← Tous les événements'),
-    el('div', { class: aUnePhoto(e) ? 'titre-evt' : null },
-      aUnePhoto(e) ? vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt titre') : null,
+    el('div', { class: e.photo_id ? 'titre-evt' : null },
+      e.photo_id ? vignettePhoto(ctx, e.photo_id, '', 'fiche-photo', 'vignette evt titre') : null,
       el('h1', {}, e.nom, e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null))),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenement' }, msg) : null,
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-evenement' }, erreur) : null,
@@ -315,25 +300,9 @@ function pageFormulaire(ctx) {
       confirme ? null : boutons].filter(Boolean)); // pendant la question d'abandon, seuls « Oui » et « Continuer » restent
   }
   const toucher = () => { if (X.global) { X.global = null; majBarre(); } };
-  if (X.fournieInitiale === undefined) X.fournieInitiale = b.fournie;
-  function photosFournies() {
-    const noms = photosDesSports(b.sport_ids);
-    if (!noms.length) return el('p', { class: 'note', 'data-id': 'fournies-aide' }, 'Coche un sport pour voir les photos fournies.');
-    const choisie = fournieChoisie(X);
-    const choix = (nom, contenu, libelle) => el('button', { type: 'button', class: 'fournie' + (choisie === nom ? ' choisie' : ''), 'data-id': 'fournie-' + (nom || 'aucune'),
-      'aria-pressed': choisie === nom ? 'true' : 'false', 'aria-label': libelle, onclick: () => { b.fournie = nom; toucher(); X.majPhoto(); } }, contenu);
-    return el('div', { class: 'fournies', 'data-id': 'photos-fournies' },
-      noms.map((nom, i) => choix(nom, el('img', { alt: '', src: adressePhotoFournie(nom) }), 'Photo fournie ' + (i + 1))),
-      choix('', 'Aucune', 'Aucune photo'));
-  }
   const photo = champPhoto(ctx, X, { suffixe: 'evt', bouton: 'photo-evenement', rapport: RAPPORT_EVENEMENT, alt: 'Photo de l\'événement', question: 'Retirer la photo de cet événement ?',
     note: 'Format 4:3 : une photo d’un autre format se cadre à la main. Elle est enregistrée quand tu valides l’événement.',
-    sansPhoto: photosFournies,
-    ouvert: () => E.edition === X, surChange: (marque) => {
-      b.photo = marque;
-      // Photo personnelle ajoutée ou retirée : le choix d'une photo fournie repart de zéro.
-      b.fournie = creation ? (marque === '' || marque === 'retiree' ? null : '') : (marque === '' ? X.fournieInitiale : '');
-      toucher(); } });
+    ouvert: () => E.edition === X, surChange: (marque) => { b.photo = marque; toucher(); } });
   const P = photo.P; const liberer = photo.liberer;
   if (X.cadrage) {
     majBarre(); // la confirmation d'abandon doit rester visible si on touche un onglet pendant le cadrage
@@ -350,7 +319,7 @@ function pageFormulaire(ctx) {
     const saisieGps = String(b.gps || '').trim();
     if (saisieGps && !L.analyserPointGps(saisieGps)) { X.global = MESSAGE_GPS; return majBarre(); }
     const champs = { localisation: localisationDuBrouillon(b), nom: b.nom, date_debut: b.date_debut, heure_debut: videVersNull(b.heure_debut), date_fin: videVersNull(b.date_fin), heure_fin: videVersNull(b.heure_fin),
-      sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants, photo: X.octets, photo_fournie: fournieChoisie(X) };
+      sport_ids: b.sport_ids, sports, lieu: b.lieu, adresse: b.adresse, participants: b.participants, photo: X.octets };
     const r = await ctx.ecrire((etat) => (creation ? (X.depuis ? Ops.creerEvenementDepuis(etat, { source_id: X.depuis, ...champs }) : Ops.creerEvenement(etat, champs)) : Ops.modifierEvenement(etat, { evenement_id: X.id, ...champs })));
     if (!r.ok) { X.global = r.message; return majBarre(); }
     liberer(); E.edition = null; E.detail = creation ? r.evenement_id : X.id; E.onglet = 'infos';
@@ -398,9 +367,7 @@ function pageFormulaire(ctx) {
   };
   const basculerSport = (id, coche) => {
     const s = new Set(b.sport_ids); if (coche) s.add(id); else s.delete(id);
-    b.sport_ids = sports.map((x) => x.id).filter((x) => s.has(x));
-    if (b.fournie && !photosDesSports(b.sport_ids).includes(b.fournie)) b.fournie = null; // sport décoché : sa photo part avec lui
-    toucher(); X.majPhoto();
+    b.sport_ids = sports.map((x) => x.id).filter((x) => s.has(x)); toucher();
   };
 
   // Localisation : seule cette zone est redessinée. La recherche en cours est gardée dans X (le formulaire peut être redessiné pendant l'attente).
@@ -476,10 +443,10 @@ function pageFormulaire(ctx) {
     el('section', { class: 'carte' }, texte('nom', 'Nom de l\'événement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
+    photo.carte(),
     el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
       sports.map((s) => el('label', { class: 'case' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),
-    photo.carte(),
     el('section', { class: 'carte' }, texte('lieu', 'Lieu (facultatif)', 'evt-lieu', 200), texte('adresse', 'Adresse (facultative)', 'evt-adresse', 300),
       el('button', { class: 'sec', 'data-id': 'chercher-adresse', onclick: chercher }, 'Localiser'),
       el('p', { class: 'note' }, 'Cherche l\'adresse (ou, à défaut, le lieu). Il faut une connexion ; ce texte est envoyé au service de recherche.'),

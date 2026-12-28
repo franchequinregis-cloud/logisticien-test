@@ -274,7 +274,7 @@ export function creerModele(etat, { nom, sport_id, description = '', sports }) {
   return termine(tx, { id: m.id });
 }
 
-// Copie indépendante d'un modèle de référence (le modèle de base ne change jamais). Nom : « Copie de X » (voir nomDeCopie).
+// Copie indépendante d'un modèle de référence (le modèle de base ne change jamais). Nom en double : suffixe (2), (3)…
 export function copierModeleReference(etat, { modele, sports }) {
   exigerProfil(etat);
   exigerSports(sports);
@@ -284,7 +284,7 @@ export function copierModeleReference(etat, { modele, sports }) {
     id: nouvelId(), nom: g.nom, ordre: i + 1,
     lignes: g.lignes.map((l) => ({ id: nouvelId(), ref: { source: 'bibliotheque', id: l.article_id }, quantite: l.quantite, statut: l.statut, note: l.note || null })),
   }));
-  const nom = nomDeCopie(etat, modele.nom);
+  const nom = nomDisponible(tx.lister('modeles_perso').map((x) => x.nom), modele.nom);
   const brouillon = { id: 'nouveau', nom, sport_id: modele.sport_id, description: modele.description || '', groupes };
   const v = validerModele(tx, brouillon, { sports }); if (!v.ok) return v;
   const date = maintenant();
@@ -292,25 +292,21 @@ export function copierModeleReference(etat, { modele, sports }) {
   return termine(tx, { id: m.id });
 }
 
-// Nom d'une copie (4g-0.36, « Partir de » et « Copier dans Mes modèles ») : « Copie de X », sans répéter « Copie de » ;
-// « Copie de X (2) » si le nom est pris. Le numéro de la source n'est retiré que si elle est elle-même une copie (« Stage (2026) » reste entier).
+// Nom proposé pour une copie (« Partir de ») : toujours numéroté, à partir de (2), et libre dans Mes modèles.
 export function nomDeCopie(etat, nomSource) {
-  const source = String(nomSource).trim();
-  let base = source.replace(/^(copie de )+/i, '');
-  if (base !== source) base = base.replace(/ \(\d+\)$/, '');
-  const nom = ('Copie de ' + base.trim()).slice(0, LIMITES.nom - 6).trim(); // place gardée pour « (999) »
+  const base = String(nomSource).replace(/ \(\d+\)$/, '').trim().slice(0, LIMITES.nom - 6);
   const pris = new Set(etat.lister('modeles_perso').map((x) => norm(x.nom)));
-  let propose = nom;
-  for (let k = 2; pris.has(norm(propose)); k++) propose = `${nom} (${k})`;
-  return propose;
+  let k = 2;
+  while (pris.has(norm(`${base} (${k})`))) k++;
+  return `${base} (${k})`;
 }
 // « Nouveau modèle » parti d'un autre (4g-0.31) : groupes et articles recopiés avec de nouveaux identifiants ; nom, sport et description
-// viennent de l'écran. La source (un de mes modèles) ne change pas ; une référence se copie depuis sa fiche. Favori et date de réception ne sont pas repris.
+// viennent de l'écran. La source (personnelle ou de référence) ne change pas. Favori et date de réception ne sont pas repris.
 // `photo` : octets de la photo du modèle personnel d'origine (facultatif), écrits dans la même transaction (tout ou rien).
-export function copierModele(etat, { modele, nom, sport_id, description = '', sports, photo }) {
+export function copierModele(etat, { source, modele, nom, sport_id, description = '', sports, photo }) {
   exigerProfil(etat);
   exigerSports(sports);
-  if (!modele || !Array.isArray(modele.groupes)) return refus('MODELE_INCONNU', 'Le modèle de départ n\'existe plus.');
+  if (!modele || !Array.isArray(modele.groupes) || !['perso', 'reference'].includes(source)) return refus('MODELE_INCONNU', 'Le modèle de départ n\'existe plus.');
   const e = verifNom(nom) || verifSport(sport_id, sports) || verifDescription(description); if (e) return e;
   const tx = new Tx(etat);
   const groupes = [...modele.groupes].sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((g, i) => ({
@@ -321,7 +317,7 @@ export function copierModele(etat, { modele, nom, sport_id, description = '', sp
   const v = validerModele(tx, { id: 'nouveau', ...propre }, { sports }); if (!v.ok) return v;
   const date = maintenant();
   const m = tx.put('modeles_perso', { id: nouvelId(), profil_id: etat.profilId, ...propre, favori: false,
-    origine: 'copie_perso', copie_de: modele.id, cree_le: date, modifie_le: date, dernier_usage: null });
+    origine: source === 'reference' ? 'copie_reference' : 'copie_perso', copie_de: modele.id, cree_le: date, modifie_le: date, dernier_usage: null });
   const p = photoModeleTx(etat, tx, m.id, photo); if (!p.ok) return p;
   return termine(tx, { id: m.id, fichiers: p.fichiers });
 }
