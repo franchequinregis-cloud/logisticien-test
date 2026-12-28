@@ -121,11 +121,11 @@ export function pageModeles(ctx) {
   function sectionImport() {
     const ap = V.import && V.import.apercu;
     const nomSport = (sports.find((x) => x.id === (ap && ap.sport_id)) || {}).nom || '';
-    return el('section', { class: 'carte', 'data-id': 'import-modele' }, el('h2', {}, 'Importer un modèle reçu'),
-      V.importErreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-import-modele' }, V.importErreur) : null,
+    return el('section', { class: 'carte import-modele', 'data-id': 'import-modele' }, el('h2', {}, 'Importer un modèle reçu'),
+      V.importErreur ? el('div', { class: 'erreur-champ bloc-erreur', role: 'alert', 'data-id': 'erreur-import-modele' }, V.importErreur) : null,
       ap ? el('div', { 'data-id': 'apercu-import-modele' },
           el('p', {}, 'Voici ce qui va être ajouté à Mes modèles :'),
-          el('p', { class: 'article-nom', 'data-id': 'apercu-import-nom' }, ap.nom_final),
+          el('p', { class: 'article-nom import-nom', 'data-id': 'apercu-import-nom' }, ap.nom_final),
           ap.nom_final !== ap.nom_importe ? el('p', { class: 'note' }, 'Un modèle « ' + ap.nom_importe + ' » existe déjà : le nouveau est numéroté, rien n\'est remplacé.') : null,
           el('p', { class: 'note' }, [nomSport, pluriel(ap.nb_groupes, 'groupe'), pluriel(ap.nb_articles, 'article')].filter(Boolean).join(' · ')),
           ap.articles_perso_crees.length ? el('p', { class: 'note', 'data-id': 'apercu-import-crees' }, 'Articles personnels créés chez toi : ' + ap.articles_perso_crees.join(', ') + '.') : null,
@@ -260,13 +260,13 @@ export function pageModeles(ctx) {
       actions.push(el('button', { 'data-id': 'modifier-modele', onclick: () => { demarrerEdition(V, modele); ctx.rendre(); } }, 'Modifier'));
       actions.push(el('button', { class: 'lien', 'data-id': 'supprimer-modele', onclick: () => { V.confirmer = true; ctx.rendre(); } }, 'Supprimer ce modèle'));
     } else if (V.confirmer) {
-      actions.push(el('div', { class: 'confirm' }, 'Supprimer ce modèle ? Les check-lists déjà créées ne changent pas. ',
+      actions.push(el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, 'Supprimer ce modèle ? Les check-lists déjà créées ne changent pas. '), el('div', { class: 'bts' },
         el('button', { class: 'danger', 'data-id': 'confirmer-suppression-modele', onclick: async () => {
           V.confirmer = false;
           const r = await ctx.ecrire((etat) => M.supprimerModele(etat, { id }));
           if (!r.ok) { V.erreur = r.message; return ctx.rendre(); }
           V.message = 'Modèle supprimé.'; V.detail = null; ctx.rendre(); } }, 'Oui, supprimer'),
-        el('button', { class: 'sec', 'data-id': 'annuler-suppression-modele', onclick: () => { V.confirmer = false; ctx.rendre(); } }, 'Annuler')));
+        el('button', { class: 'sec', 'data-id': 'annuler-suppression-modele', onclick: () => { V.confirmer = false; ctx.rendre(); } }, 'Annuler'))));
     }
 
     return el('div', {}, messageNode, erreurNode,

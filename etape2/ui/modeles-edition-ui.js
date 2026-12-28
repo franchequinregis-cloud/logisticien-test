@@ -139,13 +139,14 @@ export function pageEdition(ctx) {
     const panneauSuppr = E.confirmSuppr === g.id ? (() => {
       const options = [...ord.filter((x) => x !== g).map((x) => ({ v: x.id, l: x.nom })), { v: HORS, l: 'Hors groupe de matériel' }];
       if (!options.some((o) => o.v === E.destSuppr)) E.destSuppr = options[0].v;
-      return el('div', { class: 'confirm', 'data-id': 'suppression-groupe-' + g.id },
-        'Ce groupe contient ' + g.lignes.length + ' ligne' + (g.lignes.length > 1 ? 's' : '') + '. Où les déplacer ? ',
+      return el('div', { class: 'confirm suppr', 'data-id': 'suppression-groupe-' + g.id },
+        el('p', {}, 'Ce groupe contient ' + g.lignes.length + ' ligne' + (g.lignes.length > 1 ? 's' : '') + '. Où les déplacer ? '),
         champSelect(el, E, 'destSuppr', options, { libelle: 'Destination des lignes', id: 'destination-' + g.id }),
+        el('div', { class: 'bts col' },
         el('button', { class: 'danger', 'data-id': 'confirmer-suppression-groupe-' + g.id, onclick: () => {
           const r = M.supprimerGroupe(b, { groupe_id: g.id, vers_groupe_id: E.destSuppr === HORS ? null : E.destSuppr });
           E.confirmSuppr = null; apres(r, g.id); } }, 'Déplacer les lignes et supprimer'),
-        el('button', { class: 'sec', 'data-id': 'annuler-suppression-groupe-' + g.id, onclick: () => { E.confirmSuppr = null; majZone(); } }, 'Annuler'));
+        el('button', { class: 'sec', 'data-id': 'annuler-suppression-groupe-' + g.id, onclick: () => { E.confirmSuppr = null; majZone(); } }, 'Annuler')));
     })() : null;
 
     return remplir(carte, entete,

@@ -112,17 +112,17 @@ export function photosParVariante(etat) {
 // avec un simple choix d'image. « cle » complète les repères des boutons.
 export function panneauPhoto(ctx, { cle, aPhoto, enCours, retirer, question, surFichier, demanderRetrait, garder, confirmer, fermer }) {
   const { el } = ctx;
-  if (enCours) return el('p', { class: 'note', role: 'status', 'data-id': 'photo-en-cours' }, 'Enregistrement de la photo…');
+  if (enCours) return el('p', { class: 'photo-attente', role: 'status', 'data-id': 'photo-en-cours' }, 'Enregistrement de la photo…');
   const entree = (libelle, id, attrs) => el('label', { class: 'bouton sec choix-photo' }, libelle,
     el('input', { type: 'file', accept: 'image/*', 'data-id': id, ...attrs, onchange: (ev) => surFichier(ev.target.files && ev.target.files[0]) }));
-  return el('div', { class: 'confirm', 'data-id': 'panneau-photo-' + cle },
+  return el('div', { class: 'panneau-photo', 'data-id': 'panneau-photo-' + cle },
     el('div', { class: 'actions' },
       entree('Prendre une photo', 'photo-appareil-' + cle, { capture: 'environment' }),
       entree('Choisir une image', 'photo-galerie-' + cle, {}),
       aPhoto && !retirer ? el('button', { class: 'lien risque', 'data-id': 'retirer-photo-' + cle, onclick: demanderRetrait }, 'Retirer la photo') : null,
       el('button', { class: 'lien', 'data-id': 'fermer-photo-' + cle, onclick: fermer }, 'Fermer')),
     el('p', { class: 'note', 'data-id': 'aide-appareil-' + cle }, 'L’appareil photo ne s’ouvre pas ? Autorise-le pour ton navigateur dans les paramètres du téléphone.'),
-    retirer ? el('div', { role: 'alert' }, question + ' ',
+    retirer ? el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, question + ' '), el('div', { class: 'bts' },
       el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + cle, onclick: confirmer }, 'Oui, retirer'),
-      el('button', { class: 'sec', 'data-id': 'garder-photo-' + cle, onclick: garder }, 'Non, la garder')) : null);
+      el('button', { class: 'sec', 'data-id': 'garder-photo-' + cle, onclick: garder }, 'Non, la garder'))) : null);
 }

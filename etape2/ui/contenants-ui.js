@@ -38,7 +38,7 @@ export function pageContenants(ctx) {
       majZone(); } });
 
   function carte(c) {
-    const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-contenant-' + c.id });
+    const erreurNode = el('div', { class: 'erreur-champ' + (C.photo === c.id ? ' bloc-erreur' : ''), role: 'alert', 'data-id': 'erreur-contenant-' + c.id });
     const montrer = (m) => { C.erreur = m ? { id: c.id, message: m } : null; erreurNode.textContent = m || ''; };
     if (C.erreur && C.erreur.id === c.id) erreurNode.textContent = C.erreur.message;
     const enEdition = C.edition.has(c.id);
@@ -51,13 +51,13 @@ export function pageContenants(ctx) {
             el('div', { class: 'note' }, c.typeNom))),
         erreurNode,
         C.confirmer === c.id
-          ? el('div', { class: 'confirm' }, 'Supprimer ce contenant de ton inventaire ? ',
+          ? el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, 'Supprimer ce contenant de ton inventaire ? '), el('div', { class: 'bts' },
               el('button', { class: 'danger', 'data-id': 'confirmer-suppression-' + c.id, onclick: async () => {
                 C.confirmer = null;
                 const r = await ctx.ecrire((etat) => Ops.supprimerContenant(etat, { id: c.id }));
                 if (!r.ok) C.erreur = { id: c.id, message: r.message };
                 majZone(); } }, 'Oui, supprimer'),
-              el('button', { class: 'sec', 'data-id': 'annuler-suppression-' + c.id, onclick: () => { C.confirmer = null; majZone(); } }, 'Annuler'))
+              el('button', { class: 'sec', 'data-id': 'annuler-suppression-' + c.id, onclick: () => { C.confirmer = null; majZone(); } }, 'Annuler')))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
               el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Gérer la photo' : 'Ajouter une photo'),

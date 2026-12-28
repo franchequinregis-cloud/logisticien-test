@@ -172,10 +172,10 @@ export function vuePreparation(h) {
     return el('div', { class: 'detail-ligne', 'data-id': 'cc-panneau-' + n.id },
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ranger dans'), sel),
       PR.retrait === n.id
-        ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-retrait-contenant-' + n.id },
-            'Retirer « ' + n.nom + ' » de la check-list ? Ses ' + pluriel(n.lignes.length + aplatir(n.sous).reduce((s, x) => s + x.lignes.length, 0), 'ligne') + ' passeront dans « Hors contenant » (coches conservées).',
+        ? el('div', { class: 'confirm suppr', role: 'alert', 'data-id': 'confirmation-retrait-contenant-' + n.id },
+            el('p', {}, 'Retirer « ' + n.nom + ' » de la check-list ? Ses ' + pluriel(n.lignes.length + aplatir(n.sous).reduce((s, x) => s + x.lignes.length, 0), 'ligne') + ' passeront dans « Hors contenant » (coches conservées).'), el('div', { class: 'bts' },
             el('button', { class: 'danger', 'data-id': 'cc-retirer-confirmer-' + n.id, onclick: () => retirer(n) }, 'Oui, retirer'),
-            el('button', { class: 'sec', 'data-id': 'cc-retirer-annuler-' + n.id, onclick: () => { PR.retrait = null; dessiner(); } }, 'Non'))
+            el('button', { class: 'sec', 'data-id': 'cc-retirer-annuler-' + n.id, onclick: () => { PR.retrait = null; dessiner(); } }, 'Non')))
         : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-retirer-' + n.id, onclick: () => { if (aDuContenu) { PR.retrait = n.id; dessiner(); } else retirer(n); } }, 'Retirer de la check-list')));
   }
   async function retirer(n) {

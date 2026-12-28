@@ -65,9 +65,9 @@ export function pageDocuments(ctx, e) {
       D.affichable(d) ? el('button', { class: 'sec', 'data-id': 'doc-voir-' + d.id, onclick: () => voir(d) }, X.apercu && X.apercu.id === d.id ? 'Masquer' : 'Voir') : null,
       el('button', { class: 'sec', 'data-id': 'doc-telecharger-' + d.id, onclick: () => telecharger(d) }, 'Télécharger'),
       el('button', { class: 'lien', 'data-id': 'doc-supprimer-' + d.id, onclick: () => { X.supprimer = d.id; ctx.rendre(); } }, 'Supprimer')),
-    X.supprimer === d.id ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'doc-confirmation' }, 'Supprimer « ' + d.nom + ' » de l\'application ? C\'est définitif. ',
+    X.supprimer === d.id ? el('div', { class: 'confirm suppr', role: 'alert', 'data-id': 'doc-confirmation' }, el('p', {}, 'Supprimer « ' + d.nom + ' » de l\'application ? C\'est définitif. '), el('div', { class: 'bts' },
       el('button', { class: 'danger', 'data-id': 'doc-confirmer', onclick: () => supprimer(d) }, 'Oui, supprimer'),
-      el('button', { class: 'sec', 'data-id': 'doc-garder', onclick: () => { X.supprimer = null; ctx.rendre(); } }, 'Non, le garder')) : null,
+      el('button', { class: 'sec', 'data-id': 'doc-garder', onclick: () => { X.supprimer = null; ctx.rendre(); } }, 'Non, le garder'))) : null,
     X.apercu && X.apercu.id === d.id ? el('img', { class: 'apercu-doc', 'data-id': 'doc-apercu', src: X.apercu.url, alt: d.nom }) : null);
 
   return el('div', {},

@@ -53,7 +53,7 @@ export function pageInventaire(ctx) {
   function carteArticle(ligne) {
     const k = ligne.cle;
     const enEdition = V.edition.has(k);
-    const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-' + k });
+    const erreurNode = el('div', { class: 'erreur-champ' + (V.photo === k ? ' bloc-erreur' : ''), role: 'alert', 'data-id': 'erreur-' + k });
     const montrer = (m) => { V.erreurCarte = m ? { cle: k, message: m } : null; erreurNode.textContent = m || ''; };
     if (V.erreurCarte && V.erreurCarte.cle === k) erreurNode.textContent = V.erreurCarte.message;
     const nom = el('div', { class: 'article-nom' }, ligne.nom, ligne.perso ? el('span', { class: 'badge' }, 'Personnel') : null);
@@ -73,13 +73,13 @@ export function pageInventaire(ctx) {
         ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
         erreurNode,
         confirmation
-          ? el('div', { class: 'confirm' }, (ligne.perso ? 'Supprimer cet article personnel ? Il disparaît de ton inventaire. ' : 'Retirer cet article de ton inventaire ? '),
+          ? el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, ligne.perso ? 'Supprimer cet article personnel ? Il disparaît de ton inventaire. ' : 'Retirer cet article de ton inventaire ? '), el('div', { class: 'bts' },
               el('button', { class: 'danger', 'data-id': 'confirmer-retrait-' + k, onclick: async () => {
                 V.confirmer = null;
                 const r = await ctx.ecrire((etat) => (ligne.perso ? Ops.supprimerArticlePerso(etat, { id: ligne.id }) : Ops.retirerDeInventaire(etat, { ref: ligne.ref })));
                 if (!r.ok) V.erreurCarte = { cle: k, message: r.message };
                 majZone(); } }, ligne.perso ? 'Oui, supprimer' : 'Oui, retirer'),
-              el('button', { class: 'sec', 'data-id': 'annuler-retrait-' + k, onclick: () => { V.confirmer = null; majZone(); } }, 'Annuler'))
+              el('button', { class: 'sec', 'data-id': 'annuler-retrait-' + k, onclick: () => { V.confirmer = null; majZone(); } }, 'Annuler')))
           : el('div', { class: 'actions' },
               el('button', { 'data-id': 'modifier-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = null; V.edition.add(k); majZone(); } }, 'Modifier'),
               !ligne.perso && ligne.ref && ligne.ref.source === 'bibliotheque'

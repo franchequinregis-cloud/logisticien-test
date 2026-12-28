@@ -64,7 +64,7 @@ export function champPhoto(ctx, X, o) {
       apercu = el('img', { class: classe, alt: 'Aperçu de la photo', src: P.url, 'data-id': dataId });
     } else if (aPhoto) apercu = vignettePhoto(ctx, X.actuelle, o.alt, dataId, classe);
     zone.replaceChildren(...[apercu, !aPhoto && o.sansPhoto ? o.sansPhoto() : null,
-      P.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-photo-' + o.suffixe }, P.erreur) : null,
+      P.erreur ? el('div', { class: 'erreur-champ bloc-erreur', role: 'alert', 'data-id': 'erreur-photo-' + o.suffixe }, P.erreur) : null,
       P.ouvert ? panneauPhoto(ctx, { cle: o.suffixe, aPhoto, enCours: P.enCours, retirer: P.retirer, question: o.question, surFichier: choisir,
         demanderRetrait: () => { P.retirer = true; maj(); }, garder: () => { P.retirer = false; maj(); },
         confirmer: () => { liberer(); X.octets = X.actuelle ? null : undefined; P.ouvert = false; P.retirer = false; P.erreur = null; o.surChange(X.actuelle ? 'retiree' : ''); maj(); },

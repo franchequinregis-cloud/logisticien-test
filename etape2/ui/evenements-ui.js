@@ -197,7 +197,7 @@ function pageSuppression(ctx) {
     E.selArch = null; E.message = r.supprimes + (r.supprimes > 1 ? ' événements supprimés.' : ' événement supprimé.');
     ctx.rendre();
   }
-  return el('div', { 'data-id': 'page-suppression' },
+  return el('div', { class: 'page-suppr', 'data-id': 'page-suppression' },
     el('button', { class: 'lien', 'data-id': 'retour-suppression', onclick: retour }, '← Retour à la sélection'),
     el('h1', {}, nb > 1 ? 'Supprimer ' + nb + ' événements ?' : 'Supprimer cet événement ?'),
     el('section', { class: 'carte' },

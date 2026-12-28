@@ -193,11 +193,11 @@ export function pageChecklist(ctx, e) {
       CL.ligne.associer && CL.ligne.associer.besoin_id === l.besoin_id ? panneauAssocier(l, vue) : null,
       erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-ligne-' + l.besoin_id }, erreur) : null,
       confirmerRetrait
-        ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-retrait-' + l.besoin_id }, 'Retirer « ' + l.nom + ' » de la check-list ? ',
+        ? el('div', { class: 'confirm suppr', role: 'alert', 'data-id': 'confirmation-retrait-' + l.besoin_id }, el('p', {}, 'Retirer « ' + l.nom + ' » de la check-list ? '), el('div', { class: 'bts' },
             el('button', { class: 'danger', 'data-id': 'ligne-retirer-confirmer-' + l.besoin_id, onclick: async () => {
               CL.ligne.retirer = null; CL.ouvert = null;
               await agir((etat) => Ops.retirerBesoin(etat, { besoin_id: l.besoin_id }), () => '« ' + l.nom + ' » retiré de la check-list.'); } }, 'Oui, retirer'),
-            el('button', { class: 'sec', 'data-id': 'ligne-retirer-annuler-' + l.besoin_id, onclick: () => { CL.ligne.retirer = null; dessiner(); } }, 'Non'))
+            el('button', { class: 'sec', 'data-id': 'ligne-retirer-annuler-' + l.besoin_id, onclick: () => { CL.ligne.retirer = null; dessiner(); } }, 'Non')))
         : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.besoin_id, onclick: () => { CL.ligne.retirer = l.besoin_id; dessiner(); } }, 'Retirer de la check-list')));
   }
   // « dans » : où la ligne est rangée, montré dans la ligne par la recherche seulement (4g-0.38).
