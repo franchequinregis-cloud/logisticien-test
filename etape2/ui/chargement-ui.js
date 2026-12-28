@@ -102,15 +102,17 @@ export function vueChargement(h) {
   }
 
   // ---------- Disque de progression ----------
-  // « 4/13 » au centre, à la place de la phrase ; vert seulement quand l'événement est « Prêt » (tout chargé ET check-list complète)
-  // et qu'aucun sous-contenant ne reste à cocher (même règle que le disque de préparation).
-  const disque = () => el('div', { class: 'anneau anneau-charg' + (st.statut === 'PRET' && !data.contenants.some((c) => c.presences_manquantes > 0) ? ' complet' : ''), style: '--p:' + data.pourcentage + '%', 'data-id': 'charg-progression',
+  // « 4/13 » au centre, à la place de la phrase ; vert seulement quand l'événement est « Prêt ».
+  const disque = () => el('div', { class: 'anneau anneau-charg' + (st.statut === 'PRET' ? ' complet' : ''), style: '--p:' + data.pourcentage + '%', 'data-id': 'charg-progression',
     role: 'img', 'aria-label': texteElementsCharges(data.charges, data.total) }, el('span', {}, data.charges + '/' + data.total));
 
   // ---------- Assemblage ----------
   return [
     el('div', { class: 'charg-entete', 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
       data.total ? disque() : el('span', { class: 'note', 'data-id': 'charg-progression' }, 'Rien à charger pour l\'instant.')),
+    actif && data.manquants.length ? el('div', { class: 'alerte alerte-manque', role: 'alert', 'data-id': 'charg-manquants' },
+      el('strong', {}, 'Pas encore « Prêt » : à cocher dans « Préparation par contenant »'),
+      data.manquants.map((m) => el('div', { 'data-id': 'charg-manquant-' + m.id }, '« ' + m.nom + ' », à vérifier dans « ' + m.dans + ' »'))) : null,
     actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.' + (horsLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se chargent d\'un seul appui.' : '')) : null,
     ...messages(),
     data.contenants.length ? el('section', { class: 'carte', 'data-id': 'charg-contenants' }, el('h2', {}, 'Contenants'), data.contenants.map(ligneContenant)) : null,
