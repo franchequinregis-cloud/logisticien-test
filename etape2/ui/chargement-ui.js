@@ -101,10 +101,16 @@ export function vueChargement(h) {
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));
   }
 
+  // ---------- Disque de progression ----------
+  // « 4/13 » au centre, à la place de la phrase ; vert seulement quand l'événement est « Prêt » (tout chargé ET check-list complète)
+  // et qu'aucun sous-contenant ne reste à cocher (même règle que le disque de préparation).
+  const disque = () => el('div', { class: 'anneau anneau-charg' + (st.statut === 'PRET' && !data.contenants.some((c) => c.presences_manquantes > 0) ? ' complet' : ''), style: '--p:' + data.pourcentage + '%', 'data-id': 'charg-progression',
+    role: 'img', 'aria-label': texteElementsCharges(data.charges, data.total) }, el('span', {}, data.charges + '/' + data.total));
+
   // ---------- Assemblage ----------
   return [
-    el('div', { 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
-      el('span', { class: 'note', 'data-id': 'charg-progression' }, data.total ? ' ' + texteElementsCharges(data.charges, data.total) + ' (' + data.pourcentage + ' %)' : ' Rien à charger pour l\'instant.')),
+    el('div', { class: 'charg-entete', 'data-id': 'charg-entete' }, badgeStatut(el, st.statut, 'charg-statut'),
+      data.total ? disque() : el('span', { class: 'note', 'data-id': 'charg-progression' }, 'Rien à charger pour l\'instant.')),
     actif && data.total ? el('p', { class: 'note', 'data-id': 'indication-charge' }, 'Appui court : charger (un exemplaire de plus pour un article). Appui long : en décharger un. Un article chargé est aussi coché dans la préparation.' + (horsLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se chargent d\'un seul appui.' : '')) : null,
     ...messages(),
     data.contenants.length ? el('section', { class: 'carte', 'data-id': 'charg-contenants' }, el('h2', {}, 'Contenants'), data.contenants.map(ligneContenant)) : null,
