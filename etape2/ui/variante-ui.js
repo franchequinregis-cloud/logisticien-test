@@ -6,6 +6,7 @@ import * as K from '../src/checklist.js';
 import { cleRef } from '../src/ids.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
 import { vignettePhoto, photosParVariante } from './photos-ui.js';
+import { picto } from './pictos.js';
 
 // Ouvre la page pour une ligne.
 export function ouvrirChoisirArticle(CL, S, besoin_id) {
@@ -26,7 +27,7 @@ export function vueChoisirArticle(h) {
   const erreur = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'choisir-erreur' }, C.erreur || '');
   const unite = ligne.unite || 'unité';
   const photos = photosParVariante(S.etat);
-  const photoDe = (ref, nom, dataId) => (photos[cleRef(ref)] ? vignettePhoto(ctx, photos[cleRef(ref)], 'Photo de ' + nom, dataId, 'vignette petite') : null);
+  const photoDe = (ref, nom, dataId) => (photos[cleRef(ref)] ? vignettePhoto(ctx, photos[cleRef(ref)], 'Photo de ' + nom, dataId, 'vignette petite photo-article') : picto(el, S.etat, ref, dataId.replace('photo', 'picto'), 'encadre grand'));
 
   // ----- nombre d'exemplaires à remplacer -----
   const champQ = el('input', { type: 'text', inputmode: 'numeric', value: String(C.q), 'aria-label': 'Exemplaires à remplacer', 'data-id': 'choisir-q', disabled: max < 1 ? true : null });

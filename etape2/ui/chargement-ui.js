@@ -7,6 +7,7 @@ import { texteArticlesCoches, texteExemplaires, texteElementsCharges, accordCoch
 import { badgeStatut, texteChargementStatut } from './statut-ui.js';
 import { vignettePhoto, vignetteContenant, dessinsParContenant, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
+import { picto } from './pictos.js';
 
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
@@ -94,7 +95,7 @@ export function vueChargement(h) {
   function ligneHors(l) {
     const erreur = CH.erreur && CH.erreur.id === l.placement_id ? CH.erreur.message : null;
     return el('div', { class: 'prep-ligne' + (l.chargees >= l.quantite ? ' charg-complet' : ''), 'data-id': 'chargligne-' + l.placement_id }, caseCharge(l),
-      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'charg-vphoto-' + l.placement_id, 'vignette petite') : null,
+      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'charg-vphoto-' + l.placement_id, 'vignette petite photo-article') : picto(el, S.etat, l.ref, 'charg-picto-' + l.placement_id, 'encadre'),
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)),
         l.cochees < l.quantite ? el('div', { class: 'note', 'data-id': 'charg-coche-' + l.placement_id }, 'Préparation : ' + (l.case_unique ? 'pas encore coché' : texteExemplaires(l.cochees, l.quantite))) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-charge-' + l.placement_id }, erreur) : null));

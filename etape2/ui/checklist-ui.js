@@ -10,6 +10,7 @@ import { avecPhoto } from './modeles-ui.js';
 import { cleRef, nomCle } from '../src/ids.js';
 import { vignettePhoto } from './photos-ui.js';
 import { dessinContenant } from './dessins-contenants.js';
+import { picto } from './pictos.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
 import { champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
@@ -204,11 +205,11 @@ export function pageChecklist(ctx, e) {
   function ligneEl(l, vue, dans = null) {
     const ouvert = CL.ouvert === l.besoin_id;
     const racineLigne = el('div', { class: 'article', 'data-id': 'ligne-' + l.besoin_id },
-      el('button', { class: 'ligne', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
+      el('button', { class: 'ligne avec-picto', 'data-id': 'ligne-ouvrir-' + l.besoin_id, 'aria-expanded': ouvert ? 'true' : 'false', disabled: !actif ? true : null,
         onclick: () => { CL.ouvert = ouvert ? null : l.besoin_id; CL.ligne.retirer = null; CL.ligne.erreur = null; CL.ligne.associer = null; dessiner(); } },
-        el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
+        picto(el, S.etat, l.ref, 'ligne-picto-' + l.besoin_id), el('span', { class: 'ligne-texte' }, el('span', { class: 'article-nom' }, l.nom), pastilleContenant(l), el('br'),
         el('span', { class: 'note', 'data-id': 'ligne-quantite-texte-' + l.besoin_id }, texteQuantite(l) + (l.case_unique ? (l.cochees >= l.quantite ? ' · coché' : '') : (l.cochees > 0 ? ' · ' + texteExemplaires(l.cochees, l.quantite) : '')) + (l.est_variante ? ' · variante de ' + l.generique_nom : '') + (l.note ? ' · ' + l.note : '')),
-        dans ? el('br') : null, dans ? el('strong', { class: 'note rangement', 'data-id': 'rangement-' + l.besoin_id }, dans) : null),
+        dans ? el('br') : null, dans ? el('strong', { class: 'note rangement', 'data-id': 'rangement-' + l.besoin_id }, dans) : null)),
       (() => { const m = manques.find((x) => x.cle === cleRef(l.ref)); return m && !l.est_contenant ? alerteLigne(el, m, l.besoin_id) : null; })(),
       ouvert && actif ? detailLigne(l, vue) : null);
     if (CL.cibles.besoins.has(l.besoin_id)) CL.repereNoeuds.push(racineLigne);

@@ -8,6 +8,7 @@ import { formaterQuantite } from '../src/inventaire-vue.js';
 import { texteArticlesCoches } from './accords.js';
 import { vignettePhoto, vignetteContenant, dessinsParContenant, photosParContenant, photosParVariante } from './photos-ui.js';
 import { cleRef } from '../src/ids.js';
+import { picto } from './pictos.js';
 import { ouvrirChoisirArticle } from './variante-ui.js';
 import * as GL from './glisse.js';
 
@@ -155,7 +156,7 @@ export function vuePreparation(h) {
     const tenue = PR.tenues.has(l.placement_id);
     return el('div', { class: 'prep-ligne' + (tenue ? ' eclat' : (l.complete ? ' faite' : '')), 'data-id': 'prepligne-' + l.placement_id },
       choix, caseCoche(l),
-      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'prep-vphoto-' + l.placement_id, 'vignette petite') : null,
+      photosArticles[cleRef(l.ref)] ? vignettePhoto(ctx, photosArticles[cleRef(l.ref)], 'Photo de ' + l.nom, 'prep-vphoto-' + l.placement_id, 'vignette petite photo-article') : picto(el, S.etat, l.ref, 'prep-picto-' + l.placement_id, 'encadre'),
       el('div', { class: 'prep-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, texteLigne(l)), qte ? el('div', {}, el('span', { class: 'note' }, 'Déplacer : '), qte) : null,
         actif && (l.nb_variantes > 0 || l.est_variante) && !sel ? el('div', {}, el('button', { class: 'lien', 'data-id': 'prep-choisir-' + l.placement_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
         erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-coche-' + l.placement_id }, erreur) : null));

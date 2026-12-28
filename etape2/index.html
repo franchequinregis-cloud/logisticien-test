@@ -187,6 +187,17 @@
   .info-ligne { margin:8px 0; }
   .heure-ligne { display:flex; align-items:center; gap:8px; }
   .qte-ligne { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  /* 4g-0.49 : pictogrammes d'articles (points 13 et 15) ; une photo personnelle d'article prend la même case. */
+  .picto { flex:none; width:40px; height:40px; display:flex; align-items:center; justify-content:center; }
+  .picto img { max-width:30px; max-height:30px; }
+  .picto.encadre { box-sizing:border-box; border-radius:10px; background:#fff; border:1.5px solid #DCE8F3; }
+  .picto.grand { width:44px; height:44px; }
+  .picto.grand img { max-width:32px; max-height:32px; }
+  .vignette.petite.photo-article { width:40px; height:40px; }
+  [data-id="panneau-choisir"] .vignette.petite.photo-article { width:44px; height:44px; }
+  .prep-ligne.faite .picto img { filter:grayscale(1); opacity:.55; }
+  button.ligne.avec-picto { display:flex; align-items:center; gap:10px; }
+  button.ligne.avec-picto .ligne-texte { flex:1; min-width:0; }
   .prep-ligne { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--glacier); }
   .prep-texte { flex:1; min-width:0; }
   .case-coche { min-width:56px; min-height:56px; border-radius:12px; border:2px solid var(--glacier); background:#fff; color:var(--nuit); font-size:1.1rem; font-weight:700;
@@ -292,66 +303,67 @@
 <!-- 4g-0.34 : chaque fichier chargé porte le numéro de la version, pour que le téléphone ne mélange pas d'anciens et de nouveaux fichiers. -->
 <script type="importmap">
 { "imports": {
-  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.48",
-  "./src/calculs.js": "./src/calculs.js?v=4g-0.48",
-  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.48",
-  "./src/chargement.js": "./src/chargement.js?v=4g-0.48",
-  "./src/checklist.js": "./src/checklist.js?v=4g-0.48",
-  "./src/cloture.js": "./src/cloture.js?v=4g-0.48",
-  "./src/constantes.js": "./src/constantes.js?v=4g-0.48",
-  "./src/db.js": "./src/db.js?v=4g-0.48",
-  "./src/documents.js": "./src/documents.js?v=4g-0.48",
-  "./src/etat.js": "./src/etat.js?v=4g-0.48",
-  "./src/evenements.js": "./src/evenements.js?v=4g-0.48",
-  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.48",
-  "./src/ids.js": "./src/ids.js?v=4g-0.48",
-  "./src/impression.js": "./src/impression.js?v=4g-0.48",
-  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.48",
-  "./src/localisation.js": "./src/localisation.js?v=4g-0.48",
-  "./src/meteo.js": "./src/meteo.js?v=4g-0.48",
-  "./src/modeles.js": "./src/modeles.js?v=4g-0.48",
-  "./src/operations.js": "./src/operations.js?v=4g-0.48",
-  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.48",
-  "./src/partage.js": "./src/partage.js?v=4g-0.48",
-  "./src/photos.js": "./src/photos.js?v=4g-0.48",
-  "./src/prefs.js": "./src/prefs.js?v=4g-0.48",
-  "./src/preparation.js": "./src/preparation.js?v=4g-0.48",
-  "./src/profils.js": "./src/profils.js?v=4g-0.48",
-  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.48",
-  "./src/session.js": "./src/session.js?v=4g-0.48",
-  "./src/suppression.js": "./src/suppression.js?v=4g-0.48",
-  "./src/unites.js": "./src/unites.js?v=4g-0.48",
-  "./ui/accords.js": "./ui/accords.js?v=4g-0.48",
-  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.48",
-  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.48",
-  "./ui/champs.js": "./ui/champs.js?v=4g-0.48",
-  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.48",
-  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.48",
-  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.48",
-  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.48",
-  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.48",
-  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.48",
-  "./ui/dom.js": "./ui/dom.js?v=4g-0.48",
-  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.48",
-  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.48",
-  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.48",
-  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.48",
-  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.48",
-  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.48",
-  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.48",
-  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.48",
-  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.48",
-  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.48",
-  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.48",
-  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.48",
-  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.48",
-  "./ui/repere.js": "./ui/repere.js?v=4g-0.48",
-  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.48",
-  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.48",
-  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.48",
-  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.48"
+  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.49",
+  "./src/calculs.js": "./src/calculs.js?v=4g-0.49",
+  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.49",
+  "./src/chargement.js": "./src/chargement.js?v=4g-0.49",
+  "./src/checklist.js": "./src/checklist.js?v=4g-0.49",
+  "./src/cloture.js": "./src/cloture.js?v=4g-0.49",
+  "./src/constantes.js": "./src/constantes.js?v=4g-0.49",
+  "./src/db.js": "./src/db.js?v=4g-0.49",
+  "./src/documents.js": "./src/documents.js?v=4g-0.49",
+  "./src/etat.js": "./src/etat.js?v=4g-0.49",
+  "./src/evenements.js": "./src/evenements.js?v=4g-0.49",
+  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.49",
+  "./src/ids.js": "./src/ids.js?v=4g-0.49",
+  "./src/impression.js": "./src/impression.js?v=4g-0.49",
+  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.49",
+  "./src/localisation.js": "./src/localisation.js?v=4g-0.49",
+  "./src/meteo.js": "./src/meteo.js?v=4g-0.49",
+  "./src/modeles.js": "./src/modeles.js?v=4g-0.49",
+  "./src/operations.js": "./src/operations.js?v=4g-0.49",
+  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.49",
+  "./src/partage.js": "./src/partage.js?v=4g-0.49",
+  "./src/photos.js": "./src/photos.js?v=4g-0.49",
+  "./src/prefs.js": "./src/prefs.js?v=4g-0.49",
+  "./src/preparation.js": "./src/preparation.js?v=4g-0.49",
+  "./src/profils.js": "./src/profils.js?v=4g-0.49",
+  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.49",
+  "./src/session.js": "./src/session.js?v=4g-0.49",
+  "./src/suppression.js": "./src/suppression.js?v=4g-0.49",
+  "./src/unites.js": "./src/unites.js?v=4g-0.49",
+  "./ui/accords.js": "./ui/accords.js?v=4g-0.49",
+  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.49",
+  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.49",
+  "./ui/champs.js": "./ui/champs.js?v=4g-0.49",
+  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.49",
+  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.49",
+  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.49",
+  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.49",
+  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.49",
+  "./ui/pictos.js": "./ui/pictos.js?v=4g-0.49",
+  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.49",
+  "./ui/dom.js": "./ui/dom.js?v=4g-0.49",
+  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.49",
+  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.49",
+  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.49",
+  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.49",
+  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.49",
+  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.49",
+  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.49",
+  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.49",
+  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.49",
+  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.49",
+  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.49",
+  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.49",
+  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.49",
+  "./ui/repere.js": "./ui/repere.js?v=4g-0.49",
+  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.49",
+  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.49",
+  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.49",
+  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.49"
 } }
 </script>
-<script type="module" src="./app.js?v=4g-0.48"></script>
+<script type="module" src="./app.js?v=4g-0.49"></script>
 </body>
 </html>
