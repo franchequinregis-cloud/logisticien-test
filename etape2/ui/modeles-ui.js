@@ -161,7 +161,7 @@ export function pageModeles(ctx) {
     const montrer = (m) => { err.textContent = m || ''; };
     const miens = M.listerMesModeles(S.etat, { sports });
     const departs = [{ v: '', l: 'Un modèle vide' },
-      ...sports.map((sp) => ({ groupe: sp.nom, options: miens.filter((m) => m.sport_id === sp.id).map((m) => ({ v: m.id, l: m.nom })) }))
+      ...sports.map((sp) => ({ groupe: sp.nom, image: './images/sport/' + sp.id + '.png', options: miens.filter((m) => m.sport_id === sp.id).map((m) => ({ v: m.id, l: m.nom })) }))
         .filter((g) => g.options.length)];
 
     async function creer() {

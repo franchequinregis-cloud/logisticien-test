@@ -5,34 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>#LOGISTICIEN</title>
 <style>
-  :root { --fond:#E8EDF1; --nuit:#173653; --sport:#2878B8; --glacier:#B9DDF0; --champagne:#B7A98A; --ko:#c0392b; }
+  :root { --fond:#EEF6FD; --nuit:#14355E; --sport:#2878B8; --sport-fonce:#1F6CA8; --glacier:#B9DDF0; --pastille:#C6E2F7; --trait:#E1EAF3; --gris:#46607C; --champagne:#B7A98A; --ko:#8E1B1B; }
   * { box-sizing: border-box; }
-  html, body { margin:0; background:var(--fond); color:var(--nuit); font-family: system-ui, sans-serif; }
+  html { background:#F5FAFF; }
+  html, body { margin:0; color:var(--nuit); font-family: Roboto, system-ui, sans-serif; }
+  body { background:radial-gradient(120% 440px at 50% 0, #D3EBFB 0, transparent 70%), linear-gradient(180deg, #CBE6F9 0, #DDEFFC 230px, #EBF6FE 520px, #F5FAFF 800px) no-repeat; }
   #racine { max-width:720px; margin-inline:auto; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px)); }
   main { padding:calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
   main.plein { padding-top:calc(40px + env(safe-area-inset-top, 0px)); }
   .marque { font-size:1.4rem; font-weight:700; text-align:center; margin-bottom:18px; color:var(--nuit); letter-spacing:.5px; }
+  button, input { font-family:inherit; }
   h1 { font-size:1.3rem; margin:6px 0 10px; }
-  h2 { font-size:1rem; margin:0 0 8px; border-left:4px solid var(--champagne); padding-left:8px; }
-  .carte { background:#fff; border-radius:12px; padding:14px; margin:10px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  .note { font-size:.85rem; opacity:.8; }
-  input[type=text], input[type=date], input[type=time] { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; margin:6px 0; color:var(--nuit); }
-  button { background:var(--sport); color:#fff; border:0; border-radius:10px; padding:12px 14px; font-size:1rem; min-height:44px; margin:4px 0; }
-  button.sec { background:var(--glacier); color:var(--nuit); }
-  button.ligne { display:block; width:100%; text-align:left; background:var(--fond); color:var(--nuit); }
+  h2 { font-size:1rem; font-weight:800; margin:0 0 8px; }
+  .carte { background:#fff; border-radius:18px; padding:14px; margin:10px 0; box-shadow:0 5px 16px rgba(35,115,186,.2); }
+  .note { font-size:.85rem; color:var(--gris); }
+  input[type=text], input[type=date], input[type=time] { width:100%; font-size:1rem; min-height:48px; padding:12px; border:2px solid var(--glacier); border-radius:12px; margin:6px 0; background:#fff; color:var(--nuit); }
+  button { background:linear-gradient(180deg, var(--sport), var(--sport-fonce)); color:#fff; border:0; border-radius:12px; padding:12px 14px; font-size:1rem; font-weight:700; min-height:48px; margin:4px 0; }
+  button.sec { background:var(--pastille); color:var(--nuit); border-radius:24px; }
+  button.ligne { display:block; width:100%; text-align:left; background:var(--fond); color:var(--nuit); font-weight:400; }
   button.ligne.actif { border:2px solid var(--champagne); }
   .recherche-groupe { scroll-margin-top:56px; } .recherche-groupe input { scroll-margin-top:56px; }
   .actions[hidden] { display:none; }
-  button.lien { background:none; color:var(--sport); text-decoration:underline; padding:8px 0; min-height:0; }
+  button.lien { background:none; color:var(--sport-fonce); text-decoration:underline; padding:8px 0; min-height:48px; }
   button.lien.risque { color:var(--ko); }
   button:disabled { opacity:.5; }
-  a.bouton { display:inline-flex; align-items:center; background:var(--sport); color:#fff; border-radius:10px; padding:12px 14px; min-height:44px; margin:4px 0; text-decoration:none; }
-  a.bouton.sec { background:var(--glacier); color:var(--nuit); }
-  a.lien { display:inline-block; color:var(--sport); text-decoration:underline; padding:10px 12px 10px 0; }
+  a.bouton { display:inline-flex; align-items:center; background:linear-gradient(180deg, var(--sport), var(--sport-fonce)); color:#fff; font-weight:700; border-radius:12px; padding:12px 14px; min-height:48px; margin:4px 0; text-decoration:none; }
+  a.bouton.sec { background:var(--pastille); color:var(--nuit); border-radius:24px; }
+  a.lien { display:inline-block; color:var(--sport-fonce); font-weight:700; text-decoration:underline; padding:15px 12px 15px 0; }
   .erreur { background:#fdecea; color:var(--ko); border:1px solid var(--ko); border-radius:8px; padding:10px; margin:8px 12px; }
-  .article { border-top:1px solid var(--fond); padding:10px 0; }
+  .article { border-top:1px solid var(--trait); padding:10px 0; }
   .article-nom { font-weight:600; margin-bottom:4px; }
-  .meteo-jour { border-top:1px solid var(--fond); padding:8px 0; }
+  .meteo-jour { border-top:1px solid var(--trait); padding:8px 0; }
   .apercu-doc { max-width:100%; height:auto; margin-top:8px; border-radius:4px; }
   .alerte { font-size:.8rem; background:#f4efe3; border-left:3px solid var(--champagne); padding:4px 8px; border-radius:4px; margin:4px 0; }
   .erreur-champ { color:var(--ko); font-size:.85rem; margin:6px 0; }
@@ -69,7 +72,7 @@
   .cadre-photo.mod { aspect-ratio:3/2; }
   input[type=range] { width:100%; min-height:44px; }
   .titre-photo { display:flex; align-items:center; gap:8px; min-width:0; }
-  label.choix-photo { display:inline-flex; align-items:center; position:relative; min-height:48px; padding:12px 14px; border-radius:10px; background:var(--glacier); cursor:pointer; }
+  label.choix-photo { display:inline-flex; align-items:center; position:relative; min-height:48px; padding:12px 14px; border-radius:24px; font-weight:700; background:var(--pastille); cursor:pointer; }
   label.choix-photo input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; }
   .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:6px; }
   .article.en-edition { background:#f6fafd; border-left:3px solid var(--sport); padding-left:8px; }
@@ -78,29 +81,41 @@
   .stock-titre { font-size:.8rem; opacity:.8; }
   .stepper { display:flex; align-items:center; gap:6px; }
   .stepper input { width:auto; flex:1; min-width:0; text-align:center; margin:0; padding:10px 4px; }
-  button.pm { width:44px; padding:0; margin:0; font-size:1.4rem; flex:none; }
+  button.pm { width:48px; padding:0; margin:0; font-size:1.4rem; flex:none; background:var(--pastille); color:var(--nuit); border-radius:24px; }
   .legende { font-size:.8rem; opacity:.85; margin-top:2px; }
   details.categorie { margin:8px 0; }
-  details.categorie > summary { font-weight:600; padding:10px 0; min-height:44px; cursor:pointer; }
-  .ligne-ajout { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--fond); }
+  details.categorie > summary { font-weight:700; padding:12px 0; min-height:48px; cursor:pointer; }
+  .ligne-ajout { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--trait); }
   .ligne-actions { margin:6px 0; }
   .confirm { margin-top:6px; font-size:.9rem; }
   button.danger { background:var(--ko); }
-  .segment { display:flex; gap:6px; margin:6px 0 10px; }
-  button.seg { flex:1; background:var(--glacier); color:var(--nuit); margin:0; }
-  button.seg.actif { background:var(--sport); color:#fff; }
+  .segment { display:flex; gap:2px; margin:6px 0 10px; padding:3px; background:#fff; border-radius:28px; box-shadow:0 3px 10px rgba(35,115,186,.22); }
+  button.seg { flex:1; min-width:0; background:none; color:var(--gris); margin:0; border-radius:24px; padding:8px 4px; font-size:.82rem; line-height:1.15; }
+  button.seg.actif { background:var(--nuit); color:#fff; }
   .champ { margin:8px 0; }
   .champ-lib { display:block; font-size:.8rem; opacity:.8; margin-bottom:2px; }
-  select, textarea { width:100%; font-size:1rem; padding:12px; border:1px solid var(--glacier); border-radius:8px; background:#fff; color:var(--nuit); font-family:inherit; }
+  select, textarea { width:100%; font-size:1rem; min-height:48px; padding:12px; border:2px solid var(--glacier); border-radius:12px; background:#fff; color:var(--nuit); font-family:inherit; }
+  /* 4g-0.40, point 23 (écran 10.15) : liste du navigateur habillée (Chrome 135 ou plus) ; ailleurs, la liste d'Android reste, sans pictogrammes. */
+  @supports (appearance: base-select) {
+    select, select::picker(select) { appearance:base-select; }
+    select { align-items:center; justify-content:space-between; gap:8px; line-height:1.25; }
+    select::picker-icon { flex:none; margin-left:auto; }
+    select::picker(select) { background:#fff; border:2px solid var(--glacier); border-radius:14px; box-shadow:0 8px 24px rgba(20,53,94,.28); padding:0; width:anchor-size(width); min-width:0; max-width:calc(100vw - 16px); overflow-x:hidden; }
+    select option { white-space:normal; overflow-wrap:anywhere; min-width:0; display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 14px; font-weight:600; line-height:1.25; color:var(--nuit); border-top:1px solid var(--trait); }
+    select option:checked { background:#DDEFFC; font-weight:800; }
+    select option::checkmark { content:'✓'; order:1; margin-left:auto; font-size:1.1rem; }
+    select optgroup legend { display:flex; align-items:center; gap:8px; min-height:32px; padding:4px 14px 4px 10px; background:#EEF6FD; color:var(--sport-fonce); font-size:.8rem; font-weight:800; border-top:1px solid #D5E6F5; }
+    select optgroup legend img { width:24px; height:24px; flex:none; }
+  }
   select:disabled { opacity:.6; }
-  .badge { display:inline-block; font-size:.7rem; font-weight:500; background:var(--glacier); color:var(--nuit); border-radius:10px; padding:1px 8px; margin-left:8px; vertical-align:middle; }
-  .badge.indispensable { background:#fbe4e1; color:#8a2b21; border:1px solid #e8b4ad; font-weight:600; }
+  .badge { display:inline-block; font-size:.7rem; font-weight:700; background:#DDEFFC; color:var(--nuit); border-radius:10px; padding:1px 8px; margin-left:8px; vertical-align:middle; }
+  .badge.indispensable { background:#FADADD; color:#8E1B1B; }
   .ligne-article { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .ligne-corps { flex:1; min-width:0; }
   .pastilles { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none; max-width:45%; }
   .pastilles .badge { margin-left:0; white-space:nowrap; }
   button.nom-ligne { text-decoration:none; color:var(--nuit); text-align:left; font-weight:600; padding:6px 0; min-height:44px; width:100%; }
-  .profil-actif { position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; align-items:center; gap:8px; background:var(--fond, #E8EDF1); margin:-12px -12px 8px; padding:6px 12px; border-bottom:1px solid #d3dbe2; font-size:.9rem; color:var(--nuit); }
+  .profil-actif { position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; align-items:center; gap:8px; background:#CBE6F9; margin:-12px -12px 8px; padding:6px 12px; border-bottom:1px solid var(--glacier); font-size:.9rem; color:var(--nuit); }
   .pastille-profil { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:.85rem; flex:none; color:#fff; }
   .pp0 { background:#173653; } .pp1 { background:#2878B8; } .pp2 { background:#B7A98A; color:#173653; } .pp3 { background:#3E7C5F; } .pp4 { background:#6B5B95; } .pp5 { background:#B9DDF0; color:#173653; border:1px solid #2878B8; }
   .bandeau-fixe { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom, 0px)); max-width:720px; margin-inline:auto; background:#fff; border-top:3px solid var(--champagne); padding:12px 14px; box-shadow:0 -4px 14px rgba(0,0,0,.18); z-index:30; }
@@ -118,7 +133,7 @@
   .case-papier { display:inline-block; flex:none; width:4.6mm; height:4.6mm; border:.4mm solid #173653; border-radius:.8mm; background:#fff; margin-top:.5mm; }
   .feuille-entete { display:block; width:100%; height:auto; }
   .feuille-corps { padding:6px 0 0; }
-  .feuille h1 { margin:2mm 0 1.5mm; } .feuille h2 { margin:7mm 0 2.5mm; font-size:1.15rem; break-after:avoid; } .feuille-info { color:#333; }
+  .feuille h1 { margin:2mm 0 1.5mm; } .feuille h2 { border-left:4px solid var(--champagne); padding-left:8px; margin:7mm 0 2.5mm; font-size:1.15rem; break-after:avoid; } .feuille-info { color:#333; }
   .feuille-ligne { display:flex; align-items:flex-start; gap:3.4mm; padding:1.1mm 0; line-height:1.3; break-inside:avoid; }
   /* 4g-0.17 : retrait fixe par niveau = case des articles centrée sous la zone photo (18 mm) du contenant, avec ou sans photo : demi-case 2,3 + écart 3,4 + demi-zone 9 */
   .feuille-enfants { margin-left:14.7mm; }
@@ -160,7 +175,7 @@
   .case-coche.chargee { border-color:var(--sport); background:var(--sport); color:#fff; }
   .case-coche.charge-partielle { border-color:var(--sport); background:#e1eefa; color:#1d4f80; }
   .badge.annule { background:#eceff1; color:#4a5560; border:1px solid #cfd6db; }
-  .case { display:flex; align-items:center; gap:8px; padding:10px 0; font-size:1rem; }
+  .case { display:flex; align-items:center; gap:8px; min-height:48px; padding:10px 0; font-size:1rem; }
   .case input { width:22px; height:22px; }
   .info-ligne { margin:8px 0; }
   .heure-ligne { display:flex; align-items:center; gap:8px; }
@@ -198,9 +213,9 @@
   .entete-groupe { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .ligne-modele { display:block; margin:6px 0; }
   .heure-ligne select { flex:1; margin:6px 0; }
-  .badge.mobilise { background:#f4efe3; border:1px solid var(--champagne); }
-  .ok { background:#eef7ee; color:#256029; border-radius:8px; padding:8px 10px; font-size:.9rem; }
-  .fiche { border-bottom:1px solid var(--fond); margin-bottom:8px; padding-bottom:4px; }
+  .badge.mobilise { background:#FBE3BF; color:#7A4A00; }
+  .ok { background:#D6EFDB; color:#14602B; border-radius:8px; padding:8px 10px; font-size:.9rem; }
+  .fiche { border-bottom:1px solid var(--trait); margin-bottom:8px; padding-bottom:4px; }
   .rappel { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; background:#f4efe3; border-left:3px solid var(--champagne); border-radius:6px; padding:8px 10px; margin:8px 0; font-size:.9rem; }
   .rappel button { margin:0; }
   .ligne-apercu { margin:4px 0; }
@@ -221,66 +236,66 @@
 <!-- 4g-0.34 : chaque fichier chargé porte le numéro de la version, pour que le téléphone ne mélange pas d'anciens et de nouveaux fichiers. -->
 <script type="importmap">
 { "imports": {
-  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.39",
-  "./src/calculs.js": "./src/calculs.js?v=4g-0.39",
-  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.39",
-  "./src/chargement.js": "./src/chargement.js?v=4g-0.39",
-  "./src/checklist.js": "./src/checklist.js?v=4g-0.39",
-  "./src/cloture.js": "./src/cloture.js?v=4g-0.39",
-  "./src/constantes.js": "./src/constantes.js?v=4g-0.39",
-  "./src/db.js": "./src/db.js?v=4g-0.39",
-  "./src/documents.js": "./src/documents.js?v=4g-0.39",
-  "./src/etat.js": "./src/etat.js?v=4g-0.39",
-  "./src/evenements.js": "./src/evenements.js?v=4g-0.39",
-  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.39",
-  "./src/ids.js": "./src/ids.js?v=4g-0.39",
-  "./src/impression.js": "./src/impression.js?v=4g-0.39",
-  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.39",
-  "./src/localisation.js": "./src/localisation.js?v=4g-0.39",
-  "./src/meteo.js": "./src/meteo.js?v=4g-0.39",
-  "./src/modeles.js": "./src/modeles.js?v=4g-0.39",
-  "./src/operations.js": "./src/operations.js?v=4g-0.39",
-  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.39",
-  "./src/partage.js": "./src/partage.js?v=4g-0.39",
-  "./src/photos.js": "./src/photos.js?v=4g-0.39",
-  "./src/prefs.js": "./src/prefs.js?v=4g-0.39",
-  "./src/preparation.js": "./src/preparation.js?v=4g-0.39",
-  "./src/profils.js": "./src/profils.js?v=4g-0.39",
-  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.39",
-  "./src/session.js": "./src/session.js?v=4g-0.39",
-  "./src/suppression.js": "./src/suppression.js?v=4g-0.39",
-  "./src/unites.js": "./src/unites.js?v=4g-0.39",
-  "./ui/accords.js": "./ui/accords.js?v=4g-0.39",
-  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.39",
-  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.39",
-  "./ui/champs.js": "./ui/champs.js?v=4g-0.39",
-  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.39",
-  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.39",
-  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.39",
-  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.39",
-  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.39",
-  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.39",
-  "./ui/dom.js": "./ui/dom.js?v=4g-0.39",
-  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.39",
-  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.39",
-  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.39",
-  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.39",
-  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.39",
-  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.39",
-  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.39",
-  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.39",
-  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.39",
-  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.39",
-  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.39",
-  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.39",
-  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.39",
-  "./ui/repere.js": "./ui/repere.js?v=4g-0.39",
-  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.39",
-  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.39",
-  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.39",
-  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.39"
+  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.40",
+  "./src/calculs.js": "./src/calculs.js?v=4g-0.40",
+  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.40",
+  "./src/chargement.js": "./src/chargement.js?v=4g-0.40",
+  "./src/checklist.js": "./src/checklist.js?v=4g-0.40",
+  "./src/cloture.js": "./src/cloture.js?v=4g-0.40",
+  "./src/constantes.js": "./src/constantes.js?v=4g-0.40",
+  "./src/db.js": "./src/db.js?v=4g-0.40",
+  "./src/documents.js": "./src/documents.js?v=4g-0.40",
+  "./src/etat.js": "./src/etat.js?v=4g-0.40",
+  "./src/evenements.js": "./src/evenements.js?v=4g-0.40",
+  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.40",
+  "./src/ids.js": "./src/ids.js?v=4g-0.40",
+  "./src/impression.js": "./src/impression.js?v=4g-0.40",
+  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.40",
+  "./src/localisation.js": "./src/localisation.js?v=4g-0.40",
+  "./src/meteo.js": "./src/meteo.js?v=4g-0.40",
+  "./src/modeles.js": "./src/modeles.js?v=4g-0.40",
+  "./src/operations.js": "./src/operations.js?v=4g-0.40",
+  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.40",
+  "./src/partage.js": "./src/partage.js?v=4g-0.40",
+  "./src/photos.js": "./src/photos.js?v=4g-0.40",
+  "./src/prefs.js": "./src/prefs.js?v=4g-0.40",
+  "./src/preparation.js": "./src/preparation.js?v=4g-0.40",
+  "./src/profils.js": "./src/profils.js?v=4g-0.40",
+  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.40",
+  "./src/session.js": "./src/session.js?v=4g-0.40",
+  "./src/suppression.js": "./src/suppression.js?v=4g-0.40",
+  "./src/unites.js": "./src/unites.js?v=4g-0.40",
+  "./ui/accords.js": "./ui/accords.js?v=4g-0.40",
+  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.40",
+  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.40",
+  "./ui/champs.js": "./ui/champs.js?v=4g-0.40",
+  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.40",
+  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.40",
+  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.40",
+  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.40",
+  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.40",
+  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.40",
+  "./ui/dom.js": "./ui/dom.js?v=4g-0.40",
+  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.40",
+  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.40",
+  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.40",
+  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.40",
+  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.40",
+  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.40",
+  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.40",
+  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.40",
+  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.40",
+  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.40",
+  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.40",
+  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.40",
+  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.40",
+  "./ui/repere.js": "./ui/repere.js?v=4g-0.40",
+  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.40",
+  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.40",
+  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.40",
+  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.40"
 } }
 </script>
-<script type="module" src="./app.js?v=4g-0.39"></script>
+<script type="module" src="./app.js?v=4g-0.40"></script>
 </body>
 </html>
