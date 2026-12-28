@@ -66,8 +66,8 @@ export function pageChecklist(ctx, e) {
   const retourListe = () => { CL.mode = 'liste'; CL.modele = etatChecklistInitial().modele; CL.article = etatChecklistInitial().article; CL.choisir = null; dessiner(); };
 
   // Bannière fixe au-dessus des onglets du bas (confirmations), comme pour les modèles et les événements.
-  const bandeauConfirm = (id, texte, ...boutons) => el('div', { class: 'bandeau-fixe', 'data-id': 'bandeau-' + id },
-    el('div', { class: 'confirm', role: 'alert', 'data-id': id }, texte + ' ', ...boutons));
+  const bandeauConfirm = (id, texte, ...boutons) => el('div', { class: 'bandeau-fixe bandeau-doublon', 'data-id': 'bandeau-' + id },
+    el('div', { class: 'confirm', role: 'alert', 'data-id': id }, texte, el('div', { class: 'deux-boutons' }, ...boutons)));
 
   // Exécute une écriture et revient sur l'écran : message de succès ou message d'erreur de la logique.
   async function agir(fn, succes) {
@@ -414,7 +414,7 @@ export function pageChecklist(ctx, e) {
     const bandeau = Mo_.doublons ? bandeauConfirm('confirmation-doublons',
       (Mo_.doublons.length > 1 ? Mo_.doublons.length + ' articles de ta sélection sont déjà dans la check-list' : '« ' + Mo_.doublons[0] + ' » est déjà dans la check-list')
         + ' (' + Mo_.doublons.slice(0, 4).join(', ') + (Mo_.doublons.length > 4 ? '…' : '') + ') : leur quantité augmentera.',
-      el('button', { class: 'danger', 'data-id': 'doublons-ajouter', onclick: () => ajouter(true) }, 'Ajouter'),
+      el('button', { 'data-id': 'doublons-ajouter', onclick: () => ajouter(true) }, 'Ajouter'),
       el('button', { class: 'sec', 'data-id': 'doublons-annuler', onclick: () => { Mo_.doublons = null; dessiner(); } }, 'Annuler')) : null;
     return el('div', { 'data-id': 'selection-modele' },
       el('p', { class: 'article-nom' }, modele.nom),
@@ -468,7 +468,7 @@ export function pageChecklist(ctx, e) {
     selGroupe.addEventListener('change', (ev) => { A.groupe_id = ev.target.value; });
     const bandeau = A.doublon ? bandeauConfirm('confirmation-article-doublon',
       '« ' + A.doublon.nom + ' » est déjà dans la check-list (quantité ' + A.doublon.quantite + '). Ajouter 1 de plus ?',
-      el('button', { class: 'danger', 'data-id': 'article-doublon-ajouter', onclick: () => ajouter({ ref: A.doublon.ref, nom: A.doublon.nom }, true) }, 'Ajouter'),
+      el('button', { 'data-id': 'article-doublon-ajouter', onclick: () => ajouter({ ref: A.doublon.ref, nom: A.doublon.nom }, true) }, 'Ajouter'),
       el('button', { class: 'sec', 'data-id': 'article-doublon-annuler', onclick: () => { A.doublon = null; dessiner(); } }, 'Annuler')) : null;
     return [
       el('button', { class: 'lien', 'data-id': 'article-retour', onclick: () => retourListe() }, '← Retour à la check-list'),
