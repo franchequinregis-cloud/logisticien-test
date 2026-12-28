@@ -16,6 +16,11 @@ export const etatPreparationInitial = () => ({ deplies: new Set(), horsDeplie: f
   tenues: new Map(), replis: new Map(), bloque: null, appuiLong: null }); // 4g-0.20 : lignes éclairées avant de glisser, replis à venir, appuis suspendus
 const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
+// Question posée avant de retirer un contenant de la check-list, accordée au nombre de ses lignes (4g-0.45).
+export function texteRetrait(nom, lignes) {
+  const suite = lignes === 0 ? '' : lignes === 1 ? ' Sa ligne passera dans « Hors contenant » (coche conservée).' : ' Ses ' + lignes + ' lignes passeront dans « Hors contenant » (coches conservées).';
+  return 'Retirer « ' + nom + ' » de la check-list ?' + suite;
+}
 export function vuePreparation(h) {
   const { ctx, e, CL, actif, dessiner, idChecklist, bandeauConfirm, messages } = h;
   const { el, S } = ctx; const PR = CL.prep;
@@ -173,7 +178,7 @@ export function vuePreparation(h) {
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ranger dans'), sel),
       PR.retrait === n.id
         ? el('div', { class: 'confirm suppr', role: 'alert', 'data-id': 'confirmation-retrait-contenant-' + n.id },
-            el('p', {}, 'Retirer « ' + n.nom + ' » de la check-list ? Ses ' + pluriel(n.lignes.length + aplatir(n.sous).reduce((s, x) => s + x.lignes.length, 0), 'ligne') + ' passeront dans « Hors contenant » (coches conservées).'), el('div', { class: 'bts' },
+            el('p', {}, texteRetrait(n.nom, n.lignes.length + aplatir(n.sous).reduce((s, x) => s + x.lignes.length, 0))), el('div', { class: 'bts' },
             el('button', { class: 'danger', 'data-id': 'cc-retirer-confirmer-' + n.id, onclick: () => retirer(n) }, 'Oui, retirer'),
             el('button', { class: 'sec', 'data-id': 'cc-retirer-annuler-' + n.id, onclick: () => { PR.retrait = null; dessiner(); } }, 'Non')))
         : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'cc-retirer-' + n.id, onclick: () => { if (aDuContenu) { PR.retrait = n.id; dessiner(); } else retirer(n); } }, 'Retirer de la check-list')));
