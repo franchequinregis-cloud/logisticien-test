@@ -21,7 +21,7 @@ const lire = (l) => {
   return { ok: true, valeur: rapporte, consomme: arrondi(l.emporte - rapporte) };
 };
 
-export function pageCloture(ctx, e) {
+export function pageCloture(ctx, e, entete) {
   const { el, S } = ctx; const E = S.evt; const X = E.cloture;
   const retour = () => { E.cloture = null; ctx.rendre(); };
   const apercus = new Map(); // i -> conteneur du texte d'aperçu
@@ -76,10 +76,8 @@ export function pageCloture(ctx, e) {
 
   const erreur = X.erreur; X.erreur = null;
   return el('div', {},
-    el('div', { class: 'zone-titre' },
-      el('button', { class: 'rond-retour', 'data-id': 'retour-cloture', 'aria-label': 'Retour à l\'événement', onclick: retour }, '‹'),
-      el('div', { class: 'zt-texte' }, el('p', { class: 'zt-nom', 'data-id': 'cloture-nom' }, e.nom))),
-    el('h1', {}, 'Clôturer l\'événement'),
+    entete(retour),
+    el('h1', { class: 'titre-cloture' }, 'Clôturer l\'événement'),
     el('p', { class: 'note', 'data-id': 'explication-cloture' }, 'Indique ce que tu rapportes : le reste est compté comme consommé et déduit de ton stock réel (jamais sous 0). Les articles réutilisables et les contenants seront libérés. L\'événement passera à « Terminé » et ne sera plus modifiable.'),
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-cloture' }, erreur) : null,
     X.lignes.length ? X.lignes.map(ligne) : el('p', { class: 'note', 'data-id': 'cloture-sans-consommable' }, 'Aucun consommable coché : la clôture ne modifiera aucun stock.'),

@@ -60,7 +60,10 @@ export function pageEvenements(ctx) {
   if (E.selArch && E.selArch.confirme) return pageSuppression(ctx);
   if (E.detail) {
     const brut = ctx.S.etat.lire('evenements', E.detail);
-    if (brut && E.cloture && E.cloture.id === brut.id && brut.statut === 'actif') return pageCloture(ctx, V.lireEvenement(brut));
+    if (brut && E.cloture && E.cloture.id === brut.id && brut.statut === 'actif') {
+      const e = V.lireEvenement(brut);
+      return pageCloture(ctx, e, (retour) => enteteFiche(ctx, e, { retour, idRetour: 'retour-cloture', libelleRetour: 'Retour à l\'événement', idNom: 'cloture-nom' }));
+    }
     if (brut && E.impression) return pageImpression(ctx, V.lireEvenement(brut));
     if (brut) return pageFiche(ctx, V.lireEvenement(brut));
     E.detail = null;
@@ -115,26 +118,37 @@ const imageSport = (id) => './images/sport/' + id + '.png';
 // Date de l'en-tête : un jour → « Dim. 14 févr. 2027 · 8 h 30 → 16 h 00 » ; plusieurs jours → « 1 mars → 5 mars 2027 » (les heures restent sur « Informations »).
 export function texteDateTitre(e) {
   const d = jour(e.date_debut);
+  const debut = heureCourte(e.heure_debut); const fin = heureCourte(e.heure_fin);
+  const heures = debut && fin ? debut + ' → ' + fin : debut || (fin ? '→ ' + fin : '');
   if (e.date_fin && e.date_fin !== e.date_debut) {
     const f = jour(e.date_fin);
-    return { date: d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + (d.getUTCFullYear() !== f.getUTCFullYear() ? ' ' + d.getUTCFullYear() : '') + ' → ' + f.getUTCDate() + ' ' + MOIS[f.getUTCMonth()] + ' ' + f.getUTCFullYear(), heures: '' };
+    return { date: d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + (d.getUTCFullYear() !== f.getUTCFullYear() ? ' ' + d.getUTCFullYear() : '') + ' → ' + f.getUTCDate() + ' ' + MOIS[f.getUTCMonth()] + ' ' + f.getUTCFullYear(), heures, plusieursJours: true };
   }
-  return { date: JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), heures: texteHeures(e) };
+  return { date: JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), heures, plusieursJours: false };
 }
-function enteteFiche(ctx, e, { retour, badge, grande }) {
+// Silhouette et nom de chaque sport, un par ligne.
+function lignesSports(ctx, e, classe) {
   const { el } = ctx; const sports = ctx.donnees.sports || [];
+  return e.sport_ids.map((id) => el('span', { class: classe }, el('img', { src: imageSport(id), alt: '' }), el('span', {}, nomsSports({ sport_ids: [id] }, sports)[0])));
+}
+function enteteFiche(ctx, e, { retour, badge = null, grande = false, avecHeures = false, idRetour = 'retour-evenements', libelleRetour = 'Tous les événements', idNom = null }) {
+  const { el } = ctx;
   const premier = e.sport_ids[0];
   // Sur « Informations », la photo est montrée en grand sous les onglets : pas de vignette dans l'en-tête.
   const vignette = aUnePhoto(e) ? (grande ? null : vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt titre'))
     : (premier ? el('span', { class: 'vignette-sport', 'data-id': 'fiche-sport' }, el('img', { src: imageSport(premier), alt: '' })) : null);
   const quand = texteDateTitre(e);
+  // Comme sur les planches : les heures ne figurent que sur « Informations ». Sur la ligne de la date s'il n'y a pas de vignette, sinon dessous.
+  const heures = avecHeures ? quand.heures : '';
+  const enLigne = heures && !quand.plusieursJours && !vignette;
   return el('div', { class: 'zone-titre' },
-    el('button', { class: 'rond-retour', 'data-id': 'retour-evenements', 'aria-label': 'Tous les événements', onclick: retour }, '‹'),
+    el('button', { class: 'rond-retour', 'data-id': idRetour, 'aria-label': libelleRetour, onclick: retour }, '‹'),
     vignette,
-    el('div', { class: 'zt-texte' }, el('h1', { class: e.nom.length > 26 ? 'long' : null }, e.nom, badge),
-      el('p', { 'data-id': 'titre-date' }, quand.date, quand.heures ? ' ' : null, quand.heures ? el('span', { class: 'insecable' }, '· ' + quand.heures) : null),
-      e.lieu ? el('p', { 'data-id': 'titre-lieu' }, e.lieu) : null,
-      e.sport_ids.length ? el('p', { class: 'zt-sports' }, ...e.sport_ids.map((id) => el('span', { class: 'zt-sport' }, el('img', { src: imageSport(id), alt: '' }), nomsSports({ sport_ids: [id] }, sports)[0]))) : null));
+    el('div', { class: 'zt-texte' }, el('h1', { class: e.nom.length > 26 ? 'long' : null, 'data-id': idNom }, e.nom, badge),
+      el('p', { class: 'zt-date', 'data-id': 'titre-date' }, el('span', {}, quand.date, enLigne ? ' ' : null, enLigne ? el('span', { class: 'insecable' }, '· ' + heures) : null)),
+      heures && !enLigne ? el('p', { class: 'zt-heures', 'data-id': 'titre-heures' }, heures) : null,
+      e.lieu ? el('p', { class: 'zt-lieu', 'data-id': 'titre-lieu' }, el('span', {}, e.lieu)) : null,
+      e.sport_ids.length ? el('p', { class: 'zt-sports' }, ...lignesSports(ctx, e, 'zt-sport')) : null));
 }
 function grandePhoto(ctx, e) {
   const { el, S } = ctx;
@@ -142,22 +156,36 @@ function grandePhoto(ctx, e) {
     caseDate(el, e, ctx.outils.aujourdhui()),
     e.statut === 'actif' ? el('span', { class: 'gp-statut' }, badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'photo-statut')) : null);
 }
-function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
-  const { el, S } = ctx; const sports = ctx.donnees.sports || [];
-  const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
+function carteEvenement(ctx, e, { aCloturer = false, manque = false, choix = null } = {}) {
+  const { el, S } = ctx;
   const badge = e.statut !== 'actif' ? STATUT_TEXTE[e.statut] : (aCloturer ? 'À clôturer' : null);
+  const actif = e.statut === 'actif';
   const heures = texteHeures(e);
-  return el('button', { class: 'ligne evenement datee', 'data-id': 'ouvrir-evenement-' + e.id, onclick: () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); } },
-    el('span', { class: 'evt-corps' }, ...[avecPhoto(ctx, e, 'liste-photo-' + e.id, [
-    el('span', { class: 'article-nom' }, e.nom),
-    badge ? el('span', { class: 'badge ' + (e.statut !== 'actif' ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
-    manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
-    e.statut === 'actif' ? badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'statut-' + e.id) : null,
-    heures ? el('br') : null, heures ? el('span', { class: 'note', 'data-id': 'heures-' + e.id }, heures) : null,
-    meta ? el('br') : null, meta ? el('span', { class: 'note' }, meta) : null,
-    e.statut === 'actif' ? el('br') : null, e.statut === 'actif' ? el('span', { class: 'note' }, texteProgression(V.progressionEvenement(S.etat, e.id))) : null,
-    e.statut === 'actif' && texteChargementStatut(statutEvenement(S.etat, e.id)) ? el('span', { class: 'note', 'data-id': 'chargement-' + e.id }, ' · ' + texteChargementStatut(statutEvenement(S.etat, e.id))) : null])].flat()),
-    caseDate(el, e, ctx.outils.aujourdhui()));
+  const statut = actif ? statutEvenement(S.etat, e.id) : null;
+  const progres = actif ? V.progressionEvenement(S.etat, e.id) : null;
+  const charge = actif ? texteChargementStatut(statut) : '';
+  const image = aUnePhoto(e) ? vignetteEvenement(ctx, e, 'liste-photo-' + e.id, 'vignette evt carre')
+    : el('span', { class: 'sans-photo', 'data-id': 'liste-sport-' + e.id }, e.sport_ids[0] ? el('img', { src: imageSport(e.sport_ids[0]), alt: '' }) : null);
+  const ouvrir = () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); };
+  const choisi = choix ? choix.has(e.id) : false;
+  return el('button', { class: 'ligne evenement datee' + (choisi ? ' choisi' : ''), 'data-id': (choix ? 'choisir-archive-' : 'ouvrir-evenement-') + e.id,
+    'aria-pressed': choix ? (choisi ? 'true' : 'false') : null,
+    onclick: choix ? () => { if (choisi) choix.delete(e.id); else choix.add(e.id); ctx.rendre(); } : ouvrir },
+    el('span', { class: 'ev-haut' }, image,
+      el('span', { class: 'evt-texte' },
+        el('span', { class: 'ev-pastilles' },
+          badge ? el('span', { class: 'badge ' + (!actif ? e.statut : 'a-cloturer'), 'data-id': 'badge-' + e.id }, badge) : null,
+          manque ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-manque-' + e.id }, 'Manque prévu') : null,
+          actif ? badgeStatut(el, statut.statut, 'statut-' + e.id) : null),
+        el('span', { class: 'article-nom' }, (choix ? (choisi ? '☑ ' : '☐ ') : '') + e.nom),
+        ...lignesSports(ctx, e, 'ev-ligne ev-sport'),
+        heures ? el('span', { class: 'ev-ligne ev-heure', 'data-id': 'heures-' + e.id }, heures) : null,
+        e.lieu ? el('span', { class: 'ev-ligne ev-lieu' }, e.lieu) : null),
+      caseDate(el, e, ctx.outils.aujourdhui())),
+    actif ? el('span', { class: 'ev-progres' },
+      el('span', {}, texteProgression(progres)),
+      charge ? el('span', { 'data-id': 'chargement-' + e.id }, ' · ' + charge) : null,
+      el('span', { class: 'ev-barre' + (statut.statut === 'pret' ? ' pleine' : ''), 'aria-hidden': 'true' }, el('span', { style: 'width:' + progres.pourcentage + '%' }))) : null);
 }
 function pageListe(ctx) {
   const { el, S } = ctx; const E = S.evt;
@@ -180,15 +208,6 @@ function pageListe(ctx) {
 }
 
 // ---------- Archives et suppression ----------
-// En mode sélection, un appui coche ou décoche l'événement au lieu d'ouvrir sa fiche.
-function carteSelection(ctx, e) {
-  const { el, S } = ctx; const ids = S.evt.selArch.ids; const choisi = ids.has(e.id);
-  return el('button', { class: 'ligne evenement' + (choisi ? ' choisi' : ''), 'data-id': 'choisir-archive-' + e.id, 'aria-pressed': choisi ? 'true' : 'false',
-    onclick: () => { if (choisi) ids.delete(e.id); else ids.add(e.id); ctx.rendre(); } },
-    el('span', { class: 'article-nom' }, (choisi ? '☑ ' : '☐ ') + e.nom),
-    el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]),
-    el('br'), el('span', { class: 'note' }, texteDates(e)));
-}
 function bascule(ctx, archives, dataId, libelle) {
   const { el, S } = ctx; const E = S.evt; const actif = E.archives === archives;
   return el('button', { class: 'seg' + (actif ? ' actif' : ''), 'data-id': dataId, 'aria-pressed': actif ? 'true' : 'false',
@@ -201,7 +220,7 @@ function sectionArchives(ctx, arch) {
     el('div', { 'data-id': 'liste-archives' },
       E.selArch ? el('p', { class: 'note' }, 'Touche les événements à supprimer.')
         : el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'supprimer-archives', onclick: () => { E.selArch = { ids: new Set(), confirme: false, erreur: null }; ctx.rendre(); } }, 'Supprimer des archives')),
-      arch.slice(0, E.nbArch).map((e) => (E.selArch ? carteSelection(ctx, e) : carteEvenement(ctx, e))),
+      arch.slice(0, E.nbArch).map((e) => carteEvenement(ctx, e, { choix: E.selArch ? E.selArch.ids : null })),
       reste > 0 ? el('button', { class: 'lien', 'data-id': 'archives-voir-plus', onclick: () => { E.nbArch += PAS_ARCHIVES; ctx.rendre(); } }, 'Voir plus (' + reste + ')') : null,
       E.selArch ? el('div', { class: 'espace-barre' }) : null));
 }
@@ -300,7 +319,7 @@ function pageFiche(ctx, e) {
   const documents = E.onglet === 'documents' ? el('section', { class: 'carte', 'data-id': 'documents-evenement' }, pageDocuments(ctx, e)) : null;
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
-    enteteFiche(ctx, e, { grande: E.onglet === 'infos' && aUnePhoto(e),
+    enteteFiche(ctx, e, { grande: E.onglet === 'infos' && aUnePhoto(e), avecHeures: E.onglet === 'infos',
       retour: () => { E.detail = null; E.confirmAnnul = false; if (E.meteo && !E.meteo.enCours) E.meteo = null; ctx.rendre(); },
       badge: e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null) }),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenement' }, msg) : null,

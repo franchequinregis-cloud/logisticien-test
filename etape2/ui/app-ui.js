@@ -18,11 +18,11 @@ import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
 import { reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, libererPhotos } from './photos-ui.js';
 
 export const ROUTES = [
-  { id: 'accueil', libelle: 'Accueil', icone: '🏠' },
-  { id: 'evenements', libelle: 'Événements', icone: '📅' },
-  { id: 'inventaire', libelle: 'Inventaire', icone: '🎒' },
-  { id: 'modeles', libelle: 'Modèles', icone: '📋' },
-  { id: 'menu', libelle: 'Menu', icone: '☰' }];
+  { id: 'accueil', libelle: 'Accueil' },
+  { id: 'evenements', libelle: 'Événements' },
+  { id: 'inventaire', libelle: 'Inventaire' },
+  { id: 'modeles', libelle: 'Modèles' },
+  { id: 'menu', libelle: 'Menu' }];
 const ATTENTE = {};
 export const CLE_PROFIL_ACTIF = 'profil_actif';
 export const CLE_ECRAN_ALLUME = 'ecran_allume'; // réglage du téléphone (tous profils), hors sauvegarde ; activé tant qu'il n'est pas coupé
@@ -233,7 +233,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function barre() {
     return el('nav', { class: 'barre', 'aria-label': 'Navigation principale' },
       ROUTES.map((r) => el('button', { class: 'onglet' + (S.route === r.id ? ' actif' : ''), 'data-id': 'nav-' + r.id, 'aria-current': S.route === r.id ? 'page' : null, onclick: () => aller(r.id) },
-        el('span', { class: 'ico' }, r.icone), el('span', {}, r.libelle))));
+        el('span', { class: 'ico ico-' + r.id, 'aria-hidden': 'true' }), el('span', {}, r.libelle))));
   }
   function ecranApp() {
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, db, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);

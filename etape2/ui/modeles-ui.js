@@ -270,10 +270,11 @@ export function pageModeles(ctx) {
     }
 
     return el('div', {},
-      el('div', { class: 'zone-titre' },
+      el('div', { class: 'zone-titre modele' },
         el('button', { class: 'rond-retour', 'data-id': 'retour-modeles', 'aria-label': 'Retour aux modèles', onclick: retour }, '‹'),
         el('div', { class: 'zt-texte' }, el('h1', { 'data-id': 'detail-titre' }, modele.nom),
-          el('p', {}, [sport, source === 'reference' ? 'Modèle de référence' : null].filter(Boolean).join(' · ')))),
+          el('p', { class: 'zt-sport' }, modele.sport_id ? el('img', { src: './images/sport/' + modele.sport_id + '.png', alt: '' }) : null,
+            el('span', {}, [sport, source === 'reference' ? 'Modèle de référence' : null].filter(Boolean).join(' · '))))),
       messageNode, erreurNode,
       el('section', { class: 'carte' },
         source === 'perso' && modele.recu_le ? el('div', { class: 'note', 'data-id': 'detail-recu' }, 'Reçu le ' + dateFr(modele.recu_le)) : null,
