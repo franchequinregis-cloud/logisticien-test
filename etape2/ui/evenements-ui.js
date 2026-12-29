@@ -115,6 +115,8 @@ function caseDate(el, e, aujourdhui) {
 }
 // ---------- En-tête de la fiche (4g-0.51) ----------
 const imageSport = (id) => './images/sport/' + id + '.png';
+// Sans photo, l'illustration est la silhouette du sport seule, sans cercle (planche 18).
+const silhouetteSport = (id) => './images/sport/grand/' + id + '.png';
 // Date de l'en-tête : un jour → « Dim. 14 févr. 2027 · 8 h 30 → 16 h 00 » ; plusieurs jours → « 1 mars → 5 mars 2027 » (les heures restent sur « Informations »).
 export function texteDateTitre(e) {
   const d = jour(e.date_debut);
@@ -126,6 +128,11 @@ export function texteDateTitre(e) {
   }
   return { date: JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), heures, plusieursJours: false };
 }
+// Si les heures ne tiennent pas sur une ligne, la coupure se fait avant la flèche.
+function coupeAvantFleche(el, texte) {
+  const i = texte.indexOf(' → ');
+  return i < 0 ? el('span', {}, texte) : el('span', {}, el('span', { class: 'insecable' }, texte.slice(0, i)), ' ', el('span', { class: 'insecable' }, texte.slice(i + 1)));
+}
 // Silhouette et nom de chaque sport, un par ligne.
 function lignesSports(ctx, e, classe) {
   const { el } = ctx; const sports = ctx.donnees.sports || [];
@@ -136,19 +143,19 @@ function enteteFiche(ctx, e, { retour, badge = null, grande = false, avecHeures 
   const premier = e.sport_ids[0];
   // Sur « Informations », la photo est montrée en grand sous les onglets : pas de vignette dans l'en-tête.
   const vignette = aUnePhoto(e) ? (grande ? null : vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt titre'))
-    : (premier ? el('span', { class: 'vignette-sport', 'data-id': 'fiche-sport' }, el('img', { src: imageSport(premier), alt: '' })) : null);
+    : (premier ? el('span', { class: 'vignette-sport', 'data-id': 'fiche-sport' }, el('img', { src: silhouetteSport(premier), alt: '' })) : null);
   const quand = texteDateTitre(e);
-  // Comme sur les planches : les heures ne figurent que sur « Informations ». Sur la ligne de la date s'il n'y a pas de vignette, sinon dessous.
-  const heures = avecHeures ? quand.heures : '';
-  const enLigne = heures && !quand.plusieursJours && !vignette;
+  // Heures sur « Informations » seulement, et pour un seul jour : à la suite de la date, elles passent ensemble à la ligne.
+  const heures = avecHeures && !quand.plusieursJours ? quand.heures : '';
+  const autres = e.sport_ids.length - 1;
   return el('div', { class: 'zone-titre' },
     el('button', { class: 'rond-retour', 'data-id': idRetour, 'aria-label': libelleRetour, onclick: retour }, '‹'),
     vignette,
     el('div', { class: 'zt-texte' }, el('h1', { class: e.nom.length > 26 ? 'long' : null, 'data-id': idNom }, e.nom, badge),
-      el('p', { class: 'zt-date', 'data-id': 'titre-date' }, el('span', {}, quand.date, enLigne ? ' ' : null, enLigne ? el('span', { class: 'insecable' }, '· ' + heures) : null)),
-      heures && !enLigne ? el('p', { class: 'zt-heures', 'data-id': 'titre-heures' }, heures) : null,
+      el('p', { class: 'zt-date', 'data-id': 'titre-date' }, el('span', {}, quand.date, heures ? ' ' : null, heures ? el('span', { class: 'insecable' }, '· ' + heures) : null)),
       e.lieu ? el('p', { class: 'zt-lieu', 'data-id': 'titre-lieu' }, el('span', {}, e.lieu)) : null,
-      e.sport_ids.length ? el('p', { class: 'zt-sports' }, ...lignesSports(ctx, e, 'zt-sport')) : null));
+      premier ? el('p', { class: 'zt-sport', 'data-id': 'titre-sports' }, el('img', { src: imageSport(premier), alt: '' }),
+        el('span', {}, nomsSports({ sport_ids: [premier] }, ctx.donnees.sports || [])[0], autres ? ' ' : null, autres ? el('b', { class: 'insecable' }, '+' + autres) : null)) : null));
 }
 function grandePhoto(ctx, e) {
   const { el, S } = ctx;
@@ -165,7 +172,7 @@ function carteEvenement(ctx, e, { aCloturer = false, manque = false, choix = nul
   const progres = actif ? V.progressionEvenement(S.etat, e.id) : null;
   const charge = actif ? texteChargementStatut(statut) : '';
   const image = aUnePhoto(e) ? vignetteEvenement(ctx, e, 'liste-photo-' + e.id, 'vignette evt carre')
-    : el('span', { class: 'sans-photo', 'data-id': 'liste-sport-' + e.id }, e.sport_ids[0] ? el('img', { src: imageSport(e.sport_ids[0]), alt: '' }) : null);
+    : el('span', { class: 'sans-photo', 'data-id': 'liste-sport-' + e.id }, e.sport_ids[0] ? el('img', { src: silhouetteSport(e.sport_ids[0]), alt: '' }) : null);
   const ouvrir = () => { S.evt.detail = e.id; S.evt.onglet = 'infos'; S.evt.confirmAnnul = false; S.evt.cl = null; S.evt.cloture = null; S.evt.impression = false; ctx.rendre(); };
   const choisi = choix ? choix.has(e.id) : false;
   return el('button', { class: 'ligne evenement datee' + (choisi ? ' choisi' : ''), 'data-id': (choix ? 'choisir-archive-' : 'ouvrir-evenement-') + e.id,
@@ -179,7 +186,7 @@ function carteEvenement(ctx, e, { aCloturer = false, manque = false, choix = nul
           actif ? badgeStatut(el, statut.statut, 'statut-' + e.id) : null),
         el('span', { class: 'article-nom' }, (choix ? (choisi ? '☑ ' : '☐ ') : '') + e.nom),
         ...lignesSports(ctx, e, 'ev-ligne ev-sport'),
-        heures ? el('span', { class: 'ev-ligne ev-heure', 'data-id': 'heures-' + e.id }, heures) : null,
+        heures ? el('span', { class: 'ev-ligne ev-heure', 'data-id': 'heures-' + e.id }, coupeAvantFleche(el, heures)) : null,
         e.lieu ? el('span', { class: 'ev-ligne ev-lieu' }, e.lieu) : null),
       caseDate(el, e, ctx.outils.aujourdhui())),
     actif ? el('span', { class: 'ev-progres' },
