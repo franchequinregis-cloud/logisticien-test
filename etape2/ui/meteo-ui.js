@@ -49,7 +49,7 @@ export function carteMeteo(ctx, e) {
   const aujourdhui = ctx.outils.aujourdhui();
   const p = M.periodeMeteo(e.date_debut, V.jourFin(e), aujourdhui);
   if (p.etat === 'passe') return null;
-  const carte = (...contenu) => el('section', { class: 'carte', 'data-id': 'meteo' }, el('h2', {}, 'Météo'), contenu);
+  const carte = (...contenu) => el('section', { class: 'carte bloc', 'data-id': 'meteo' }, el('h2', { class: 'bloc-titre ic-meteo' }, 'Météo'), contenu);
   const note = (id, texte) => el('p', { class: 'note', 'data-id': id }, texte);
 
   const loc = localisationEffective(e.localisation, e.adresse, e.lieu);

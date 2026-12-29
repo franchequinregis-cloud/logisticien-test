@@ -58,13 +58,14 @@ export function pageDocuments(ctx, e) {
     ctx.rendre();
   }
 
-  const carte = (d) => el('div', { class: 'info-ligne', 'data-id': 'document-' + d.id },
-    el('div', {}, el('span', { class: 'article-nom' }, d.nom)),
+  // 4g-0.56 (planche 3) : une carte par document.
+  const carte = (d) => el('section', { class: 'carte bloc doc', 'data-id': 'document-' + d.id },
+    el('h2', { class: 'bloc-titre ic-document' }, d.nom),
     el('div', { class: 'note' }, [D.NOMS_TYPES[d.type] || d.type, D.formaterTaille(d.taille), 'ajouté le ' + dateCourte(d.ajoute_le)].join(' · ')),
-    el('div', { class: 'actions' },
+    el('div', { class: 'actions doc-actions' },
       D.affichable(d) ? el('button', { class: 'sec', 'data-id': 'doc-voir-' + d.id, onclick: () => voir(d) }, X.apercu && X.apercu.id === d.id ? 'Masquer' : 'Voir') : null,
       el('button', { class: 'sec', 'data-id': 'doc-telecharger-' + d.id, onclick: () => telecharger(d) }, 'Télécharger'),
-      el('button', { class: 'lien', 'data-id': 'doc-supprimer-' + d.id, onclick: () => { X.supprimer = d.id; ctx.rendre(); } }, 'Supprimer')),
+      el('button', { class: 'lien risque', 'data-id': 'doc-supprimer-' + d.id, onclick: () => { X.supprimer = d.id; ctx.rendre(); } }, 'Supprimer')),
     X.supprimer === d.id ? el('div', { class: 'confirm suppr', role: 'alert', 'data-id': 'doc-confirmation' }, el('p', {}, 'Supprimer « ' + d.nom + ' » de l\'application ? C\'est définitif. '), el('div', { class: 'bts' },
       el('button', { class: 'danger', 'data-id': 'doc-confirmer', onclick: () => supprimer(d) }, 'Oui, supprimer'),
       el('button', { class: 'sec', 'data-id': 'doc-garder', onclick: () => { X.supprimer = null; ctx.rendre(); } }, 'Non, le garder'))) : null,
@@ -75,8 +76,9 @@ export function pageDocuments(ctx, e) {
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'doc-erreur' }, erreur) : null,
     docs.length ? docs.map(carte) : el('p', { class: 'note', 'data-id': 'doc-aucun' }, 'Aucun document.'),
     docs.some((d) => d.type === 'gpx') ? el('p', { class: 'note', 'data-id': 'doc-note-gpx' }, 'GPX : télécharge le fichier, puis ouvre-le avec Strava ou Garmin Connect.') : null,
-    actif ? el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ajouter un PDF, une image ou un GPX'),
-      el('input', { type: 'file', 'data-id': 'doc-fichier', 'aria-label': 'Ajouter un document', disabled: X.enCours, onchange: ajouter })) : null,
+    actif ? el('section', { class: 'carte bloc' }, el('h2', { class: 'bloc-titre ic-ajout' }, 'Ajouter un PDF, une image ou un GPX'),
+      el('label', { class: 'choix-fichier' }, el('span', {}, 'Choisir un fichier'),
+        el('input', { type: 'file', 'data-id': 'doc-fichier', 'aria-label': 'Ajouter un document', disabled: X.enCours, onchange: ajouter }))) : null,
     X.enCours ? el('p', { class: 'note', role: 'status' }, 'Enregistrement…') : null,
     el('p', { class: 'note', 'data-id': 'doc-place' }, 'Documents de ce profil : ' + D.formaterTaille(D.totalDocuments(S.etat)) + ' sur 15 Mo. Garde aussi ailleurs tout papier important.'));
 }

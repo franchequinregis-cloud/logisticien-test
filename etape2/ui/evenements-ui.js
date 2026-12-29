@@ -272,18 +272,53 @@ function pageSuppression(ctx) {
 
 // ---------- Fiche ----------
 function lienVerifier(el, loc, nom, id) { return el('a', { class: 'lien', 'data-id': id, href: L.lienCarte(loc, nom) }, 'Vérifier sur la carte'); }
-// Mention discrète « Localisé » (les coordonnées ne s'affichent que s'il n'y a aucun texte) ; sinon « Non localisé » avec le bouton « Localiser ».
+// Mention discrète « Localisé » (les coordonnées ne s'affichent que s'il n'y a aucun texte) ; sinon « Non localisé » avec « Localiser ».
 function ligneLocalisation(ctx, e) {
   const { el, S } = ctx; const E = S.evt;
   const loc = L.localisationEffective(e.localisation, e.adresse, e.lieu);
   const reference = L.texteReference(e.adresse, e.lieu);
-  if (loc) return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' },
-    el('span', { class: 'champ-lib' }, reference ? 'Localisation' : 'Point GPS'),
-    el('div', {}, reference ? 'Localisé ✓' : L.texteCoordonnees(loc))); // la carte s'ouvre par « Itinéraire » (4g-0.9)
+  if (loc) return el('div', { 'data-id': 'info-localisation' }, // la carte s'ouvre par « Itinéraire » (4g-0.9)
+    reference ? el('p', { class: 'bloc-ok' }, 'Localisé ✓') : [el('span', { class: 'champ-lib' }, 'Point GPS'), el('p', {}, L.texteCoordonnees(loc))]);
   if (!reference || e.statut !== 'actif') return null;
-  return el('div', { class: 'info-ligne', 'data-id': 'info-localisation' }, el('span', { class: 'champ-lib' }, 'Localisation'),
-    el('div', {}, el('span', { class: 'note' }, 'Non localisé. '),
-      el('button', { class: 'lien', 'data-id': 'localiser-fiche', onclick: () => { ouvrirModification(E, e); E.edition.lancerRecherche = true; ctx.rendre(); } }, 'Localiser')));
+  return el('p', { 'data-id': 'info-localisation' }, el('span', { class: 'note' }, 'Non localisé. '),
+    el('button', { class: 'lien', 'data-id': 'localiser-fiche', onclick: () => { ouvrirModification(E, e); E.edition.lancerRecherche = true; ctx.rendre(); } }, 'Localiser'));
+}
+// ---------- « Informations » en blocs à icône (4g-0.56, planches 3 et 18) ----------
+function bloc(el, sorte, titre, dataId, ...contenu) {
+  return el('section', { class: 'carte bloc', 'data-id': dataId }, el('h2', { class: 'bloc-titre' + (sorte ? ' ic-' + sorte : '') }, titre), ...contenu);
+}
+// Une date du bloc « Dates » : « Dim. 14 févr. 2027 · 8 h 30 ».
+export function texteJourHeure(iso, heure) {
+  const d = jour(iso); const h = heureCourte(heure);
+  return JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (h ? ' · ' + h : '');
+}
+function blocsInformations(ctx, e, passe) {
+  const { el, S } = ctx; const actif = e.statut === 'actif';
+  const progres = V.progressionEvenement(S.etat, e.id);
+  const statut = actif ? statutEvenement(S.etat, e.id) : null;
+  const charge = actif ? texteChargementStatut(statut) : '';
+  const itineraire = boutonItineraire(el, e);
+  const lieu = e.lieu || e.adresse || ligneLocalisation(ctx, e) || itineraire;
+  return el('div', { 'data-id': 'infos-evenement' },
+    // Un seul jour : la date et les heures sont dans l'en-tête. Plusieurs jours : bloc « Dates ».
+    e.date_fin && e.date_fin !== e.date_debut ? bloc(el, 'dates', 'Dates', 'info-dates',
+      el('p', {}, texteJourHeure(e.date_debut, e.heure_debut)), el('p', {}, '→ ' + texteJourHeure(e.date_fin, e.heure_fin))) : null,
+    // Plusieurs sports : l'en-tête n'en montre qu'un (« +n »), la liste complète est ici, un par ligne.
+    e.sport_ids.length > 1 ? bloc(el, '', 'Sports', 'info-sports', lignesSports(ctx, e, 'bloc-sport')) : null,
+    lieu ? bloc(el, 'lieu', 'Lieu', 'bloc-lieu',
+      e.lieu ? el('p', { 'data-id': 'info-lieu' }, e.lieu) : null,
+      e.adresse ? el('p', { 'data-id': 'info-adresse' }, e.adresse) : null,
+      ligneLocalisation(ctx, e), itineraire) : null,
+    e.participants.length ? bloc(el, 'participants', 'Participants (' + e.participants.length + ')', 'info-participants',
+      el('p', {}, e.participants.join(', '))) : null,
+    bloc(el, 'checklist', 'Check-list', 'bloc-checklist',
+      el('p', { 'data-id': 'info-progression' }, texteProgression(progres)),
+      progres.requis ? el('span', { class: 'ev-barre' + (progres.coche === progres.requis ? ' pleine' : ''), 'aria-hidden': 'true' }, el('span', { style: 'width:' + progres.pourcentage + '%' })) : null,
+      actif ? el('p', { 'data-id': 'info-statut' }, badgeStatut(el, statut.statut, 'info-statut-badge')) : null,
+      charge ? el('p', { class: 'note', 'data-id': 'info-chargement' }, 'Chargement : ' + charge) : null,
+      e.statut === 'annule' ? el('p', { class: 'note' }, 'Événement annulé : il n\'est plus modifiable et ne réserve plus de matériel.') : null,
+      e.statut === 'termine' ? el('p', { class: 'note' }, 'Événement terminé : il n\'est plus modifiable.') : null),
+    passe ? el('p', { class: 'alerte', 'data-id': 'note-a-cloturer' }, 'La date de cet événement est passée et il n\'est pas encore clôturé : son matériel reste réservé. Clôture-le pour le libérer.') : null);
 }
 // Proposé sur tous les événements, même passés, terminés ou annulés (validé le 23/12).
 function boutonItineraire(el, e) {
@@ -291,27 +326,12 @@ function boutonItineraire(el, e) {
   return href ? el('a', { class: 'bouton sec', 'data-id': 'itineraire', href }, 'Itinéraire') : null;
 }
 function pageFiche(ctx, e) {
-  const { el, S } = ctx; const E = S.evt; const sports = ctx.donnees.sports || [];
+  const { el, S } = ctx; const E = S.evt;
   const msg = E.message; E.message = null;
   const actif = e.statut === 'actif';
   const passe = actif && V.jourFin(e) < ctx.outils.aujourdhui();
-  const ligne = (lib, val, id) => (val ? el('div', { class: 'info-ligne', 'data-id': id }, el('span', { class: 'champ-lib' }, lib), el('div', {}, val)) : null);
   const onglet = (id, lib) => el('button', { class: 'seg' + (E.onglet === id ? ' actif' : ''), 'data-id': 'onglet-evt-' + id, 'aria-pressed': E.onglet === id ? 'true' : 'false', onclick: () => { E.onglet = id; ctx.rendre(); } }, lib);
 
-  const infos = el('section', { class: 'carte', 'data-id': 'infos-evenement' },
-    ligne('Dates', texteDates(e), 'info-dates'),
-    ligne('Sports', nomsSports(e, sports).join(', '), 'info-sports'),
-    ligne('Lieu', e.lieu, 'info-lieu'),
-    ligne('Adresse', e.adresse, 'info-adresse'),
-    ligneLocalisation(ctx, e),
-    boutonItineraire(el, e),
-    e.participants.length ? el('div', { class: 'info-ligne', 'data-id': 'info-participants' }, el('span', { class: 'champ-lib' }, 'Participants (' + e.participants.length + ')'), el('div', {}, e.participants.join(', '))) : null,
-    ligne('Check-list', texteProgression(V.progressionEvenement(S.etat, e.id)), 'info-progression'),
-    actif ? ligne('Statut', badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'info-statut-badge'), 'info-statut') : null,
-    actif ? ligne('Chargement', texteChargementStatut(statutEvenement(S.etat, e.id)), 'info-chargement') : null,
-    e.statut === 'annule' ? el('p', { class: 'note' }, 'Événement annulé : il n\'est plus modifiable et ne réserve plus de matériel.') : null,
-    e.statut === 'termine' ? el('p', { class: 'note' }, 'Événement terminé : il n\'est plus modifiable.') : null,
-    passe ? el('p', { class: 'alerte', 'data-id': 'note-a-cloturer' }, 'La date de cet événement est passée et il n\'est pas encore clôturé : son matériel reste réservé. Clôture-le pour le libérer.') : null);
   const checklists = el('section', { class: 'carte', 'data-id': 'checklists-evenement' }, E.onglet === 'checklists' ? pageChecklist(ctx, e) : null);
 
   const bandeau = E.confirmAnnul ? el('div', { class: 'bandeau-fixe', 'data-id': 'bandeau-annulation' },
@@ -323,7 +343,7 @@ function pageFiche(ctx, e) {
         if (!r.ok) E.erreur = r.message; else E.message = 'Événement annulé.';
         ctx.rendre(); } }, 'Oui, annuler l\'événement'),
       el('button', { class: 'sec', 'data-id': 'garder-evenement', onclick: () => { E.confirmAnnul = false; ctx.rendre(); } }, 'Non, le garder'))) : null;
-  const documents = E.onglet === 'documents' ? el('section', { class: 'carte', 'data-id': 'documents-evenement' }, pageDocuments(ctx, e)) : null;
+  const documents = E.onglet === 'documents' ? el('div', { 'data-id': 'documents-evenement' }, pageDocuments(ctx, e)) : null;
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
     enteteFiche(ctx, e, { grande: E.onglet === 'infos' && aUnePhoto(e), avecHeures: E.onglet === 'infos',
@@ -333,13 +353,13 @@ function pageFiche(ctx, e) {
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-evenement' }, erreur) : null,
     el('div', { class: 'segment' }, onglet('infos', 'Informations'), onglet('checklists', 'Check-lists'), onglet('documents', 'Documents')),
     E.onglet === 'infos' && aUnePhoto(e) ? grandePhoto(ctx, e) : null,
-    E.onglet === 'checklists' ? checklists : E.onglet === 'documents' ? documents : infos,
+    E.onglet === 'checklists' ? checklists : E.onglet === 'documents' ? documents : blocsInformations(ctx, e, passe),
     E.onglet === 'infos' ? carteMeteo(ctx, e) : null,
-    actif && E.onglet === 'infos' ? el('div', { class: 'actions' },
+    actif && E.onglet === 'infos' ? el('div', { class: 'actions actions-fiche' },
       el('button', { 'data-id': 'modifier-evenement', onclick: () => { ouvrirModification(E, e); ctx.rendre(); } }, 'Modifier'),
-      el('button', { 'data-id': 'cloturer-evenement', onclick: () => { ouvrirCloture(E, S.etat, e.id); ctx.rendre(); } }, 'Clôturer l\'événement'),
-      el('button', { class: 'lien', 'data-id': 'annuler-evenement', onclick: () => { E.confirmAnnul = true; ctx.rendre(); } }, 'Annuler l\'événement')) : null,
-    !actif && E.onglet === 'infos' ? el('div', { class: 'actions' },
+      el('button', { class: 'sec', 'data-id': 'cloturer-evenement', onclick: () => { ouvrirCloture(E, S.etat, e.id); ctx.rendre(); } }, 'Clôturer l\'événement'),
+      el('button', { class: 'lien risque', 'data-id': 'annuler-evenement', onclick: () => { E.confirmAnnul = true; ctx.rendre(); } }, 'Annuler l\'événement')) : null,
+    !actif && E.onglet === 'infos' ? el('div', { class: 'actions actions-fiche' },
       el('button', { 'data-id': 'creer-depuis', onclick: () => { ouvrirCreationDepuis(E, e); ctx.rendre(); } }, 'Créer un événement à partir de celui-ci')) : null,
     bandeau);
 }
