@@ -3,6 +3,7 @@ import { chargerEtat, executer } from '../src/session.js';
 import * as Ops from '../src/operations.js';
 import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
+import { activerBarres } from './barres.js';
 import { pageAchats, etatAchatsInitial } from './achats-ui.js';
 import { sectionSauvegarde, sectionRestaurationBienvenue, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
 import { articlesAAcheter } from '../src/calculs.js';
@@ -33,6 +34,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     partagerFichier: async (nom, texte, mime) => { out.telecharger(nom, texte, mime); return 'telechargement'; }, chercherLieux: (texte) => chercherLieux(texte),
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, ...outils };
+  activerBarres(racine);
   const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un événement actif (vues « Préparation par contenant » et « Chargement »).
