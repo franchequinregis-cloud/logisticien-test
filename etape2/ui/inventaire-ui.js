@@ -10,8 +10,10 @@ import { vignettePhoto, panneauPhoto } from './photos-ui.js';
 import { cadrageInitial, zoomer, deplacer, carre, coteSortie, ZOOM_MAX } from '../src/cadrage.js';
 import { planifierRepere } from './repere.js';
 import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite, messageAjout } from '../src/inventaire-vue.js';
+import { picto } from './pictos.js';
+import { champPicto } from './choix-picto-ui.js';
 
-const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', stock_reel: '', stock_souhaite: '' });
+const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', famille: null, stock_reel: '', stock_souhaite: '' });
 // Vrai s'il y a une sélection d'articles de la bibliothèque non validée (il faut alors confirmer avant de quitter).
 export const brouillonAjoutEnCours = (V) => (V.mode === 'ajout' || V.mode === 'ajout-page') && V.sel.size > 0;
 export function reinitialiserBrouillons(V) {
@@ -66,7 +68,7 @@ export function pageInventaire(ctx) {
       const estVariante = !!ligne.variante_de_nom;
       const titre = ligne.photo_id
         ? el('div', { class: 'ligne-contenant' }, vignettePhoto(ctx, ligne.photo_id, 'Photo de ' + ligne.nom, 'vignette-' + k), el('div', { class: 'ligne-corps' }, nom, mentionVariante))
-        : [nom, mentionVariante];
+        : el('div', { class: 'ligne-contenant' }, picto(el, S.etat, ligne.ref, 'inv-picto-' + k, 'encadre'), el('div', { class: 'ligne-corps' }, nom, mentionVariante));
       return el('div', { class: 'article', 'data-id': 'article-' + k }, titre, mentionVariantes,
         ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
@@ -93,7 +95,7 @@ export function pageInventaire(ctx) {
 
     // ----- mode modification : les valeurs vivent dans le brouillon, rien n'est enregistré avant « Valider » -----
     if (!V.brouillons.has(k)) V.brouillons.set(k, { stock_reel: texteStock(ligne.stock_reel), stock_souhaite: texteStock(ligne.stock_souhaite),
-      f: ligne.perso ? { nom: ligne.nom, categorie: ligne.categorie, categorieNouvelle: '', type: ligne.type, unite: ligne.unite, description: ligne.description } : null });
+      f: ligne.perso ? { nom: ligne.nom, categorie: ligne.categorie, categorieNouvelle: '', type: ligne.type, unite: ligne.unite, description: ligne.description, famille: ligne.famille } : null });
     const b = V.brouillons.get(k);
     const uniteCourante = () => (ligne.perso ? b.f.unite : ligne.unite);
     const champEdition = (champ, libelle) => {
@@ -121,9 +123,12 @@ export function pageInventaire(ctx) {
     const ficheChamps = () => {
       const unites = UNITES.includes(b.f.unite) ? UNITES : [...UNITES, b.f.unite];
       const eff = () => montrer(null);
+      // Une variante garde l'icône de son article d'origine : pas de choix.
+      const icone = ligne.variante_de_nom ? null : champPicto(el, S.etat, b.f, { id: 'fiche-' + k, categorie: () => categorieFinale(b.f), surChangement: eff });
       return el('div', { class: 'fiche' },
         champTexte(el, b.f, 'nom', { libelle: 'Nom', id: 'fiche-nom-' + k, surChangement: eff }),
-        champCategorie(el, S.etat, b.f, { id: 'fiche-' + k, surChangement: eff, redessiner: majZone }),
+        champCategorie(el, S.etat, b.f, { id: 'fiche-' + k, surChangement: () => { eff(); if (icone) icone.rafraichir(); }, redessiner: majZone }),
+        icone,
         champSelect(el, b.f, 'type', [{ v: 'Réutilisable', l: 'Réutilisable' }, { v: 'Consommable', l: 'Consommable' }], { libelle: 'Type', id: 'fiche-type-' + k, desactive: ligne.fige, surChangement: eff }),
         champSelect(el, b.f, 'unite', unites.map((u) => ({ v: u, l: u })), { libelle: 'Unité', id: 'fiche-unite-' + k, desactive: ligne.fige, surChangement: () => { eff(); majZone(); } }),
         champTexte(el, b.f, 'description', { libelle: 'Description (facultative)', id: 'fiche-description-' + k, maxlength: 2000, multiligne: true, surChangement: eff }),
@@ -136,7 +141,7 @@ export function pageInventaire(ctx) {
       if (ligne.perso || r1.valeur !== ligne.stock_reel || r2.valeur !== ligne.stock_souhaite) {
         const fabrique = ligne.perso
           ? (etat) => Ops.modifierArticlePersoEtStock(etat, { id: ligne.id, nom: b.f.nom, categorie: categorieFinale(b.f), type: b.f.type, unite: b.f.unite,
-              description: b.f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur })
+              description: b.f.description.trim() || null, famille: b.f.famille, stock_reel: r1.valeur, stock_souhaite: r2.valeur })
           : (etat) => Ops.definirStock(etat, { ref: ligne.ref, stock_reel: r1.valeur, stock_souhaite: r2.valeur });
         const r = await ctx.ecrire(fabrique);
         if (!r.ok) return montrer(r.message);
@@ -368,10 +373,12 @@ export function pageInventaire(ctx) {
     const erreurNode = el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire' });
     const montrer = (m) => { erreurNode.textContent = m || ''; };
     const choix = (liste) => [{ v: '', l: 'Choisir…' }, ...liste.map((x) => ({ v: x, l: x }))];
+    const icone = champPicto(el, S.etat, f, { id: 'creation', categorie: () => categorieFinale(f) });
     return el('section', { class: 'carte' }, el('h2', {}, 'Nouvel article personnel'),
       el('p', { class: 'note' }, 'Pour un article absent de la bibliothèque. Il n\'existe que dans ton profil.'),
       champTexte(el, f, 'nom', { libelle: 'Nom', id: 'creation-nom', surChangement: () => montrer(null) }),
-      champCategorie(el, S.etat, f, { id: 'creation', surChangement: () => montrer(null), redessiner: () => ctx.rendre() }),
+      champCategorie(el, S.etat, f, { id: 'creation', surChangement: () => { montrer(null); icone.rafraichir(); }, redessiner: () => ctx.rendre() }),
+      icone,
       champSelect(el, f, 'type', choix(['Réutilisable', 'Consommable']), { libelle: 'Type', id: 'creation-type', surChangement: () => montrer(null) }),
       champSelect(el, f, 'unite', choix(UNITES), { libelle: 'Unité', id: 'creation-unite', surChangement: () => montrer(null) }),
       champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true, surChangement: () => montrer(null) }),
@@ -386,7 +393,7 @@ export function pageInventaire(ctx) {
           if (!r1.ok) return montrer('Stock réel : ' + r1.message);
           if (!r2.ok) return montrer('Stock souhaité : ' + r2.message);
           const r = await ctx.ecrire((etat) => Ops.creerArticlePerso(etat, { nom: f.nom, categorie: categorieFinale(f), type: f.type, unite: f.unite,
-            description: f.description.trim() || null, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
+            description: f.description.trim() || null, famille: f.famille, stock_reel: r1.valeur, stock_souhaite: r2.valeur }));
           if (!r.ok) return montrer(r.message);
           V.ouvertes.add(categorieFinale(f)); V.aReperer = cleRef(r.ref); // la catégorie de l'article créé s'ouvre et on défile jusqu'à lui
           V.message = 'Article « ' + f.nom.trim() + ' » créé.'; V.mode = 'liste'; V.formArticle = nouveauFormArticle(); ctx.rendre(); } }, 'Créer l\'article'),

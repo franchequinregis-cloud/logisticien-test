@@ -867,6 +867,8 @@ const TYPES_ARTICLE = ['Réutilisable', 'Consommable'];
 const LIMITES = { nom: 200, categorie: 200, unite: 50, description: 2000 };
 const cle = nomCle;
 const texte = (v, max) => typeof v === 'string' && v.trim() !== '' && v.trim().length <= max;
+export const NB_FAMILLES = 81; // pictogrammes de familles proposés à un article personnel (4g-0.50)
+export const familleValide = (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= NB_FAMILLES);
 
 // Catégories connues : les catégories communes de la bibliothèque, puis celles que le profil a créées.
 export function categoriesConnues(vue) {
@@ -901,8 +903,8 @@ function verifierTypeContenant(tx, ref_type) {
 }
 // Modifie la fiche d'un article perso ET ses stocks en une seule opération (tout ou rien). Le contrôle « entier » des stocks
 // s'applique à l'unité APRÈS modification (sinon changer d'unité et de stock en même temps serait jugé sur l'ancienne unité).
-export function modifierArticlePersoEtStock(etat, { id, nom, categorie, type, unite, description, stock_reel, stock_souhaite }) {
-  const o1 = modifierArticlePerso(etat, { id, nom, categorie, type, unite, description });
+export function modifierArticlePersoEtStock(etat, { id, nom, categorie, type, unite, description, famille, stock_reel, stock_souhaite }) {
+  const o1 = modifierArticlePerso(etat, { id, nom, categorie, type, unite, description, famille });
   if (!o1.ok) return o1;
   const a = etat.lire('articles_perso', id);
   const inv = C.trouverInventaire(etat, refPerso(id));
@@ -938,8 +940,9 @@ export function creerArticlePerso(etat, params) {
   return termine(tx, { id: r.id, ref: r.ref });
 }
 // Corps de la création, dans une transaction fournie : permet de créer plusieurs articles en un seul tout-ou-rien (3a, 11/12/2026).
-function creerArticlePersoDansTx(tx, pid, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null, variante_de = null }) {
+function creerArticlePersoDansTx(tx, pid, { nom, categorie, type, unite, description = null, stock_reel = null, stock_souhaite = null, variante_de = null, famille = null }) {
   const etat = tx.base;
+  if (!familleValide(famille)) return refus('ICONE_INVALIDE', 'Cette icône est introuvable.');
   if (variante_de !== null) { // variante d'un article de la bibliothèque : catégorie, type et unité sont hérités et figés
     const lib = etat.bib.get(variante_de);
     if (!lib || lib.retire) return refus('VARIANTE_INVALIDE', 'Cet article de la bibliothèque est introuvable.');
@@ -958,7 +961,7 @@ function creerArticlePersoDansTx(tx, pid, { nom, categorie, type, unite, descrip
   if (d) return d;
   const id = nouvelId();
   tx.put('articles_perso', { id, profil_id: pid, nom: nom.trim(), categorie: categorieCanonique(tx.base, categorie), type, unite: unite.trim(), description: description && description.trim() ? description.trim() : null,
-    ...(variante_de !== null ? { variante_de } : {}) });
+    ...(variante_de !== null ? { variante_de } : famille !== null ? { famille } : {}) });
   tx.put('inventaire_articles', { id: nouvelId(), profil_id: pid, ref: refPerso(id), stock_reel, stock_souhaite });
   return { ok: true, id, ref: refPerso(id) };
 }
@@ -1009,7 +1012,7 @@ export function ajouterArticlesInventaire(etat, { lignes }) {
 }
 
 // Modifie un article personnel (undefined = inchangé). Le type et l'unité ne changent plus dès que l'article sert quelque part.
-export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, description }) {
+export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, description, famille }) {
   exigerProfil(etat);
   const tx = new Tx(etat);
   const a = tx.lire('articles_perso', id);
@@ -1022,6 +1025,10 @@ export function modifierArticlePerso(etat, { id, nom, categorie, type, unite, de
   if (description !== undefined) {
     if (description !== null && (typeof description !== 'string' || description.length > LIMITES.description)) return refus('DESCRIPTION_INVALIDE', 'Description trop longue.');
     n.description = description && description.trim() ? description.trim() : null;
+  }
+  if (famille !== undefined && !a.variante_de) { // une variante garde l'icône de son article d'origine
+    if (!familleValide(famille)) return refus('ICONE_INVALIDE', 'Cette icône est introuvable.');
+    if (famille === null) delete n.famille; else n.famille = famille;
   }
   if (a.variante_de && (n.type !== a.type || cle(n.unite) !== cle(a.unite))) return refus('VARIANTE_FIGEE', 'Le type et l\'unité d\'une variante sont ceux de l\'article de la bibliothèque : ils ne changent pas.');
   if ((n.type !== a.type || cle(n.unite) !== cle(a.unite)) && articleUtilise(tx, refPerso(id))) return refus('ARTICLE_UTILISE', 'Cet article sert déjà dans une check-list ou un modèle : son type et son unité ne peuvent plus changer.');

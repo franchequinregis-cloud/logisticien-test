@@ -84,6 +84,91 @@ const IMAGES = [
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAABIFBMVEUAAAAKLlQLMVkKLlUAPj4AAH8AVVUKLFMJKlEKLlYJLVQKLlUKMFgKLlUKMFYKMFcKMVUAAFUIM08KMFYLMFcAf38AAP8QG1UAAD8MNmEAHDgAKDIAM2YAfwAA//8qKlUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANhK9fAAAAYHRSTlMA/PtvBAIDLxPOUIzRrW6RMAMRUbMCAQoE/wkJBQIBBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSg838AAAC10lEQVR42tWZSZLjIBBFE5DEIAZNtuyqHu5/y05AslW16o7gLzoXDrPRc84fmejvrKfVC7GZ/N3oVS3U1npSUgohg1PBeymkN40JWmSTbDbEyWi5MrSdDbTK8nyl6y93cqJ7U4AqAK9UTGk0lGzbAHUVIPjDb8ntxYO+PUAG88jHn+QEBiCs9dZziJRYICESYRyj0kRT8xDF4kGah3p0wjT2INYk86e1qmcAJES5TJ1zuucQrZgq0pM2Zudj8xAdfcAmbMydrFEeTGbnR2tQiOzIs2LVA0VQkoX33m4pHzGA7ePjmN7SIULE5nnYKcNJNk3H9SsHKqrEgD6K301DNByjwurl8whR21nUX1amt0GtkQGNV85Wk6DUGCzXkmrqANHM06eUUTktprWmILpRyLLFkem6ngA20JgBK5NyTtozaqEyYCCM1UKViUkogMuAbb6DALUTsiTtQQRasuziPYNKApHNAAXMcqlTD/v9p3KZaicgAK6MuxEVo56WujVxdbTbQoCluStZ5qVj7qgyOsSXAo2L11azC4F8MKK6EGHNZivA7qhCTXUvNxa+34YFMM2PU95xN3eYRjjq9BkwWT4BITjMwDsBcTWYRjgVsHw6TIjmqlyCcwt0pwWlZgzgVhtNPuWC6uSssOWoJ0Jpo6IrbBgJu9Kk/wQBTHnx6LVGikd2wG4LUP6We9oEGdfD664MuiV05zpA7cwLALQP7uEEBIIMC2PfgB5RpcaLA2ANpg3kCYDU6XAIu0O3DIj7gbwAOizAQTxQb4CiB2gjvwBgDxIAMJzSt86KG076Vg/+d0CAABLag4gFfClTRBU9vgIGAOASoggYFd0VoAA789s0xY5rgdgH83tl5oUzY3cy5qpv/ClbLEb9/rBY4TVTwErHizbFqOu3fBeYHJ+v1PgStaMugccrtUS/QIQN+9rx/LcO0sflAkLLJkGj9NXMiZ8//1MJ/QGOLRmdX4L8YwAAAABJRU5ErkJggg==',
   'data:image/png;base64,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',
 ];
+// Noms des 81 familles (feuille « Pictogrammes » du tableau des familles).
+export const NOMS = [
+  'Chambres à air, pneus et tubeless',
+  'Pompes et gonflage',
+  'Transmission et chaîne',
+  'Freinage',
+  'Roues, pédales, selle et cintre',
+  'Outils et dépannage',
+  'Antivol, cadenas et sangles',
+  'Pièces de ski, de bâtons et fixations',
+  'Fartage',
+  'Entretien et couture',
+  'Patinage sur glace',
+  'Vélo et home trainer',
+  'Casque et protections',
+  'Skis de fond',
+  'Bâtons de ski',
+  'Ski-roues',
+  'Carabine',
+  'Munitions et accessoires de tir',
+  'Skis de randonnée et alpins',
+  'Avalanche',
+  'Alpinisme',
+  'Raquettes à neige',
+  'Ballon et gants de gardien',
+  'Récupération et étirements',
+  'Réchaud de camping',
+  'Tente, abri et chaise',
+  'Couchage',
+  'Bâtons de marche et de trail',
+  'Montres, GPS et balises',
+  'Éclairage',
+  'Capteurs et chronométrage',
+  'Téléphone',
+  'Chargeurs, câbles et batteries',
+  'Écouteurs et casque audio',
+  'Caméra et cartes mémoire',
+  'Tablette et ordinateur',
+  'Cuissards, collants et shorts',
+  'Pantalons et survêtements',
+  'Chaussures de cyclisme',
+  'Chaussures de ski',
+  'Chaussures de marche, course et trail',
+  'Chaussures de football et de salle',
+  'Lunettes et masques de sport',
+  'Combinaisons et tenues de ski',
+  'Guêtres, manchettes et jambières',
+  'Natation et baignade',
+  'Hauts techniques et sous-vêtements thermiques',
+  'Couches isolantes et doudounes',
+  'Vestes imperméables, coupe-vent et haute visibilité',
+  'Chaussettes',
+  'Contention et maintien',
+  'Gants et moufles',
+  'Bonnets, bandeaux et casquettes',
+  'Gourdes, bidons et poches d\'hydratation',
+  'Thermos, shakers et gobelets',
+  'Boissons d\'effort et boissons chaudes',
+  'Gels et barres',
+  'Repas et boîtes alimentaires',
+  'Eau et purification',
+  'Compléments et régimes spécifiques',
+  'Identité, permis et billets',
+  'Santé et assurances',
+  'Licence, inscription et dossard',
+  'Argent et cartes bancaires',
+  'Cartes, traces et boussole',
+  'Fiches, carnets et informations',
+  'T-shirts, chemises et pulls civils',
+  'Pantalons, shorts et robes civils',
+  'Pyjama et sous-vêtements civils',
+  'Vestes, manteaux et protection pluie civils',
+  'Chaussures civiles et de détente',
+  'Accessoires civils',
+  'Protection solaire et répulsif',
+  'Soin de la peau et massage',
+  'Chaud et froid',
+  'Pansements et désinfectants',
+  'Trousse de secours et couvertures de survie',
+  'Médicaments',
+  'Douche et coiffure',
+  'Dents, déodorant et rasage',
+  'Serviettes et papier',
+];
+export const imageFamille = (n) => IMAGES[n - 1] || null;
 export const TABLE = [
   'ACC-001..003,ACC-005,ACC-009..016,ACC-018',
   'ACC-006..008,ACC-017,ACC-104..105,MAT-055..056',
@@ -176,12 +261,16 @@ TABLE.forEach((liste, i) => {
 });
 export const familleArticle = (id) => FAMILLE.get(id) || null;
 // Image d'une ligne : dessin du type pour un contenant, sinon pictogramme de la famille. Variante : image de son article de la bibliothèque.
-// Article personnel sans article de bibliothèque : null (case vide).
+// Article personnel sans article de bibliothèque : pictogramme choisi (`famille`, 1 à 81), sinon null (case vide).
 export function imageArticle(etat, ref) {
   if (!ref) return null;
   let id = ref.id;
-  if (ref.source !== 'bibliotheque') { const a = etat.lire('articles_perso', ref.id); id = a && a.variante_de; }
-  if (!id) return null;
+  if (ref.source !== 'bibliotheque') {
+    const a = etat.lire('articles_perso', ref.id);
+    if (!a) return null;
+    if (!a.variante_de) return imageFamille(a.famille); // article personnel : pictogramme choisi par l'utilisateur (4g-0.50)
+    id = a.variante_de;
+  }
   return dessinContenant(id) || IMAGES[familleArticle(id) - 1] || null;
 }
 // Case de l'image, toujours présente pour garder l'alignement.

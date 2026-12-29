@@ -3,6 +3,7 @@
 import { Tx } from './etat.js';
 import { nouvelId, maintenant, nomCle } from './ids.js';
 import { SCHEMA_VERSION, FORMAT_MODELE, TAILLE_MAX_MODELE } from './constantes.js';
+import { familleValide } from './operations.js';
 import { NOM_HORS_GROUPE, validerModele, poidsArticles } from './modeles.js';
 
 const refus = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
@@ -30,7 +31,7 @@ export function exporterModele(etat, modele, { bibliothequeVersion = null } = {}
       if (ref.source === 'perso') {
         const p = etat.lire('articles_perso', ref.id);
         if (!p) throw new Error('Article personnel introuvable : ' + ref.id);
-        persos.set(p.id, { id: p.id, nom: p.nom, categorie: p.categorie, type: p.type, unite: p.unite, description: p.description || null, ...(p.variante_de ? { variante_de: p.variante_de } : {}) });
+        persos.set(p.id, { id: p.id, nom: p.nom, categorie: p.categorie, type: p.type, unite: p.unite, description: p.description || null, ...(p.variante_de ? { variante_de: p.variante_de } : p.famille ? { famille: p.famille } : {}) });
       }
       return { article: { source: ref.source, id: ref.id }, quantite: l.quantite, statut: l.statut, note: l.note || null };
     }),
@@ -65,7 +66,8 @@ export function analyserImport(texte, etat, { sports = [] } = {}) {
   const persoParId = new Map();
   for (const p of persosFichier) {
     if (!p || typeof p.id !== 'string' || !chaine(p.nom, MAX.nom, true) || !chaine(p.categorie, MAX.nom, true) || !TYPES.includes(p.type) || !chaine(p.unite, 50, true)
-      || (p.description != null && !chaine(p.description, MAX.description))) return refus('STRUCTURE_INVALIDE', 'Un article personnel du fichier est invalide.');
+      || (p.description != null && !chaine(p.description, MAX.description))
+      || (p.famille != null && !familleValide(p.famille))) return refus('STRUCTURE_INVALIDE', 'Un article personnel du fichier est invalide.');
     if (persoParId.has(p.id)) return refus('STRUCTURE_INVALIDE', 'Article personnel en double dans le fichier.');
     if (p.variante_de != null) { // variante : doit dériver d'un article de la bibliothèque connu ici, avec le même type et la même unité
       const lib = typeof p.variante_de === 'string' ? etat.bib.get(p.variante_de) : null;
@@ -160,7 +162,7 @@ export function importerModele(etat, texte, { sports = [], recuLe } = {}) {
   const corr = new Map(plan.correspondance);
   for (const p of plan.crees) {
     const id = nouvelId();
-    tx.put('articles_perso', { id, profil_id: etat.profilId, nom: p.nom.trim(), categorie: p.categorie, type: p.type, unite: p.unite, description: p.description || null, ...(p.variante_de ? { variante_de: p.variante_de } : {}) });
+    tx.put('articles_perso', { id, profil_id: etat.profilId, nom: p.nom.trim(), categorie: p.categorie, type: p.type, unite: p.unite, description: p.description || null, ...(p.variante_de ? { variante_de: p.variante_de } : p.famille ? { famille: p.famille } : {}) });
     // Comme à la création d'un article perso : une ligne d'inventaire (stock « Non renseigné »), sinon l'article resterait invisible et non supprimable.
     tx.put('inventaire_articles', { id: nouvelId(), profil_id: etat.profilId, ref: { source: 'perso', id }, stock_reel: null, stock_souhaite: null });
     corr.set(p.id, { source: 'perso', id });
