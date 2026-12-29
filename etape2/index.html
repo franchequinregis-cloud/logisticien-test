@@ -118,6 +118,41 @@
   .profil-actif { position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; align-items:center; gap:8px; background:#CBE6F9; margin:-12px -12px 8px; padding:6px 12px; border-bottom:1px solid var(--glacier); font-size:.9rem; color:var(--nuit); }
   .pastille-profil { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:.85rem; flex:none; color:#fff; }
   .pp0 { background:#173653; } .pp1 { background:#2878B8; } .pp2 { background:#B7A98A; color:#173653; } .pp3 { background:#3E7C5F; } .pp4 { background:#6B5B95; } .pp5 { background:#B9DDF0; color:#173653; border:1px solid #2878B8; }
+  /* 4g-0.51 : en-tête photo (hors Accueil et impression). Deux zones de 204 px : logo et profil, puis titre ; il disparaît au défilement. */
+  main.avec-entete { position:relative; padding-top:env(safe-area-inset-top, 0px); }
+  main.avec-entete::before { content:''; position:absolute; left:0; right:0; top:0; height:calc(204px + env(safe-area-inset-top, 0px)); z-index:-1;
+    background:linear-gradient(180deg, #78BAF7 0, rgba(120,186,247,0) 34px), url(images/entete/montagnes.jpg) 100% -30px / auto 240px no-repeat, #78BAF7; }
+  #racine { isolation:isolate; }
+  .marque-entete { display:flex; align-items:center; gap:6px; height:64px; padding-right:130px; }
+  .marque-entete img { width:40px; height:44px; object-fit:contain; flex:none; }
+  .marque-nom { font-size:1.05rem; font-weight:800; line-height:1.1; white-space:nowrap; } .marque-nom span { color:#8F6B34; }
+  .marque-slogan { font-size:.6rem; font-weight:600; white-space:nowrap; }
+  main.avec-entete:has(.rond-retour) .marque-entete { padding-left:50px; padding-right:110px; }
+  main.avec-entete:has(.rond-retour) .marque-nom { font-size:.95rem; }
+  main.avec-entete .profil-actif { position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); right:12px; margin:0; padding:5px 10px 5px 6px; min-height:36px; border:0; border-radius:18px; background:#fff; box-shadow:0 3px 8px rgba(20,53,94,.25); max-width:130px; }
+  main.avec-entete:has(.rond-retour) .profil-actif { max-width:110px; }
+  main.avec-entete .profil-nom { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+  .profil-prefixe { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  main.avec-entete > div > h1:first-child { height:128px; margin:0 0 12px; display:flex; align-items:center; gap:10px; font-size:1.6rem; font-weight:800; line-height:1.15; text-shadow:0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
+  main.avec-entete > div > h1:first-child::before { content:''; flex:none; width:32px; height:32px; background:center / contain no-repeat; }
+  main.r-evenements > div > h1:first-child::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314355E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 2v5M16 2v5M3 10h18'/%3E%3C/svg%3E"); }
+  main.r-inventaire > div > h1:first-child::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314355E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 4.5v9L12 21l-9-4.5v-9z'/%3E%3Cpath d='M3 7.5l9 4.5 9-4.5M12 12v9'/%3E%3C/svg%3E"); }
+  main.r-modeles > div > h1:first-child::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314355E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='M9 3h6v3H9zM9 13l2 2 4-4'/%3E%3C/svg%3E"); }
+  main.r-menu > div > h1:first-child::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314355E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E"); }
+  .zone-titre { position:relative; display:flex; align-items:center; gap:10px; min-height:128px; margin:0 0 12px; }
+  .zone-titre .rond-retour { position:absolute; top:-56px; left:0; width:44px; height:48px; min-height:48px; margin:0; padding:0 0 4px; border-radius:24px; background:#fff; color:var(--nuit); font-size:1.9rem; line-height:1; box-shadow:0 3px 8px rgba(20,53,94,.25); }
+  .zt-texte { flex:1; min-width:0; overflow-wrap:anywhere; text-shadow:0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 7px #fff, 0 0 10px #fff; }
+  .zt-texte h1 { font-size:1.2rem; font-weight:800; margin:0 0 2px; line-height:1.15; }
+  .zt-texte p { margin:3px 0 0; font-size:.85rem; font-weight:600; line-height:1.2; }
+  .zt-texte p.zt-nom { font-size:1.2rem; font-weight:800; }
+  .zt-texte h1.long { font-size:1.02rem; } .insecable { white-space:nowrap; }
+  .zt-texte p.zt-sports { display:flex; flex-wrap:wrap; gap:3px 10px; } .zt-sport { display:flex; align-items:center; gap:5px; } .zt-sport img { width:18px; height:18px; }
+  .zone-titre .vignette.evt.titre, .vignette-sport { width:132px; height:99px; flex:none; box-sizing:border-box; border:3px solid #fff; border-radius:15px; box-shadow:0 4px 10px rgba(20,53,94,.3); }
+  .vignette-sport { display:flex; align-items:center; justify-content:center; background:#F3F9FE; } .vignette-sport img { width:64px; height:64px; }
+  .grande-photo { position:relative; margin:10px 0; }
+  .vignette.evt.heros { display:block; width:100%; height:auto; aspect-ratio:4/3; max-height:300px; object-fit:cover; border-radius:18px; }
+  .grande-photo .case-date { position:absolute; top:10px; right:10px; }
+  .grande-photo .gp-statut { position:absolute; left:10px; bottom:10px; }
   .bandeau-fixe { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom, 0px)); max-width:720px; margin-inline:auto; background:#fff; border-top:3px solid var(--champagne); padding:12px 14px; box-shadow:0 -4px 14px rgba(0,0,0,.18); z-index:30; }
   .bandeau-fixe.barre-formulaire .actions { display:flex; flex-wrap:nowrap; gap:10px; margin:0; }
   .bandeau-fixe.barre-formulaire .actions button { flex:1; margin:0; }
@@ -151,7 +186,8 @@
   @page { size:A4 portrait; margin:12mm 0 16mm 0; }
   @page :first { margin-top:0; }
   @media print {
-    nav.barre, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .barre-modele, .espace-deplacement { display:none !important; }
+    main.avec-entete::before { display:none; } main.avec-entete > div > h1:first-child, .zone-titre { height:auto; min-height:0; }
+    nav.barre, .marque-entete, .profil-actif, .bandeau-fixe, .no-print, .espace-barre, .barre-modele, .espace-deplacement { display:none !important; }
     html, body { background:#fff !important; color:#000 !important; }
     #racine { max-width:none !important; margin:0 !important; padding:0 !important; min-height:0 !important; }
     main, main.plein { padding:0 !important; }
@@ -311,68 +347,68 @@
 <!-- 4g-0.34 : chaque fichier chargé porte le numéro de la version, pour que le téléphone ne mélange pas d'anciens et de nouveaux fichiers. -->
 <script type="importmap">
 { "imports": {
-  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.50",
-  "./src/calculs.js": "./src/calculs.js?v=4g-0.50",
-  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.50",
-  "./src/chargement.js": "./src/chargement.js?v=4g-0.50",
-  "./src/checklist.js": "./src/checklist.js?v=4g-0.50",
-  "./src/cloture.js": "./src/cloture.js?v=4g-0.50",
-  "./src/constantes.js": "./src/constantes.js?v=4g-0.50",
-  "./src/db.js": "./src/db.js?v=4g-0.50",
-  "./src/documents.js": "./src/documents.js?v=4g-0.50",
-  "./src/etat.js": "./src/etat.js?v=4g-0.50",
-  "./src/evenements.js": "./src/evenements.js?v=4g-0.50",
-  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.50",
-  "./src/ids.js": "./src/ids.js?v=4g-0.50",
-  "./src/impression.js": "./src/impression.js?v=4g-0.50",
-  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.50",
-  "./src/localisation.js": "./src/localisation.js?v=4g-0.50",
-  "./src/meteo.js": "./src/meteo.js?v=4g-0.50",
-  "./src/modeles.js": "./src/modeles.js?v=4g-0.50",
-  "./src/operations.js": "./src/operations.js?v=4g-0.50",
-  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.50",
-  "./src/partage.js": "./src/partage.js?v=4g-0.50",
-  "./src/photos.js": "./src/photos.js?v=4g-0.50",
-  "./src/prefs.js": "./src/prefs.js?v=4g-0.50",
-  "./src/preparation.js": "./src/preparation.js?v=4g-0.50",
-  "./src/profils.js": "./src/profils.js?v=4g-0.50",
-  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.50",
-  "./src/session.js": "./src/session.js?v=4g-0.50",
-  "./src/suppression.js": "./src/suppression.js?v=4g-0.50",
-  "./src/unites.js": "./src/unites.js?v=4g-0.50",
-  "./ui/accords.js": "./ui/accords.js?v=4g-0.50",
-  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.50",
-  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.50",
-  "./ui/champs.js": "./ui/champs.js?v=4g-0.50",
-  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.50",
-  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.50",
-  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.50",
-  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.50",
-  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.50",
-  "./ui/pictos.js": "./ui/pictos.js?v=4g-0.50",
-  "./ui/choix-picto-ui.js": "./ui/choix-picto-ui.js?v=4g-0.50",
-  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.50",
-  "./ui/dom.js": "./ui/dom.js?v=4g-0.50",
-  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.50",
-  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.50",
-  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.50",
-  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.50",
-  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.50",
-  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.50",
-  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.50",
-  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.50",
-  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.50",
-  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.50",
-  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.50",
-  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.50",
-  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.50",
-  "./ui/repere.js": "./ui/repere.js?v=4g-0.50",
-  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.50",
-  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.50",
-  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.50",
-  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.50"
+  "./src/cadrage.js": "./src/cadrage.js?v=4g-0.51",
+  "./src/calculs.js": "./src/calculs.js?v=4g-0.51",
+  "./src/caseunique.js": "./src/caseunique.js?v=4g-0.51",
+  "./src/chargement.js": "./src/chargement.js?v=4g-0.51",
+  "./src/checklist.js": "./src/checklist.js?v=4g-0.51",
+  "./src/cloture.js": "./src/cloture.js?v=4g-0.51",
+  "./src/constantes.js": "./src/constantes.js?v=4g-0.51",
+  "./src/db.js": "./src/db.js?v=4g-0.51",
+  "./src/documents.js": "./src/documents.js?v=4g-0.51",
+  "./src/etat.js": "./src/etat.js?v=4g-0.51",
+  "./src/evenements.js": "./src/evenements.js?v=4g-0.51",
+  "./src/geocodage.js": "./src/geocodage.js?v=4g-0.51",
+  "./src/ids.js": "./src/ids.js?v=4g-0.51",
+  "./src/impression.js": "./src/impression.js?v=4g-0.51",
+  "./src/inventaire-vue.js": "./src/inventaire-vue.js?v=4g-0.51",
+  "./src/localisation.js": "./src/localisation.js?v=4g-0.51",
+  "./src/meteo.js": "./src/meteo.js?v=4g-0.51",
+  "./src/modeles.js": "./src/modeles.js?v=4g-0.51",
+  "./src/operations.js": "./src/operations.js?v=4g-0.51",
+  "./src/photos-fournies.js": "./src/photos-fournies.js?v=4g-0.51",
+  "./src/partage.js": "./src/partage.js?v=4g-0.51",
+  "./src/photos.js": "./src/photos.js?v=4g-0.51",
+  "./src/prefs.js": "./src/prefs.js?v=4g-0.51",
+  "./src/preparation.js": "./src/preparation.js?v=4g-0.51",
+  "./src/profils.js": "./src/profils.js?v=4g-0.51",
+  "./src/sauvegarde.js": "./src/sauvegarde.js?v=4g-0.51",
+  "./src/session.js": "./src/session.js?v=4g-0.51",
+  "./src/suppression.js": "./src/suppression.js?v=4g-0.51",
+  "./src/unites.js": "./src/unites.js?v=4g-0.51",
+  "./ui/accords.js": "./ui/accords.js?v=4g-0.51",
+  "./ui/achats-ui.js": "./ui/achats-ui.js?v=4g-0.51",
+  "./ui/app-ui.js": "./ui/app-ui.js?v=4g-0.51",
+  "./ui/champs.js": "./ui/champs.js?v=4g-0.51",
+  "./ui/chargement-ui.js": "./ui/chargement-ui.js?v=4g-0.51",
+  "./ui/checklist-ui.js": "./ui/checklist-ui.js?v=4g-0.51",
+  "./ui/cloture-ui.js": "./ui/cloture-ui.js?v=4g-0.51",
+  "./ui/contenants-ui.js": "./ui/contenants-ui.js?v=4g-0.51",
+  "./ui/dessins-contenants.js": "./ui/dessins-contenants.js?v=4g-0.51",
+  "./ui/pictos.js": "./ui/pictos.js?v=4g-0.51",
+  "./ui/choix-picto-ui.js": "./ui/choix-picto-ui.js?v=4g-0.51",
+  "./ui/documents-ui.js": "./ui/documents-ui.js?v=4g-0.51",
+  "./ui/dom.js": "./ui/dom.js?v=4g-0.51",
+  "./ui/ecran-allume.js": "./ui/ecran-allume.js?v=4g-0.51",
+  "./ui/evenements-ui.js": "./ui/evenements-ui.js?v=4g-0.51",
+  "./ui/glisse.js": "./ui/glisse.js?v=4g-0.51",
+  "./ui/glisser.js": "./ui/glisser.js?v=4g-0.51",
+  "./ui/impression-ui.js": "./ui/impression-ui.js?v=4g-0.51",
+  "./ui/inventaire-ui.js": "./ui/inventaire-ui.js?v=4g-0.51",
+  "./ui/manques-ui.js": "./ui/manques-ui.js?v=4g-0.51",
+  "./ui/meteo-ui.js": "./ui/meteo-ui.js?v=4g-0.51",
+  "./ui/modeles-edition-ui.js": "./ui/modeles-edition-ui.js?v=4g-0.51",
+  "./ui/modeles-ui.js": "./ui/modeles-ui.js?v=4g-0.51",
+  "./ui/photo-formulaire.js": "./ui/photo-formulaire.js?v=4g-0.51",
+  "./ui/photos-ui.js": "./ui/photos-ui.js?v=4g-0.51",
+  "./ui/preparation-ui.js": "./ui/preparation-ui.js?v=4g-0.51",
+  "./ui/repere.js": "./ui/repere.js?v=4g-0.51",
+  "./ui/sauvegarde-ui.js": "./ui/sauvegarde-ui.js?v=4g-0.51",
+  "./ui/statut-ui.js": "./ui/statut-ui.js?v=4g-0.51",
+  "./ui/suppression-ui.js": "./ui/suppression-ui.js?v=4g-0.51",
+  "./ui/variante-ui.js": "./ui/variante-ui.js?v=4g-0.51"
 } }
 </script>
-<script type="module" src="./app.js?v=4g-0.50"></script>
+<script type="module" src="./app.js?v=4g-0.51"></script>
 </body>
 </html>

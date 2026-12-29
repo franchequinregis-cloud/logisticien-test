@@ -189,7 +189,11 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
     return el('div', { class: 'profil-actif', role: 'status', 'data-id': 'profil-actif' },
       el('span', { class: 'pastille-profil ' + classeProfil(nom), 'aria-hidden': 'true' }, [...nom.trim()][0].toUpperCase()),
-      el('span', { class: 'profil-nom' }, 'Profil : ' + nom));
+      el('span', { class: 'profil-nom' }, el('span', { class: 'profil-prefixe' }, 'Profil : '), nom));
+  }
+  function marqueEntete() {
+    return el('div', { class: 'marque-entete' }, el('img', { src: './images/entete/logo.png', alt: '' }),
+      el('div', {}, el('div', { class: 'marque-nom' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'marque-slogan' }, 'Préparer · Organiser · Profiter')));
   }
   function carteEcran() {
     const mention = !veille.disponible ? 'Cet appareil ne permet pas à l\'application de garder l\'écran allumé.'
@@ -233,7 +237,10 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   function ecranApp() {
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, db, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
-    dessiner(el('main', {}, enteteProfil(), bandeau(), page), barre());
+    // En-tête photo (4g-0.51) : partout sauf sur l'Accueil (inchangé) et la feuille à imprimer. Rien n'est collé : il disparaît au défilement.
+    const sansEntete = S.route === 'accueil' || (S.route === 'evenements' && S.evt.impression);
+    dessiner(sansEntete ? el('main', {}, enteteProfil(), bandeau(), page)
+      : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), enteteProfil(), bandeau(), page), barre());
     majEcran();
   }
   function rendre() {

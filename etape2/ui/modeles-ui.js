@@ -269,11 +269,13 @@ export function pageModeles(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-suppression-modele', onclick: () => { V.confirmer = false; ctx.rendre(); } }, 'Annuler'))));
     }
 
-    return el('div', {}, messageNode, erreurNode,
-      el('button', { class: 'lien', 'data-id': 'retour-modeles', onclick: retour }, '← Retour aux modèles'),
+    return el('div', {},
+      el('div', { class: 'zone-titre' },
+        el('button', { class: 'rond-retour', 'data-id': 'retour-modeles', 'aria-label': 'Retour aux modèles', onclick: retour }, '‹'),
+        el('div', { class: 'zt-texte' }, el('h1', { 'data-id': 'detail-titre' }, modele.nom),
+          el('p', {}, [sport, source === 'reference' ? 'Modèle de référence' : null].filter(Boolean).join(' · ')))),
+      messageNode, erreurNode,
       el('section', { class: 'carte' },
-        el('h1', { 'data-id': 'detail-titre' }, modele.nom),
-        el('div', { class: 'note' }, [sport, source === 'reference' ? 'Modèle de référence' : null].filter(Boolean).join(' · ')),
         source === 'perso' && modele.recu_le ? el('div', { class: 'note', 'data-id': 'detail-recu' }, 'Reçu le ' + dateFr(modele.recu_le)) : null,
         modele.description ? el('p', {}, modele.description) : null,
         el('div', { class: 'note', 'data-id': 'detail-resume' },

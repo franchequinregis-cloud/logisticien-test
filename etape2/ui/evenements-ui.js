@@ -110,6 +110,38 @@ function caseDate(el, e, aujourdhui) {
     e.date_debut.slice(0, 4) !== aujourdhui.slice(0, 4) ? el('span', { class: 'cd-an', 'data-id': 'annee-' + e.id }, e.date_debut.slice(0, 4)) : null,
     e.statut === 'actif' && n >= 0 ? el('span', { class: 'cd-jmoins', 'data-id': 'jmoins-' + e.id }, 'J-' + n) : null);
 }
+// ---------- En-tête de la fiche (4g-0.51) ----------
+const imageSport = (id) => './images/sport/' + id + '.png';
+// Date de l'en-tête : un jour → « Dim. 14 févr. 2027 · 8 h 30 → 16 h 00 » ; plusieurs jours → « 1 mars → 5 mars 2027 » (les heures restent sur « Informations »).
+export function texteDateTitre(e) {
+  const d = jour(e.date_debut);
+  if (e.date_fin && e.date_fin !== e.date_debut) {
+    const f = jour(e.date_fin);
+    return { date: d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + (d.getUTCFullYear() !== f.getUTCFullYear() ? ' ' + d.getUTCFullYear() : '') + ' → ' + f.getUTCDate() + ' ' + MOIS[f.getUTCMonth()] + ' ' + f.getUTCFullYear(), heures: '' };
+  }
+  return { date: JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), heures: texteHeures(e) };
+}
+function enteteFiche(ctx, e, { retour, badge, grande }) {
+  const { el } = ctx; const sports = ctx.donnees.sports || [];
+  const premier = e.sport_ids[0];
+  // Sur « Informations », la photo est montrée en grand sous les onglets : pas de vignette dans l'en-tête.
+  const vignette = aUnePhoto(e) ? (grande ? null : vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt titre'))
+    : (premier ? el('span', { class: 'vignette-sport', 'data-id': 'fiche-sport' }, el('img', { src: imageSport(premier), alt: '' })) : null);
+  const quand = texteDateTitre(e);
+  return el('div', { class: 'zone-titre' },
+    el('button', { class: 'rond-retour', 'data-id': 'retour-evenements', 'aria-label': 'Tous les événements', onclick: retour }, '‹'),
+    vignette,
+    el('div', { class: 'zt-texte' }, el('h1', { class: e.nom.length > 26 ? 'long' : null }, e.nom, badge),
+      el('p', { 'data-id': 'titre-date' }, quand.date, quand.heures ? ' ' : null, quand.heures ? el('span', { class: 'insecable' }, '· ' + quand.heures) : null),
+      e.lieu ? el('p', { 'data-id': 'titre-lieu' }, e.lieu) : null,
+      e.sport_ids.length ? el('p', { class: 'zt-sports' }, ...e.sport_ids.map((id) => el('span', { class: 'zt-sport' }, el('img', { src: imageSport(id), alt: '' }), nomsSports({ sport_ids: [id] }, sports)[0]))) : null));
+}
+function grandePhoto(ctx, e) {
+  const { el, S } = ctx;
+  return el('div', { class: 'grande-photo', 'data-id': 'grande-photo' }, vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt heros'),
+    caseDate(el, e, ctx.outils.aujourdhui()),
+    e.statut === 'actif' ? el('span', { class: 'gp-statut' }, badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'photo-statut')) : null);
+}
 function carteEvenement(ctx, e, { aCloturer = false, manque = false } = {}) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const meta = [nomsSports(e, sports).join(', '), e.lieu].filter(Boolean).join(' · ');
@@ -198,8 +230,8 @@ function pageSuppression(ctx) {
     ctx.rendre();
   }
   return el('div', { class: 'page-suppr', 'data-id': 'page-suppression' },
-    el('button', { class: 'lien', 'data-id': 'retour-suppression', onclick: retour }, '← Retour à la sélection'),
     el('h1', {}, nb > 1 ? 'Supprimer ' + nb + ' événements ?' : 'Supprimer cet événement ?'),
+    el('button', { class: 'lien', 'data-id': 'retour-suppression', onclick: retour }, '← Retour à la sélection'),
     el('section', { class: 'carte' },
       el('ul', { 'data-id': 'liste-suppression' }, choisis.map((e) => el('li', {}, e.nom + ' (' + texteDates(e) + ', ' + STATUT_TEXTE[e.statut].toLowerCase() + ')'))),
       el('p', { 'data-id': 'documents-suppression' }, nbDocs === 0 ? 'Aucun document joint.' : nbDocs + (nbDocs > 1 ? ' documents joints seront supprimés aussi.' : ' document joint sera supprimé aussi.')),
@@ -268,13 +300,13 @@ function pageFiche(ctx, e) {
   const documents = E.onglet === 'documents' ? el('section', { class: 'carte', 'data-id': 'documents-evenement' }, pageDocuments(ctx, e)) : null;
   const erreur = E.erreur; E.erreur = null;
   return el('div', {},
-    el('button', { class: 'lien', 'data-id': 'retour-evenements', onclick: () => { E.detail = null; E.confirmAnnul = false; if (E.meteo && !E.meteo.enCours) E.meteo = null; ctx.rendre(); } }, '← Tous les événements'),
-    el('div', { class: aUnePhoto(e) ? 'titre-evt' : null },
-      aUnePhoto(e) ? vignetteEvenement(ctx, e, 'fiche-photo', 'vignette evt titre') : null,
-      el('h1', {}, e.nom, e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null))),
+    enteteFiche(ctx, e, { grande: E.onglet === 'infos' && aUnePhoto(e),
+      retour: () => { E.detail = null; E.confirmAnnul = false; if (E.meteo && !E.meteo.enCours) E.meteo = null; ctx.rendre(); },
+      badge: e.statut !== 'actif' ? el('span', { class: 'badge ' + e.statut }, STATUT_TEXTE[e.statut]) : (passe ? el('span', { class: 'badge a-cloturer', 'data-id': 'badge-fiche' }, 'À clôturer') : null) }),
     msg ? el('p', { class: 'ok', 'data-id': 'message-evenement' }, msg) : null,
     erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-evenement' }, erreur) : null,
     el('div', { class: 'segment' }, onglet('infos', 'Informations'), onglet('checklists', 'Check-lists'), onglet('documents', 'Documents')),
+    E.onglet === 'infos' && aUnePhoto(e) ? grandePhoto(ctx, e) : null,
     E.onglet === 'checklists' ? checklists : E.onglet === 'documents' ? documents : infos,
     E.onglet === 'infos' ? carteMeteo(ctx, e) : null,
     actif && E.onglet === 'infos' ? el('div', { class: 'actions' },
