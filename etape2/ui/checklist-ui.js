@@ -487,7 +487,7 @@ export function pageChecklist(ctx, e) {
       onclick: () => { CL.vue = cle; CL.recherche = ''; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
     const segment = el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
     // 4f : la feuille imprimable de la check-list (quelle que soit la vue et l'état de l'événement)
-    return el('div', {}, segment, el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'imprimer-checklist', onclick: () => { ctx.S.evt.impression = true; ctx.rendre(); } }, 'Imprimer la check-list')));
+    return el('div', {}, segment, el('div', { class: 'actions' }, el('button', { class: 'pastille-imprimer', 'data-id': 'imprimer-checklist', onclick: () => { ctx.S.evt.impression = true; ctx.rendre(); } }, el('span', {}, 'Imprimer la check-list'))));
   }
   // Message d'information : bandeau fixe discret en haut de l'écran (il ne déplace rien), qui disparaît seul après quelques secondes
   // (4 s par défaut ; `outils.dureeMessage` pour les tests) ou au toucher. Les refus restent sous la ligne concernée.
