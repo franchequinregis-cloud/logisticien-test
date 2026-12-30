@@ -277,7 +277,7 @@ export function vuePreparation(h) {
       selection, zone, alerte,
       ajoutables.length && tous.length ? el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Où le ranger ?'), parent) : null,
       erreur,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         ajoutables.length ? el('button', { 'data-id': 'prep-ajout-valider', onclick: async () => {
           const c = choisi(); if (!c) { erreur.textContent = 'Choisis un contenant.'; return; }
           const r = await ctx.ecrire((etat) => Ops.ajouterContenantChecklist(etat, { checklist_id: idChecklist(), contenant_id: c.id, parent_id: A.parent === '' ? null : A.parent }));
@@ -296,7 +296,7 @@ export function vuePreparation(h) {
     liste.addEventListener('change', (ev) => { PR.destination = ev.target.value; PR.erreurSelection = null; erreur.textContent = ''; });
     return el('div', { class: 'bandeau-fixe', 'data-id': 'barre-deplacement' }, el('div', { class: 'confirm' },
       pluriel(sel.size, 'ligne') + ' sélectionnée' + (sel.size > 1 ? 's' : '') + ' ', liste, erreur,
-      el('button', { 'data-id': 'sel-deplacer', onclick: async () => {
+      el('div', { class: 'bts-depl' }, el('button', { 'data-id': 'sel-deplacer', onclick: async () => {
         if (PR.destination === '') { PR.erreurSelection = 'Choisis une destination.'; erreur.textContent = PR.erreurSelection; return; }
         const hors = [...sel.entries()].find(([placement_id, q]) => { const l = toutesLignes.find((x) => x.placement_id === placement_id); return !l || q < 1 || q > l.quantite; });
         if (hors) { const l = toutesLignes.find((x) => x.placement_id === hors[0]); PR.erreurSelection = 'Quantité à déplacer invalide pour « ' + (l ? l.nom : '') + ' » : de 1 à ' + (l ? l.quantite : 0) + '.'; erreur.textContent = PR.erreurSelection; return; }
@@ -307,7 +307,7 @@ export function vuePreparation(h) {
         CL.erreur = null; CL.message = r.aucun_changement ? 'Ces lignes sont déjà dans « ' + nom + ' ».' : pluriel(r.deplaces, 'ligne') + ' déplacée' + (r.deplaces > 1 ? 's' : '') + ' vers « ' + nom + ' ».';
         if (vers) PR.deplies.add(vers); else PR.horsDeplie = true; // la destination s'ouvre pour montrer le résultat
         PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Déplacer'),
-      el('button', { class: 'sec', 'data-id': 'sel-annuler', onclick: () => { PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Annuler')));
+      el('button', { class: 'sec', 'data-id': 'sel-annuler', onclick: () => { PR.selection = null; PR.destination = ''; PR.erreurSelection = null; dessiner(); } }, 'Annuler'))));
   }
 
   // ---------- Assemblage ----------

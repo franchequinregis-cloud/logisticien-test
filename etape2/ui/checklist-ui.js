@@ -100,7 +100,7 @@ export function pageChecklist(ctx, e) {
       const nomChoisi = () => { const c = libres.find((x) => x.id === A.choix); return c ? c.nom + ' (' + c.typeNom + ')' : null; };
       const selection = el('p', { class: 'note', role: 'status', 'data-id': 'assoc-selection-' + l.besoin_id });
       const majSelection = () => { selection.textContent = nomChoisi() ? 'Sélection : ' + nomChoisi() : 'Aucun contenant sélectionné.'; };
-      const zone = el('div', { 'data-id': 'assoc-liste-' + l.besoin_id });
+      const zone = el('div', { class: 'assoc-liste', 'data-id': 'assoc-liste-' + l.besoin_id });
       const majListe = () => {
         const ids = new Set(libres.map((c) => c.id));
         const groupes = groupesContenants(S.etat, A.q).map((g) => ({ ...g, lignes: g.lignes.filter((c) => ids.has(c.id)) })).filter((g) => g.lignes.length);
@@ -113,10 +113,10 @@ export function pageChecklist(ctx, e) {
       const recherche = el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id,
         oninput: (ev) => { A.q = ev.target.value; majListe(); } });
       return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
-        el('h2', {}, 'Associer un de mes contenants'),
+        el('h2', { class: 'titre-contenants' }, 'Associer un de mes contenants'),
         libres.length ? el('div', {}, recherche, selection, zone) : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
         erreur,
-        el('div', { class: 'actions' },
+        el('div', { class: 'actions empile' },
           libres.length ? el('button', { 'data-id': 'assoc-valider-' + l.besoin_id, onclick: async () => {
             if (!A.choix || !nomChoisi()) return montrer('Choisis un contenant.');
             const r = await agir((etat) => Ops.associerContenant(etat, { besoin_id: l.besoin_id, contenant_id: A.choix }), () => 'Contenant associé à « ' + l.nom + ' ».');
@@ -130,11 +130,11 @@ export function pageChecklist(ctx, e) {
     const saisie = (ev) => { A.nom = ev.target.value; montrer(null); };
     nomInput.addEventListener('input', saisie); nomInput.addEventListener('change', saisie);
     return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
-      el('h2', {}, 'Nouveau contenant'),
+      el('h2', { class: 'titre-contenants' }, 'Nouveau contenant'),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Nom (unique dans ton profil)'), nomInput),
       champSelectFiltrable(el, A, 'type', optionsType, { libelle: 'Type', id: 'assoc-type-' + l.besoin_id, fixes: ['AUCUN'], surChangement: () => montrer(null) }),
       erreur,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'assoc-creer-valider-' + l.besoin_id, onclick: async () => {
           if (!String(A.nom).trim()) return montrer('Le nom du contenant est obligatoire.');
           if (A.type === '') return montrer('Choisis un type de contenant, ou « Autre ».');
@@ -238,7 +238,7 @@ export function pageChecklist(ctx, e) {
       const sansContenant = g.lignes.some((l) => l.est_contenant && !l.contenant_associe_nom);
       entete = el('div', { class: 'entete-groupe' },
         el('div', { class: 'titre-groupe' },
-          el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'groupe-plier-' + idg, 'aria-expanded': deplie ? 'true' : 'false',
+          el('h2', { class: g.id && g.lignes.length && g.lignes.every((l) => l.est_contenant) ? 'titre-contenants' : null }, el('button', { class: 'repli', type: 'button', 'data-id': 'groupe-plier-' + idg, 'aria-expanded': deplie ? 'true' : 'false',
             onclick: () => { if (deplie) { CL.deplies.delete(idg); CL.ouvert = null; } else CL.deplies.add(idg); dessiner(); } }, g.nom + ' (' + g.lignes.length + ')')),
           g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, texteExemplaires(g.cochees, g.requis)) : null,
           !deplie && manque ? el('span', { class: 'badge indispensable', 'data-id': 'groupe-manque-' + idg }, 'Manque prévu') : null,
@@ -356,7 +356,7 @@ export function pageChecklist(ctx, e) {
     const Mo = CL.modele;
     const entete = [el('button', { class: 'lien', 'data-id': Mo.choisi ? 'modele-retour-choix' : 'modele-retour-liste', onclick: () => { if (Mo.choisi) { Mo.choisi = null; Mo.cles = null; Mo.doublons = null; Mo.erreur = null; dessiner(); } else retourListe(); } },
       Mo.choisi ? '← Choisir un autre modèle' : '← Retour à la check-list'), el('h2', {}, 'Ajouter un modèle')];
-    if (!Mo.choisi) return [...entete, choixModele()];
+    if (!Mo.choisi) return [...entete, el('div', { class: 'carte', 'data-id': 'panneau-modele' }, choixModele())];
     return [...entete, selectionModele()];
   }
   function choixModele() {
@@ -420,17 +420,18 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'sec', 'data-id': 'doublons-annuler', onclick: () => { Mo_.doublons = null; dessiner(); } }, 'Annuler')) : null;
     return el('div', { 'data-id': 'selection-modele' },
       el('p', { class: 'article-nom' }, modele.nom),
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions deux' },
         el('button', { class: 'sec', 'data-id': 'modele-tout-cocher', onclick: () => { Mo_.cles = new Set(lignes.map((l) => l.cle)); dessiner(); } }, 'Tout cocher'),
         el('button', { class: 'sec', 'data-id': 'modele-tout-decocher', onclick: () => { Mo_.cles = new Set(); dessiner(); } }, 'Tout décocher')),
-      groupes.map((g) => el('section', { class: 'carte' }, el('h2', {}, g.nom),
+      groupes.map((g) => el('section', { class: 'carte groupe-modele' }, el('h2', { class: g.lignes.every((l) => l.contenant) ? 'titre-contenants' : null }, g.nom),
         g.lignes.map((l) => el('label', { class: 'case ligne-modele' },
           el('input', { type: 'checkbox', checked: Mo_.cles.has(l.cle), 'data-id': 'modele-ligne-' + l.cle, onchange: (ev) => { if (ev.target.checked) Mo_.cles.add(l.cle); else Mo_.cles.delete(l.cle); Mo_.erreur = null; erreur.textContent = ''; majCompteur(); } }),
-          ' ', el('span', { class: 'article-nom' }, l.nom), ' ', el('span', { class: 'note' }, formaterQuantite(l.quantite, l.unite || 'unité')),
-          el('span', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
-            l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
-          l.note ? el('div', { class: 'note' }, l.note) : null)))),
-      el('div', { class: 'actions' },
+          picto(el, S.etat, l.ref, 'modele-picto-' + l.cle),
+          el('span', { class: 'ligne-texte' }, el('span', { class: 'article-nom' }, l.nom), el('br'), el('span', { class: 'note' }, formaterQuantite(l.quantite, l.unite || 'unité')),
+            el('span', { class: 'pastilles' }, l.statut === 'Indispensable' ? el('span', { class: 'badge indispensable' }, 'Indispensable') : null,
+              l.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
+            l.note ? el('div', { class: 'note' }, l.note) : null))))),
+      el('div', { class: 'actions empile' },
         el('button', { class: 'sec', 'data-id': 'modele-annuler', onclick: () => retourListe() }, 'Annuler')),
       // Compteur et « Ajouter » restent à l'écran (4g-0.25) ; l'espace évite de cacher les derniers articles. La confirmation de doublon prend leur place.
       el('div', { class: 'espace-barre haute' }),
@@ -459,9 +460,10 @@ export function pageChecklist(ctx, e) {
       if (String(A.q).trim().length < 2) return resultats.replaceChildren(el('p', { class: 'note' }, 'Tape au moins deux lettres (ex. gants, sac, gel).'));
       if (!total) return resultats.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-article' }, 'Aucun article ne correspond.'));
       resultats.replaceChildren(el('div', {}, l.map((r) => el('div', { class: 'ligne-ajout', 'data-id': 'resultat-' + cleRef(r.ref) },
-        el('div', {}, el('div', { class: 'article-nom' }, r.nom, r.perso ? el('span', { class: 'badge' }, 'Personnel') : null, r.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
+        picto(el, S.etat, r.ref, 'resultat-picto-' + cleRef(r.ref)),
+        el('div', { class: 'resultat-texte' }, el('div', { class: 'article-nom' }, r.nom, r.perso ? el('span', { class: 'badge' }, 'Personnel') : null, r.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
           el('div', { class: 'note' }, r.categorie)),
-        el('button', { 'data-id': 'article-ajouter-' + cleRef(r.ref), onclick: () => ajouter(r, false) }, 'Ajouter'))),
+        el('button', { class: 'sec', 'data-id': 'article-ajouter-' + cleRef(r.ref), onclick: () => ajouter(r, false) }, 'Ajouter'))),
         total > l.length ? el('p', { class: 'note' }, total + ' résultats : affine ta recherche pour voir les autres.') : null));
     };
     majResultats();
@@ -478,7 +480,7 @@ export function pageChecklist(ctx, e) {
         el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ajouter dans'), selGroupe),
         el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'article-recherche', oninput: (ev) => { A.q = ev.target.value; majResultats(); } }),
         info, resultats,
-        el('button', { class: 'sec', 'data-id': 'article-termine', onclick: () => retourListe() }, 'Terminé')),
+        el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'article-termine', onclick: () => retourListe() }, 'Terminé'))),
       bandeau];
   }
 
