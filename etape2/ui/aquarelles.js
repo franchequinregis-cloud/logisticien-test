@@ -23,4 +23,7 @@ export const REFERENCE_DU_SPORT = {
   'ski-roues-skate': 'ref-ski-roues-skate', 'ski-roues-classic': 'ref-ski-roues-classic', football: 'ref-football', trail: 'ref-trail',
   sejour: 'ref-sejour-polyvalent', multisports: 'generique',
 };
-export const aquarelle = (source, id, sport_id) => IMAGES[source === 'reference' && IMAGES[id] ? id : REFERENCE_DU_SPORT[sport_id] || 'generique'];
+const cle = (source, id, sport_id) => (source === 'reference' && IMAGES[id] ? id : REFERENCE_DU_SPORT[sport_id] || 'generique');
+export const aquarelle = (source, id, sport_id) => IMAGES[cle(source, id, sport_id)];
+// Grande version pour la fiche (4g-0.65) : un fichier, chargé seulement quand la fiche s'ouvre.
+export const aquarelleGrande = (source, id, sport_id) => './images/mod/' + cle(source, id, sport_id) + '.jpg';

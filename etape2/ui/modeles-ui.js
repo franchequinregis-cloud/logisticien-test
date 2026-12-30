@@ -5,7 +5,8 @@ import * as M from '../src/modeles.js';
 import { champRecherche, champSelect, champTexte } from './champs.js';
 import { pageEdition, demarrerEdition, fermerEdition } from './modeles-edition-ui.js';
 import { vignettePhoto } from './photos-ui.js';
-import { aquarelle } from './aquarelles.js';
+import { aquarelle, aquarelleGrande } from './aquarelles.js';
+import { picto } from './pictos.js';
 import { exporterModele, analyserImport, importerModele, nomFichierModele } from '../src/partage.js';
 import { TAILLE_MAX_MODELE } from '../src/constantes.js';
 
@@ -36,6 +37,16 @@ export function origineAquarelle(ctx, m) {
 function aquarelleDe(ctx, source, m) {
   const origine = source === 'perso' ? origineAquarelle(ctx, m) : null;
   return origine ? aquarelle('reference', origine, m.sport_id) : aquarelle(source, m.id, m.sport_id);
+}
+
+// Image en tête de fiche (4g-0.65) : photo personnelle, sinon grande aquarelle ; si le fichier ne se charge pas (hors ligne), la vignette intégrée.
+function imageFiche(ctx, source, modele) {
+  if (source === 'perso' && modele.photo_id) return vignettePhoto(ctx, modele.photo_id, 'Photo du modèle', 'fiche-photo-modele', 'vignette mod grand');
+  const origine = source === 'perso' ? origineAquarelle(ctx, modele) : null;
+  const [s, id] = origine ? ['reference', origine] : [source, modele.id];
+  let secours = false;
+  return ctx.el('img', { class: 'vignette mod grand', 'data-id': 'fiche-aquarelle', src: aquarelleGrande(s, id, modele.sport_id), alt: '',
+    onerror: (e) => { if (!secours) { secours = true; e.target.setAttribute('src', aquarelle(s, id, modele.sport_id)); } } });
 }
 
 export function avecVignette(ctx, source, m, dataId, contenu) {
@@ -240,8 +251,9 @@ export function pageModeles(ctx) {
 
     const blocGroupe = (g) => {
       const d = el('details', { class: 'categorie', open: V.ouvertes.has(g.id), 'data-id': 'groupe-' + g.id },
-        el('summary', {}, g.nom + ' (' + g.nb_articles + ')'),
+        el('summary', {}, el('span', { class: 'gr-nom' }, g.nom), el('span', { class: 'gr-nb' }, String(g.nb_articles))),
         g.lignes.length ? g.lignes.map((l) => el('div', { class: 'article ligne-article', 'data-id': 'ligne-' + l.id },
+          picto(el, S.etat, l.ref, 'fiche-picto-' + l.id, 'encadre'),
           el('div', { class: 'ligne-corps' },
             el('div', { class: 'article-nom' }, l.nom, ' ', el('span', { class: 'note' }, texteQuantite(l.quantite, l.unite))),
             l.note ? el('div', { class: 'note' }, l.note) : null),
@@ -284,7 +296,7 @@ export function pageModeles(ctx) {
         V.onglet = 'perso'; V.detail = { source: 'perso', id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, 'Copier dans Mes modèles'));
     } else if (!V.confirmer) {
       actions.push(el('button', { 'data-id': 'modifier-modele', onclick: () => { demarrerEdition(V, modele); ctx.rendre(); } }, 'Modifier'));
-      actions.push(el('button', { class: 'lien', 'data-id': 'supprimer-modele', onclick: () => { V.confirmer = true; ctx.rendre(); } }, 'Supprimer ce modèle'));
+      actions.push(el('button', { class: 'lien risque', 'data-id': 'supprimer-modele', onclick: () => { V.confirmer = true; ctx.rendre(); } }, 'Supprimer ce modèle'));
     } else if (V.confirmer) {
       actions.push(el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, 'Supprimer ce modèle ? Les check-lists déjà créées ne changent pas. '), el('div', { class: 'bts' },
         el('button', { class: 'danger', 'data-id': 'confirmer-suppression-modele', onclick: async () => {
@@ -302,13 +314,13 @@ export function pageModeles(ctx) {
           el('p', { class: 'zt-sport' }, modele.sport_id ? el('img', { src: './images/sport/' + modele.sport_id + '.png', alt: '' }) : null,
             el('span', {}, [sport, source === 'reference' ? 'Modèle de référence' : null].filter(Boolean).join(' · '))))),
       messageNode, erreurNode,
-      el('section', { class: 'carte' },
+      el('section', { class: 'carte fiche-modele' },
+        imageFiche(ctx, source, modele),
         source === 'perso' && modele.recu_le ? el('div', { class: 'note', 'data-id': 'detail-recu' }, 'Reçu le ' + dateFr(modele.recu_le)) : null,
         modele.description ? el('p', {}, modele.description) : null,
         el('div', { class: 'note', 'data-id': 'detail-resume' },
           [pluriel(groupes.length, 'groupe'), pluriel(nbArt, 'article') + (nbInd ? ' (dont ' + pluriel(nbInd, 'indispensable') + ')' : '')].join(' · ')),
-        source === 'perso' && modele.photo_id ? vignettePhoto(ctx, modele.photo_id, 'Photo du modèle', 'fiche-photo-modele', 'vignette mod grand') : null,
-        el('div', { class: 'actions' }, actions)),
-      el('section', { class: 'carte' }, groupes.length ? groupes.map(blocGroupe) : el('p', { class: 'note', 'data-id': 'modele-vide' }, 'Ce modèle est vide.')));
+        el('div', { class: 'actions empile' }, actions)),
+      el('section', { class: 'carte fiche-groupes' }, groupes.length ? groupes.map(blocGroupe) : el('p', { class: 'note', 'data-id': 'modele-vide' }, 'Ce modèle est vide.')));
   }
 }

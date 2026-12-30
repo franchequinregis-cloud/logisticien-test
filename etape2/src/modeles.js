@@ -432,7 +432,7 @@ export function lignesAffichables(etat, modele) {
     id: g.id, nom: g.nom, hors_groupe: !!g.hors_groupe, nb_articles: compterArticles(etat, g.lignes),
     lignes: g.lignes.map((l) => {
       const a = etat.article(refDeLigne(l));
-      return { id: l.id, nom: a ? a.nom : '(article introuvable)', categorie: a ? a.categorie : '', unite: a ? a.unite : '', contenant: !!(a && a.peut_etre_contenant),
+      return { id: l.id, ref: refDeLigne(l), nom: a ? a.nom : '(article introuvable)', categorie: a ? a.categorie : '', unite: a ? a.unite : '', contenant: !!(a && a.peut_etre_contenant),
         introuvable: !a, retire: !!(a && a.retire), quantite: l.quantite, statut: l.statut, note: l.note || null };
     }),
   }));

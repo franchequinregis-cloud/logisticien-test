@@ -95,7 +95,13 @@ export function champPhoto(ctx, X, o) {
   X.majPhoto = maj;
   maj();
   const carte = () => {
-    const n = el('section', { class: 'carte', 'data-id': 'photo-' + o.suffixe }, el('h2', {}, 'Photo (facultative)'), el('p', { class: 'note' }, o.note), zone);
+    // aideRepliee (4g-0.65, éditeur de modèle) : la note est derrière un ⓘ.
+    const note = el('p', { class: 'note', 'data-id': 'aide-photo-' + o.suffixe, hidden: o.aideRepliee && !X.aidePhoto ? 'hidden' : null }, o.note);
+    const bouton = o.aideRepliee ? el('button', { class: 'charg-info' + (X.aidePhoto ? ' ouvert' : ''), type: 'button', 'data-id': 'info-photo-' + o.suffixe, 'aria-label': 'Aide de la photo', 'aria-expanded': X.aidePhoto ? 'true' : 'false',
+      onclick: () => { X.aidePhoto = !X.aidePhoto; if (X.aidePhoto) note.removeAttribute('hidden'); else note.setAttribute('hidden', 'hidden');
+        bouton.setAttribute('class', 'charg-info' + (X.aidePhoto ? ' ouvert' : '')); bouton.setAttribute('aria-expanded', X.aidePhoto ? 'true' : 'false'); } }, el('span', {}, 'i')) : null;
+    const titre = el('h2', {}, 'Photo (facultative)');
+    const n = el('section', { class: 'carte', 'data-id': 'photo-' + o.suffixe }, bouton ? el('div', { class: 'titre-aide' }, titre, bouton) : titre, note, zone);
     if (P.reperer) { P.reperer = false; planifierRepere(n, ctx.outils); }
     return n;
   };
