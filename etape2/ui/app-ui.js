@@ -5,7 +5,7 @@ import { profilAOuvrir, profilsTries } from '../src/profils.js';
 import { h } from './dom.js';
 import { activerBarres } from './barres.js';
 import { pageAchats, etatAchatsInitial } from './achats-ui.js';
-import { sectionSauvegarde, sectionRestaurationBienvenue, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
+import { sectionSauvegarde, titreAide, sectionRestaurationBienvenue, bandeauRappel, etatSauvegardeInitial } from './sauvegarde-ui.js';
 import { articlesAAcheter } from '../src/calculs.js';
 import { pageInventaire, etatInventaireInitial, reinitialiserBrouillons, brouillonAjoutEnCours } from './inventaire-ui.js';
 import { pageModeles, etatModelesInitial, reinitModeles } from './modeles-ui.js';
@@ -35,7 +35,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, ...outils };
   activerBarres(racine);
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', aideMenu: {}, confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un événement actif (vues « Préparation par contenant » et « Chargement »).
   function majEcran() {
@@ -84,7 +84,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     libererPhotos(S, out);
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
-    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.info = null; rendre();
+    S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.aideMenu = {}; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.info = null; rendre();
   }
   async function creer(nom) {
     try {
@@ -105,7 +105,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     S.route = route; S.erreur = null;
     reinitialiserBrouillons(S.inv); // un brouillon non validé est abandonné en quittant l'écran
     reinitModeles(S.mod, out); reinitEvenements(S.evt);
-    S.menuVue = 'principal'; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
+    S.menuVue = 'principal'; S.aideMenu = {}; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.achats.ouvert = null; S.achats.erreur = null; S.sauv.apercu = null;
     rendre();
     if (typeof location !== 'undefined') try { location.hash = route; } catch (_) {}
     return true;
@@ -200,11 +200,11 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function carteEcran() {
     const mention = !veille.disponible ? 'Cet appareil ne permet pas à l\'application de garder l\'écran allumé.'
       : (S.ecranAllume && veille.refuse() ? 'La dernière demande a été refusée par le téléphone (économie d\'énergie ?) : l\'écran peut s\'éteindre.' : null);
-    return el('section', { class: 'carte', 'data-id': 'reglage-ecran' }, el('h2', {}, 'Écran'),
+    return el('section', { class: 'carte' + (S.aideMenu.ecran ? ' aide-ouverte' : ''), 'data-id': 'reglage-ecran' }, titreAide(ctx(), 'Écran', 'ecran', 'Aide de l\'écran allumé'),
       el('label', { class: 'option' }, el('input', { type: 'checkbox', 'data-id': 'ecran-allume', checked: S.ecranAllume, disabled: veille.disponible ? null : true,
         onchange: async (ev) => { S.ecranAllume = !!ev.target.checked; await enFile(() => db.ecrireMeta(CLE_ECRAN_ALLUME, S.ecranAllume)).catch(echec); rendre(); } }),
         ' Garder l\'écran allumé'),
-      el('p', { class: 'note' }, 'Pendant la préparation par contenant et le chargement, jusqu\'à 5 minutes sans toucher. Réglage de ce téléphone, pour tous les profils.'),
+      el('p', { class: 'note aide-longue', 'data-id': 'aide-ecran' }, 'Pendant la préparation par contenant et le chargement, jusqu\'à 5 minutes sans toucher. Réglage de ce téléphone, pour tous les profils.'),
       mention ? el('p', { class: 'alerte', 'data-id': 'ecran-mention' }, mention) : null);
   }
   function pageMenu() {
@@ -214,17 +214,17 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const profils = profilsTries([...S.etat.stores.profils.values()]);
     const actif = S.etat.profilId;
     const champ = el('input', { type: 'text', maxlength: 40, placeholder: 'Nom du nouveau profil', 'data-id': 'nom-nouveau' });
-    return el('div', {}, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
+    return el('div', { class: 'page-menu' }, el('h1', {}, 'Menu'), bandeauRappel(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Achats'),
         el('button', { 'data-id': 'ouvrir-achats', onclick: () => { S.menuVue = 'achats'; rendre(); } }, 'Articles à acheter' + (nbAchats > 0 ? ' (' + nbAchats + ')' : ''))),
       sectionSauvegarde(ctx()),
       el('section', { class: 'carte' }, el('h2', {}, 'Profils sur ce téléphone'),
         ...profils.map((p) => el('button', { class: 'ligne' + (p.id === actif ? ' actif' : ''), 'data-id': 'profil-' + p.nom, disabled: p.id === actif, onclick: () => { S.confirmProfil = p.id; S.renommage = null; rendre(); } },
-          p.nom + (p.id === actif ? ' (actif)' : ''))),
+          el('span', {}, p.nom), p.id === actif ? el('span', { class: 'mention-actif' }, ' (actif)') : null)),
         confirmationProfil(profils, actif),
         blocRenommage(),
         el('div', {}, el('button', { class: 'lien risque', 'data-id': 'supprimer-profil', onclick: () => { S.suppr = etatSuppressionInitial(); S.menuVue = 'suppression'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Supprimer mon profil')),
-        champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil')),
+        el('div', { class: 'ajout-profil' }, champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil'))),
       carteEcran(),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),

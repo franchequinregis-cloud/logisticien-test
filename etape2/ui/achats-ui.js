@@ -45,8 +45,8 @@ export function pageAchats(ctx) {
         el('button', { class: 'sec', 'data-id': 'annuler-achat-' + k, onclick: () => { A.ouvert = null; A.erreur = null; ctx.rendre(); } }, 'Annuler')));
   }
 
-  return el('div', {}, el('h1', {}, 'Articles à acheter'),
-    el('button', { class: 'lien', 'data-id': 'retour-menu', onclick: () => { S.menuVue = 'principal'; A.ouvert = null; ctx.rendre(); } }, '← Retour au menu'),
+  return el('div', { class: 'page-achats' }, el('h1', {}, 'Articles à acheter'),
+    el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-menu', 'aria-label': 'Retour au menu', onclick: () => { S.menuVue = 'principal'; A.ouvert = null; ctx.rendre(); } }, '‹'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-achat' }, msg) : null,
     compteur === 0
       ? el('p', { class: 'note', 'data-id': 'rien-a-acheter' }, 'Rien à acheter pour le moment. Un article apparaît ici quand son stock réel est inférieur à son stock souhaité (les deux étant renseignés).')

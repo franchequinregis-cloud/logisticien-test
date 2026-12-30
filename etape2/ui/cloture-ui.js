@@ -6,6 +6,7 @@ import * as Ops from '../src/operations.js';
 import * as C from '../src/calculs.js';
 import { apercuCloture } from '../src/cloture.js';
 import { lireSaisie, appliquerBouton, formaterQuantite } from '../src/inventaire-vue.js';
+import { picto } from './pictos.js';
 
 export function ouvrirCloture(E, vue, evenementId) {
   const propositions = C.proposerConsommations(vue, evenementId);
@@ -28,10 +29,11 @@ export function pageCloture(ctx, e, entete) {
 
   function majLigne(l) {
     const r = lire(l); const cible = apercus.get(l.i); if (!cible) return;
+    const saisi = champs.get(l.i); if (saisi) saisi.classList[r.ok ? 'remove' : 'add']('ko');
     if (!r.ok) { cible.replaceChildren(el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-cloture-' + l.i }, r.message)); return; }
     const a = apercuCloture(S.etat, [{ ref: l.ref, quantite: r.consomme }])[0];
     const avantApres = a.stock_avant === null ? 'Stock : non renseigné' : 'Stock : ' + formaterQuantite(a.stock_avant, l.unite) + ' → ' + formaterQuantite(a.stock_apres, l.unite);
-    cible.replaceChildren(el('div', { class: 'note', 'data-id': 'consomme-cloture-' + l.i }, 'Consommé : ' + formaterQuantite(r.consomme, l.unite)), el('span', { class: 'note', 'data-id': 'apercu-cloture-' + l.i }, avantApres), a.note ? el('div', { class: 'note', 'data-id': 'note-cloture-' + l.i }, a.note) : '');
+    cible.replaceChildren(el('div', { class: 'consomme', 'data-id': 'consomme-cloture-' + l.i }, 'Consommé : ' + formaterQuantite(r.consomme, l.unite)), el('div', { class: 'consomme', 'data-id': 'apercu-cloture-' + l.i }, avantApres), a.note ? el('div', { class: 'note-stock', 'data-id': 'note-cloture-' + l.i }, a.note) : '');
   }
   function pas(l, sens) {
     const r = lire(l);
@@ -47,9 +49,9 @@ export function pageCloture(ctx, e, entete) {
     const saisie = (ev) => { l.texte = ev.target.value; majLigne(l); };
     champ.addEventListener('input', saisie); champ.addEventListener('change', saisie);
     const zone = el('div', { 'data-id': 'zone-cloture-' + l.i }); apercus.set(l.i, zone);
-    const bloc = el('div', { class: 'carte', 'data-id': 'ligne-cloture-' + l.i },
-      el('div', { class: 'article-nom' }, l.nom),
-      el('div', { 'data-id': 'emporte-cloture-' + l.i }, 'Emporté : ' + formaterQuantite(l.emporte, l.unite)),
+    const bloc = el('div', { class: 'carte ligne-cloture', 'data-id': 'ligne-cloture-' + l.i },
+      el('div', { class: 'tete-cloture' }, picto(el, S.etat, l.ref, 'picto-cloture-' + l.i, 'grand'), el('div', { class: 'article-nom' }, l.nom)),
+      el('div', { class: 'emporte', 'data-id': 'emporte-cloture-' + l.i }, 'Emporté : ', el('strong', {}, formaterQuantite(l.emporte, l.unite))),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Rapporté (' + (l.unite || 'unité') + ')'),
         el('div', { class: 'stepper' },
           el('button', { class: 'pm', type: 'button', 'aria-label': 'Moins : ' + l.nom, 'data-id': 'moins-rapporte-' + l.i, onclick: () => pas(l, -1) }, '−'),
@@ -75,12 +77,12 @@ export function pageCloture(ctx, e, entete) {
   }
 
   const erreur = X.erreur; X.erreur = null;
-  return el('div', {},
+  return el('div', { class: 'page-cloture' },
     entete(retour),
     el('h1', { class: 'titre-cloture' }, 'Clôturer l\'événement'),
     el('p', { class: 'note', 'data-id': 'explication-cloture' }, 'Indique ce que tu rapportes : le reste est compté comme consommé et déduit de ton stock réel (jamais sous 0). Les articles réutilisables et les contenants seront libérés. L\'événement passera à « Terminé » et ne sera plus modifiable.'),
-    erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-cloture' }, erreur) : null,
-    X.lignes.length ? X.lignes.map(ligne) : el('p', { class: 'note', 'data-id': 'cloture-sans-consommable' }, 'Aucun consommable coché : la clôture ne modifiera aucun stock.'),
+    erreur ? el('div', { class: 'erreur-champ bloc-erreur', role: 'alert', 'data-id': 'erreur-cloture' }, erreur) : null,
+    X.lignes.length ? X.lignes.map(ligne) : el('p', { class: 'carte', 'data-id': 'cloture-sans-consommable' }, 'Aucun consommable coché : la clôture ne modifiera aucun stock.'),
     el('div', { class: 'actions' },
       el('button', { 'data-id': 'confirmer-cloture', onclick: confirmer }, 'Confirmer la clôture'),
       el('button', { class: 'sec', 'data-id': 'annuler-cloture', onclick: retour }, 'Retour')));

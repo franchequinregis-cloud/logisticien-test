@@ -68,15 +68,29 @@ export function bandeauRappel(ctx) {
     el('button', { class: 'sec', 'data-id': 'rappel-sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder maintenant'));
 }
 
-// Choix du fichier, aperçu et confirmation : partagé entre le Menu et l'écran de bienvenue.
-function blocRestauration(ctx, apercu) {
+// Lot F1 (planche 11) : titre de carte avec ⓘ. L'aide s'ouvre sur place (classe de la carte), sans redessiner la page : un message affiché reste à l'écran.
+export function titreAide(ctx, titre, cle, libelle) {
+  const { el, S } = ctx;
+  const b = el('button', { class: 'charg-info' + (S.aideMenu[cle] ? ' ouvert' : ''), 'data-id': 'info-' + cle, 'aria-label': libelle, 'aria-expanded': S.aideMenu[cle] ? 'true' : 'false',
+    onclick: () => {
+      S.aideMenu[cle] = !S.aideMenu[cle];
+      b.setAttribute('aria-expanded', S.aideMenu[cle] ? 'true' : 'false');
+      for (const n of [b, b.parentNode && b.parentNode.parentNode]) if (n && n.classList) n.classList[S.aideMenu[cle] ? 'add' : 'remove'](n === b ? 'ouvert' : 'aide-ouverte');
+    } }, el('span', {}, 'i'));
+  return el('div', { class: 'titre-aide' }, el('h2', {}, titre), b);
+}
+// Bouton « Choisir un fichier » (le vrai sélecteur est posé dessus, invisible).
+export const choixFichier = (el, attrs) => el('label', { class: 'choix-fichier' }, 'Choisir un fichier', el('input', { type: 'file', accept: '.json,application/json,.txt', ...attrs }));
+
+// Choix du fichier, aperçu et confirmation : partagé entre le Menu et l'écran de bienvenue (ce dernier sera habillé au lot G).
+function blocRestauration(ctx, apercu, dansMenu = false) {
   const { el, S } = ctx;
   const V = S.sauv;
   return [V.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-sauvegarde' }, V.erreur) : null,
     apercu ? el('div', { 'data-id': 'apercu-restauration' },
         el('p', {}, 'Sauvegarde créée le ' + (apercu.apercu.cree_le ? dateFr(apercu.apercu.cree_le) : '?') + '. Voici ce qui va se passer :'),
         ...apercu.apercu.profils.map((p) => el('p', { class: 'ligne-apercu', 'data-id': 'apercu-' + p.nom },
-          'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé') + ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents' + (p.compteurs.photos ? ', ' + p.compteurs.photos + (p.compteurs.photos > 1 ? ' photos' : ' photo') : '') + ').')),
+          el('strong', {}, 'Profil « ' + p.nom + ' » : ' + (p.action === 'remplacer' ? 'ses données actuelles seront REMPLACÉES' : 'sera créé')), ' (' + p.compteurs.inventaire + ' articles, ' + p.compteurs.contenants + ' contenants, ' + p.compteurs.modeles + ' modèles, ' + p.compteurs.evenements + ' événements, ' + p.compteurs.documents + ' documents' + (p.compteurs.photos ? ', ' + p.compteurs.photos + (p.compteurs.photos > 1 ? ' photos' : ' photo') : '') + ').')),
         ...apercu.apercu.profils.filter((p) => p.action === 'remplacer' && p.nom_actuel !== p.nom).map((p) => el('p', { class: 'alerte', 'data-id': 'nom-repris-' + p.nom },
           'Le profil « ' + p.nom_actuel + ' » reprendra le nom « ' + p.nom + ' », celui de la sauvegarde.')),
         ...apercu.apercu.avertissements.map((t) => el('p', { class: 'alerte', 'data-id': 'avertissement-restauration' }, t)),
@@ -90,8 +104,11 @@ function blocRestauration(ctx, apercu) {
           el('button', { class: 'danger', 'data-id': 'confirmer-restauration', onclick: () => confirmerRestauration(ctx) }, 'Confirmer la restauration'),
           el('button', { class: 'sec', 'data-id': 'annuler-restauration', onclick: () => { V.apercu = null; ctx.rendre(); } }, 'Annuler')))
       : el('div', {}, el('p', { class: 'note' }, 'Choisis un fichier de sauvegarde .json : rien n\'est modifié avant ta confirmation.'),
-          el('input', { type: 'file', accept: '.json,application/json,.txt', 'aria-label': 'Choisir un fichier de sauvegarde', 'data-id': 'fichier-sauvegarde',
-            onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierChoisi(ctx, f); } }))];
+          (() => {
+            const attrs = { 'aria-label': 'Choisir un fichier de sauvegarde', 'data-id': 'fichier-sauvegarde',
+              onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierChoisi(ctx, f); } };
+            return dansMenu ? choixFichier(el, attrs) : el('input', { type: 'file', accept: '.json,application/json,.txt', ...attrs });
+          })())];
 }
 
 // Écran de bienvenue (aucun profil sur l'appareil) : téléphone neuf ou données effacées.
@@ -109,11 +126,12 @@ export function sectionSauvegarde(ctx) {
   const nom = S.etat.lire('profils', S.etat.profilId).nom;
   const msg = V.message; V.message = null;
   const apercu = V.apercu;
-  return el('section', { class: 'carte', 'data-id': 'section-sauvegarde' }, el('h2', {}, 'Sauvegarde'),
+  return el('section', { class: 'carte' + (S.aideMenu.sauvegarde ? ' aide-ouverte' : ''), 'data-id': 'section-sauvegarde' }, titreAide(ctx, 'Sauvegarde', 'sauvegarde', 'Aide de la sauvegarde'),
     el('p', { 'data-id': 'date-sauvegarde' }, 'Dernière sauvegarde de « ' + nom + ' » : ' + (prefs.derniere_sauvegarde ? dateFr(prefs.derniere_sauvegarde) : 'jamais')),
     el('button', { 'data-id': 'sauvegarder', onclick: () => faireSauvegarde(ctx) }, 'Sauvegarder ce profil'),
-    el('p', { class: 'note' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers, photos). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
+    el('p', { class: 'note' }, 'Copie le fichier hors du téléphone (courriel, ordinateur).'),
+    el('p', { class: 'note aide-longue', 'data-id': 'aide-sauvegarde' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers, photos). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde' }, msg) : null,
-    el('h2', {}, 'Restaurer une sauvegarde'),
-    ...blocRestauration(ctx, apercu));
+    el('div', { class: 'restaurer' }, el('h2', {}, 'Restaurer une sauvegarde'),
+      ...blocRestauration(ctx, apercu, true)));
 }

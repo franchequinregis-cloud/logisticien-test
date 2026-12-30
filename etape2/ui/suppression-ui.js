@@ -1,6 +1,6 @@
 // Page « Supprimer mon profil » (4g-0.12) : ce qui disparaît, sauvegarde, preuve par le fichier, nom à taper.
 import { verifierPreuve, supprimerProfilVerifie, nomConfirme } from '../src/suppression.js';
-import { faireSauvegarde } from './sauvegarde-ui.js';
+import { faireSauvegarde, choixFichier } from './sauvegarde-ui.js';
 import { nombrePhotos } from '../src/photos.js';
 
 export const etatSuppressionInitial = () => ({ preuve: null, erreurFichier: null, erreur: null, saisie: '' });
@@ -42,9 +42,9 @@ export function pageSuppression(ctx) {
   champ.addEventListener('input', (ev) => { R.saisie = ev.target.value; bouton.disabled = !pret(); });
   const msg = S.sauv.message; S.sauv.message = null;
 
-  return el('div', { 'data-id': 'page-suppression' },
-    el('button', { class: 'lien', 'data-id': 'retour-suppression', onclick: retour }, '← Retour au menu'),
+  return el('div', { class: 'page-retrait-profil', 'data-id': 'page-suppression' },
     el('h1', {}, 'Supprimer « ' + nom + ' »'),
+    el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-suppression', 'aria-label': 'Retour au menu', onclick: retour }, '‹'),
     el('section', { class: 'carte' },
       el('p', { 'data-id': 'contenu-supprime' }, 'Seront effacés de ce téléphone : ' + [n('inventaire_articles', 'article en inventaire', 'articles en inventaire'),
         n('contenants', 'contenant', 'contenants'), n('modeles_perso', 'modèle', 'modèles'), n('evenements', 'événement', 'événements'), n('documents', 'document', 'documents'),
@@ -56,7 +56,7 @@ export function pageSuppression(ctx) {
       S.sauv.erreur ? el('div', { class: 'erreur-champ', role: 'alert' }, S.sauv.erreur) : null),
     el('section', { class: 'carte' }, el('h2', {}, '2. Vérifier le fichier'),
       el('p', { class: 'note' }, 'Choisis le fichier que tu viens de sauvegarder (dans tes téléchargements).'),
-      el('input', { type: 'file', accept: '.json,application/json,.txt', 'data-id': 'fichier-preuve', 'aria-label': 'Choisir le fichier de sauvegarde à vérifier',
+      choixFichier(el, { 'data-id': 'fichier-preuve', 'aria-label': 'Choisir le fichier de sauvegarde à vérifier',
         onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) choisir(f); } }),
       R.erreurFichier ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-preuve' }, R.erreurFichier) : null,
       R.preuve ? el('p', { class: 'ok', 'data-id': 'preuve-ok' }, 'Sauvegarde vérifiée' + (R.preuve.nom ? ' : ' + R.preuve.nom : '') + '. Copie ce fichier hors du téléphone (courriel, ordinateur).') : null),
