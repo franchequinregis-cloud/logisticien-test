@@ -130,7 +130,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   // Bandeau du premier lancement et du choix du profil (4g-0.70, planche 19).
   const banniere = () => el('div', { class: 'banniere' }, el('img', { src: './images/entete/logo.png', alt: '' }),
-    el('div', { class: 'banniere-texte' }, el('div', { class: 'marque' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'banniere-slogan' }, 'Préparer · Organiser · Profiter')));
+    el('div', { class: 'banniere-texte' }, el('div', { class: 'marque' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'banniere-slogan' }, el('img', { src: './images/entete/slogan-lisere.svg', alt: 'Préparer · Organiser · Profiter' }))));
   async function ecranChoix() {
     const profils = profilsTries(await db.listerProfils());
     dessiner(el('main', { class: 'plein lancement' }, banniere(), bandeau(), messageInfo(),
@@ -200,7 +200,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   function marqueEntete() {
     return el('div', { class: 'marque-entete' }, el('img', { src: './images/entete/logo.png', alt: '' }),
-      el('div', {}, el('div', { class: 'marque-nom' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'marque-slogan' }, 'Préparer · Organiser · Profiter')));
+      el('div', {}, el('div', { class: 'marque-nom' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'marque-slogan' }, el('img', { src: './images/entete/slogan.svg', alt: 'Préparer · Organiser · Profiter' }))));
   }
   function carteEcran() {
     const mention = !veille.disponible ? 'Cet appareil ne permet pas à l\'application de garder l\'écran allumé.'
