@@ -2,7 +2,7 @@
 // (brouillon, enregistré seulement par « Valider », abandonné par « Annuler »). Erreurs affichées dans la carte de l'article.
 import * as Ops from '../src/operations.js';
 import { UNITES } from '../src/unites.js';
-import { champTexte, champSelect, champStock, champCategorie, categorieFinale } from './champs.js';
+import { champRecherche, champTexte, champSelect, champStock, champCategorie, categorieFinale } from './champs.js';
 import { pageContenants, etatContenantsInitial, reinitContenants } from './contenants-ui.js';
 import { cleRef } from '../src/ids.js';
 import { definirPhotoVariante, retirerPhotoVariante } from '../src/photos.js';
@@ -260,7 +260,7 @@ export function pageInventaire(ctx) {
   // ---------- Ajouter depuis la bibliothèque (étape 3 des variantes) : sélection, puis page unique, puis une seule écriture ----------
   function nouveauBloc(ref, force) {
     const a = S.etat.article(ref);
-    return { cle: cleRef(ref), id: ref.id, nom: a.nom, categorie: a.categorie, type: a.type, unite: a.unite,
+    return { cle: cleRef(ref), ref, id: ref.id, nom: a.nom, categorie: a.categorie, type: a.type, unite: a.unite,
       stock_reel: '', stock_souhaite: '', perso: !!force, force: !!force, nomVar: '', desc: '' };
   }
   const remplir = (n, ...fils) => { n.replaceChildren(...fils.flat(Infinity).filter(Boolean)); return n; }; // replaceChildren n'accepte pas null
@@ -333,7 +333,7 @@ export function pageInventaire(ctx) {
       const eff = () => { if (V.erreurAjout) { V.erreurAjout = null; majFixe(); } };
       const erreur = (m) => { V.erreurAjout = m ? '« ' + b.nom + ' » : ' + m : null; majFixe(); };
       return [
-        el('h2', {}, b.nom),
+        el('h2', { class: 'titre-ajout' }, picto(el, S.etat, b.ref, 'bloc-picto-' + b.cle, 'encadre'), el('span', {}, b.nom)),
         el('p', { class: 'note', 'data-id': 'infos-' + b.cle }, b.categorie + ' · ' + b.type + ' · unité : ' + b.unite),
         champStock(el, b, 'stock_reel', { libelle: 'Stock réel (vide = Non renseigné)', id: 'ajout-stock_reel-' + b.cle, unite: () => b.unite, surChangement: eff, erreur }),
         champStock(el, b, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'ajout-stock_souhaite-' + b.cle, unite: () => b.unite, surChangement: eff, erreur }),
@@ -361,8 +361,8 @@ export function pageInventaire(ctx) {
   }
   function majZone() { zone.replaceChildren(V.mode === 'ajout' ? zoneAjout() : zoneListe()); }
 
-  const champRecherche = el('input', { type: 'text', value: V.mode === 'ajout' ? V.qa : V.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher', 'data-id': 'recherche',
-    oninput: (e) => { if (V.mode === 'ajout') V.qa = e.target.value; else V.q = e.target.value; majZone(); } });
+  const recherche = champRecherche(el, { value: V.mode === 'ajout' ? V.qa : V.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher', 'data-id': 'recherche' },
+    (t) => { if (V.mode === 'ajout') V.qa = t; else V.q = t; majZone(); });
   majZone();
 
   const onglets = el('div', { class: 'segment' },
@@ -414,12 +414,12 @@ export function pageInventaire(ctx) {
     return el('div', {}, el('h1', {}, 'Ajouter à mon inventaire'),
       el('div', { class: 'ligne-actions ajout-tete' }, el('button', { class: 'sec', 'data-id': 'annuler-ajout', onclick: demanderAbandon }, 'Annuler'), info),
       aide,
-      champRecherche, zone, el('div', { class: 'espace-barre' }), bandeauAjout, barreAjout);
+      recherche.bloc, zone, el('div', { class: 'espace-barre' }), bandeauAjout, barreAjout);
   }
   const msg = V.message; V.message = null;
   return el('div', {}, el('h1', {}, 'Inventaire'), onglets, toastAjout(), msg ? el('p', { class: 'ok', 'data-id': 'message-article' }, msg) : null,
     el('div', { class: 'ligne-actions actions empile' },
       el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.ajoutesCles = []; V.qa = ''; V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque'),
       el('button', { class: 'sec', 'data-id': 'ouvrir-creation', onclick: () => { V.mode = 'creation'; ctx.rendre(); } }, 'Créer un article perso')),
-    champRecherche, zone);
+    recherche.bloc, zone);
 }

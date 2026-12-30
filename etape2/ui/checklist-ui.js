@@ -12,7 +12,7 @@ import { vignettePhoto } from './photos-ui.js';
 import { dessinContenant } from './dessins-contenants.js';
 import { picto } from './pictos.js';
 import { formaterQuantite, listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
-import { champSelectFiltrable } from './champs.js';
+import { champRecherche, champSelectFiltrable } from './champs.js';
 import { vuePreparation, etatPreparationInitial } from './preparation-ui.js';
 import { vueChargement } from './chargement-ui.js';
 import { texteExemplaires } from './accords.js';
@@ -110,8 +110,8 @@ export function pageChecklist(ctx, e) {
             onclick: () => { A.choix = c.id; montrer(null); majSelection(); majListe(); } }, imageContenant(c), el('span', { class: 'article-nom' }, c.nom), A.choix === c.id ? el('span', { class: 'badge' }, 'Sélectionné') : null)))));
       };
       majSelection(); majListe();
-      const recherche = el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id,
-        oninput: (ev) => { A.q = ev.target.value; majListe(); } });
+      const recherche = champRecherche(el, { value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'assoc-recherche-' + l.besoin_id },
+        (t) => { A.q = t; majListe(); }).bloc;
       return el('div', { class: 'carte', 'data-id': 'assoc-panneau-' + l.besoin_id },
         el('h2', { class: 'titre-contenants' }, 'Associer un de mes contenants'),
         libres.length ? el('div', {}, recherche, selection, zone) : el('p', { class: 'note', 'data-id': 'assoc-aucun-' + l.besoin_id }, 'Aucun contenant disponible : crées-en un.'),
@@ -326,17 +326,15 @@ export function pageChecklist(ctx, e) {
     const zone = el('div', { 'data-id': 'cl-zone-groupes' });
     let boutons = null; // masqués pendant la recherche : les résultats arrivent juste sous le champ
     const remplir = () => { if (boutons) boutons.hidden = chercheActive(); zone.replaceChildren(...zoneGroupes(vue).flat(Infinity).filter(Boolean)); };
-    const effacer = el('button', { class: 'lien', type: 'button', 'data-id': 'cl-recherche-effacer', onclick: () => { CL.recherche = ''; dessiner(); } }, 'Effacer la recherche');
-    effacer.hidden = !CL.recherche;
     // Pendant la frappe, seule la liste est redessinée : le clavier reste ouvert.
-    const champ = el('input', { type: 'text', value: CL.recherche, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article de la check-list', 'data-id': 'cl-recherche',
-      oninput: (ev) => { CL.recherche = ev.target.value; CL.ouvert = null; effacer.hidden = !CL.recherche; CL.repereNoeuds = []; remplir(); } });
+    const { champ, bloc } = champRecherche(el, { value: CL.recherche, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article de la check-list', 'data-id': 'cl-recherche' },
+      (t) => { CL.recherche = t; CL.ouvert = null; CL.repereNoeuds = []; remplir(); });
     champ.addEventListener('focus', () => { if (champ.scrollIntoView) champ.scrollIntoView({ block: 'start' }); });
     const page = [
       el('p', { class: 'note', 'data-id': 'checklist-resume' }, vue.nb_lignes ? pluriel(vue.nb_lignes, 'ligne') + ' dans la check-list.' : 'La check-list est vide.'),
       toast(),
       CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
-      vue.nb_lignes ? el('div', { class: 'champ recherche-groupe' }, champ, effacer) : null,
+      vue.nb_lignes ? el('div', { class: 'champ recherche-groupe' }, bloc) : null,
       actif ? (boutons = el('div', { class: 'actions boutons-liste' },
         el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; CL.recherche = ''; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; CL.recherche = ''; ouvrirMode('article'); } }, 'Ajouter un article'),
@@ -376,8 +374,8 @@ export function pageChecklist(ctx, e) {
         avecPhoto(ctx, m.source, m.id, 'photo-choix-' + m.source + '-' + m.id, [el('span', { class: 'article-nom' }, m.nom), el('br'), el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · '))])))));
     };
     liste();
-    const recherche = Mo_.onglet !== 'recents' ? el('input', { type: 'text', value: Mo_.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'modele-recherche',
-      oninput: (ev) => { Mo_.q = ev.target.value; liste(); } }) : null;
+    const recherche = Mo_.onglet !== 'recents' ? champRecherche(el, { value: Mo_.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'modele-recherche' },
+      (t) => { Mo_.q = t; liste(); }).bloc : null;
     return el('div', {}, el('div', { class: 'segment' }, recents.length ? onglet('recents', 'Récents') : null, onglet('perso', 'Mes modèles'), onglet('reference', 'Référence')), recherche, zone);
   }
   const Mo = () => CL.modele;
@@ -478,7 +476,7 @@ export function pageChecklist(ctx, e) {
       el('button', { class: 'lien', 'data-id': 'article-retour', onclick: () => retourListe() }, '← Retour à la check-list'),
       el('section', { class: 'carte', 'data-id': 'panneau-article' }, el('h2', {}, 'Ajouter un article'),
         el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ajouter dans'), selGroupe),
-        el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'article-recherche', oninput: (ev) => { A.q = ev.target.value; majResultats(); } }),
+        champRecherche(el, { value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'article-recherche' }, (t) => { A.q = t; majResultats(); }).bloc,
         info, resultats,
         el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'article-termine', onclick: () => retourListe() }, 'Terminé'))),
       bandeau];

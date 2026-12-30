@@ -1,5 +1,6 @@
 // Choix de l'icône d'un article personnel parmi les 81 pictogrammes de familles (4g-0.50). Le choix vit dans le brouillon (`b.famille`).
 // Panneau déplié dans le formulaire : d'abord les icônes de la catégorie de l'article, puis toutes ; recherche par nom.
+import { champRecherche } from './champs.js';
 import { NOMS, imageFamille, familleArticle } from './pictos.js';
 import { correspond } from '../src/inventaire-vue.js';
 
@@ -34,8 +35,8 @@ export function champPicto(el, etat, b, { id, categorie, surChangement = () => {
       el('div', { class: 'tete-picto-texte' }, el('div', {}, 'Icône (facultative)'), el('div', { class: 'note' }, src ? NOMS[b.famille - 1] : 'Aucune')),
       el('button', { type: 'button', class: 'sec', 'data-id': id + '-picto-ouvrir', 'aria-expanded': String(ouvert), onclick: () => { ouvert = !ouvert; toutes = false; requete = ''; dessiner(); } }, ouvert ? 'Fermer' : src ? 'Changer' : 'Choisir'));
     if (!ouvert) return zone.replaceChildren(tete);
-    const recherche = el('input', { type: 'text', placeholder: 'Rechercher une icône', 'aria-label': 'Rechercher une icône', 'data-id': id + '-picto-recherche', value: requete });
-    recherche.addEventListener('input', (e) => { requete = e.target.value; remplir(); });
+    const recherche = champRecherche(el, { placeholder: 'Rechercher une icône', 'aria-label': 'Rechercher une icône', 'data-id': id + '-picto-recherche', value: requete },
+      (t) => { requete = t; remplir(); }).bloc;
     remplir();
     zone.replaceChildren(tete, recherche, info, grille, el('div', { class: 'actions' }, voirToutes,
       b.famille ? el('button', { type: 'button', class: 'lien', 'data-id': id + '-picto-aucune', onclick: () => choisir(null) }, 'Sans icône') : null));

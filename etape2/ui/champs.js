@@ -52,6 +52,17 @@ export function champCategorie(el, etat, b, { id, surChangement = () => {}, rede
 }
 export const categorieFinale = (b) => (b.categorie === NOUVELLE_CATEGORIE ? b.categorieNouvelle : b.categorie);
 
+// Champ de recherche avec croix d'effacement à droite (4g-0.62). `saisir(texte)` est appelée à chaque frappe et par la croix.
+// La croix n'est montrée que si le champ contient quelque chose ; après effacement, le curseur reste dans le champ.
+export function champRecherche(el, attrs, saisir) {
+  const champ = el('input', { type: 'text', ...attrs });
+  const croix = el('button', { class: 'croix', type: 'button', 'data-id': attrs['data-id'] + '-effacer', 'aria-label': 'Effacer la recherche',
+    onclick: () => { champ.value = ''; croix.hidden = true; saisir(''); if (champ.focus) champ.focus(); } }, '×');
+  croix.hidden = !champ.value && !attrs.value;
+  champ.addEventListener('input', (e) => { croix.hidden = !e.target.value; saisir(e.target.value); });
+  return { champ, bloc: el('div', { class: 'champ-croix' }, champ, croix) };
+}
+
 // Filtre d'une liste d'options par mot clé (sans accents ni casse, plusieurs mots). Restent toujours visibles : les options « fixes »
 // (valeur vide ou listée dans `fixes`) et l'option actuellement choisie, pour ne jamais faire perdre une sélection.
 export function filtrerOptions(options, requete, valeurCourante, fixes = []) {
@@ -69,10 +80,9 @@ export function champSelectFiltrable(el, b, cle, options, { libelle, id, fixes =
     const reels = l.filter((o) => o.v !== '' && !fixes.includes(o.v)).length;
     info.textContent = requete.trim() ? (reels ? reels + ' résultat' + (reels > 1 ? 's' : '') : 'Aucun type ne correspond à cette recherche.') : '';
   };
-  const recherche = el('input', { type: 'text', placeholder: 'Rechercher (ex. housse, bâtons, valise)', 'aria-label': 'Rechercher : ' + libelle, 'data-id': id + '-recherche' });
-  const saisieRecherche = (e) => { requete = e.target.value; remplir(); };
-  recherche.addEventListener('input', saisieRecherche);
+  const recherche = champRecherche(el, { placeholder: 'Rechercher (ex. housse, bâtons, valise)', 'aria-label': 'Rechercher : ' + libelle, 'data-id': id + '-recherche' },
+    (t) => { requete = t; remplir(); });
   sel.addEventListener('change', (e) => { b[cle] = e.target.value; surChangement(); });
   remplir();
-  return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), recherche, info, sel);
+  return el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, libelle), recherche.bloc, info, sel);
 }

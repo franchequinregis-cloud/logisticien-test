@@ -4,7 +4,7 @@
 // Il n'y a plus de boutons ↑ ↓ (retirés à la demande de Régis : trop lourds visuellement).
 import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
-import { champTexte, champSelect } from './champs.js';
+import { champRecherche, champTexte, champSelect } from './champs.js';
 import { brancherGlisser } from './glisser.js';
 import { planifierReperes } from './repere.js';
 import { champPhoto, fermerCadrage } from './photo-formulaire.js';
@@ -228,7 +228,7 @@ export function pageEdition(ctx) {
     };
     majResultats();
     return el('div', { class: 'carte', 'data-id': 'panneau-ajout-' + g.id }, el('h2', {}, 'Ajouter un article'),
-      el('input', { type: 'text', value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'recherche-article', oninput: (e) => { A.q = e.target.value; majResultats(); } }),
+      champRecherche(el, { value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'recherche-article' }, (t) => { A.q = t; majResultats(); }).bloc,
       info, resultats,
       el('button', { class: 'sec', 'data-id': 'terminer-ajout', onclick: () => { E.cibleLignes = new Set(A.ajouts || []); E.ajout = null; majZone(); } }, 'Terminé'));
   }

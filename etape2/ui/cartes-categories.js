@@ -5,10 +5,12 @@ const IMAGES_CATEGORIE = {
   'Matériel principal et équipement spécifique': 'materiel', 'Accessoires, pièces de rechange et consommables': 'accessoires',
   'Nutrition et hydratation': 'nutrition', 'Soins et hygiène': 'soins', 'Sacs et contenants': 'contenants',
 };
-export function titreCategorie(el, nom, nombre, avecImage) {
-  const img = avecImage ? IMAGES_CATEGORIE[nom] : null;
+export const adresseImageCategorie = (nom) => (IMAGES_CATEGORIE[nom] ? 'images/cat/' + IMAGES_CATEGORIE[nom] + '.png' : null);
+// `image` (4g-0.62) : adresse d'une image propre à la carte (dessin d'un type de contenant), sinon celle de la catégorie si `avecImage`.
+export function titreCategorie(el, nom, nombre, avecImage, image = null) {
+  const src = image || (avecImage ? adresseImageCategorie(nom) : null);
   return el('summary', {},
-    img ? el('img', { class: 'cat-img', src: 'images/cat/' + img + '.png', alt: '' }) : null,
+    src ? el('img', { class: 'cat-img', src, alt: '' }) : null,
     el('span', { class: 'cat-nom' }, nom),
     el('span', { class: 'cat-nb' }, el('span', { class: 'cache' }, ' ('), String(nombre), el('span', { class: 'cache' }, ')')));
 }

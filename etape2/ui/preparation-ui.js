@@ -1,6 +1,7 @@
 // Vue « Préparation par contenant » d'un événement (étape 4c-2) : cases à cocher (un appui = un exemplaire, appui long = en retirer un),
 // contenants et sous-contenants, lignes « Hors contenant », déplacement de plusieurs lignes à la fois, ajout et retrait de contenants.
 // On ne coche que dans cette vue (décision du 06/12). Chaque action s'enregistre aussitôt ; seule la zone de la check-list est redessinée.
+import { champRecherche } from './champs.js';
 import * as Ops from '../src/operations.js';
 import * as P from '../src/preparation.js';
 import { nomCle } from '../src/ids.js';
@@ -272,8 +273,8 @@ export function vuePreparation(h) {
       [{ v: '', l: 'Au premier niveau' }, ...tous.map((x) => ({ v: x.id, l: 'Dans « ' + x.nom + ' »' }))].map((o) => el('option', { value: o.v, selected: A.parent === o.v }, o.l)));
     parent.addEventListener('change', (ev) => { A.parent = ev.target.value; });
     return el('section', { class: 'carte', 'data-id': 'prep-ajout' }, el('h2', {}, 'Ajouter un contenant'),
-      ajoutables.length ? el('input', { type: 'text', value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'prep-ajout-recherche',
-        oninput: (ev) => { A.q = ev.target.value; majListe(); } }) : null,
+      ajoutables.length ? champRecherche(el, { value: A.q || '', placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'prep-ajout-recherche' },
+        (t) => { A.q = t; majListe(); }).bloc : null,
       selection, zone, alerte,
       ajoutables.length && tous.length ? el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Où le ranger ?'), parent) : null,
       erreur,

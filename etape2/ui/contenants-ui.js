@@ -2,11 +2,14 @@
 import * as Ops from '../src/operations.js';
 import { planifierRepere } from './repere.js';
 import { listeContenants, groupesContenants, typesContenants } from '../src/inventaire-vue.js';
-import { champTexte, champSelectFiltrable } from './champs.js';
+import { champRecherche, champTexte, champSelectFiltrable } from './champs.js';
 import { definirPhotoContenant, retirerPhotoContenant } from '../src/photos.js';
 import { vignettePhoto, panneauPhoto } from './photos-ui.js';
 import { dessinContenant } from './dessins-contenants.js';
-import { titreCategorie } from './cartes-categories.js';
+import { titreCategorie, adresseImageCategorie } from './cartes-categories.js';
+
+// Image d'un groupe de type (4g-0.62) : le dessin du type ; « Type non précisé » : l'image « Sacs et contenants ».
+const imageGroupe = (g) => dessinContenant(g.lignes[0].ref_type) || adresseImageCategorie('Sacs et contenants');
 
 export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, repereEl: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null, photo: null, retirer: false, enCours: null });
 export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; C.photo = null; C.retirer = false; }
@@ -89,7 +92,7 @@ export function pageContenants(ctx) {
     zone.replaceChildren(el('div', {}, groupes.map((g) => {
       if (C.aOuvrir && g.lignes.some((l) => l.id === C.aOuvrir)) C.ouvertes.add(g.titre); // le groupe du contenant qu'on vient de créer s'ouvre
       const d = el('details', { class: 'categorie', open: recherche || C.ouvertes.has(g.titre), 'data-id': 'groupe-contenants-' + g.titre },
-        titreCategorie(el, g.titre, g.lignes.length, false), ...g.lignes.map((l) => { const n = carte(l); if (C.aOuvrir === l.id) C.repereEl = n; return n; }));
+        titreCategorie(el, g.titre, g.lignes.length, false, imageGroupe(g)), ...g.lignes.map((l) => { const n = carte(l); if (C.aOuvrir === l.id) C.repereEl = n; return n; }));
       d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) C.ouvertes.add(g.titre); else C.ouvertes.delete(g.titre); });
       return d;
     })));
@@ -116,8 +119,8 @@ export function pageContenants(ctx) {
   }
   const msg = C.message; C.message = null;
   const controles = listeContenants(S.etat).length
-    ? el('input', { type: 'text', value: C.q, placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'recherche-contenants',
-        oninput: (e) => { C.q = e.target.value; majZone(); } }) : null;
+    ? champRecherche(el, { value: C.q, placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'recherche-contenants' },
+        (t) => { C.q = t; majZone(); }).bloc : null;
   return el('div', {}, msg ? el('p', { class: 'ok', 'data-id': 'message-contenant' }, msg) : null,
     el('div', { class: 'ligne-actions actions empile' }, el('button', { 'data-id': 'ouvrir-creation-contenant', onclick: () => { C.mode = 'creation'; ctx.rendre(); } }, 'Ajouter un contenant')),
     controles, zone);

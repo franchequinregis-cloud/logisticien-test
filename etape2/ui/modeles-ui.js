@@ -2,7 +2,7 @@
 // favoris en premier, consultation d'un modèle, copie d'une référence en copie personnelle, suppression d'un modèle personnel.
 // La modification (créer, renommer, groupes, lignes) arrive en 3c. Rien ici n'écrit sans une action explicite de l'utilisateur.
 import * as M from '../src/modeles.js';
-import { champSelect, champTexte } from './champs.js';
+import { champRecherche, champSelect, champTexte } from './champs.js';
 import { pageEdition, demarrerEdition, fermerEdition } from './modeles-edition-ui.js';
 import { vignettePhoto } from './photos-ui.js';
 import { exporterModele, analyserImport, importerModele, nomFichierModele } from '../src/partage.js';
@@ -85,7 +85,7 @@ export function pageModeles(ctx) {
             ' ', el('button', { class: 'sec', 'data-id': 'importer-modele', onclick: () => { V.importer = true; V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Importer un modèle reçu')),
       recents.length ? el('section', { class: 'carte', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
         ...recents.map((r) => el('button', { class: 'ligne', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, r.nom))) : null,
-      el('input', { type: 'text', value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles', oninput: (e) => { V.q = e.target.value; majZone(); } }),
+      champRecherche(el, { value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles' }, (t) => { V.q = t; majZone(); }).bloc,
       champSelect(el, V, 'sport', optionsSport, { libelle: 'Sport', id: 'filtre-sport', surChangement: majZone }),
       zone);
   }
