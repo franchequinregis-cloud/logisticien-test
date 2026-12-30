@@ -17,11 +17,31 @@ const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-');
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const texteQuantite = (q, unite) => (['g', 'ml', 'L'].includes(unite) ? `${q} ${unite}` : `× ${q}`);
 
+// Modèle de référence dont vient un modèle personnel (4g-0.64) : on remonte « copie_de » (copie de copie comprise). Son aquarelle n'est gardée
+// que si le sport n'a pas changé. Si un intermédiaire a été supprimé, la chaîne s'arrête : aquarelle par défaut du sport.
+export function origineAquarelle(ctx, m) {
+  const refs = ctx.donnees.references || [];
+  const vus = new Set();
+  let p = ctx.S.etat.lire('modeles_perso', m.id);
+  while (p && p.copie_de && !vus.has(p.copie_de)) {
+    vus.add(p.copie_de);
+    const r = refs.find((x) => x.id === p.copie_de);
+    if (r) return r.sport_id === m.sport_id ? r.id : null;
+    p = ctx.S.etat.lire('modeles_perso', p.copie_de);
+  }
+  return null;
+}
+
 // Vignette d'un modèle (4g-0.63) : sa photo personnelle, sinon son aquarelle ; silhouette du sport dans l'angle bas droit.
+function aquarelleDe(ctx, source, m) {
+  const origine = source === 'perso' ? origineAquarelle(ctx, m) : null;
+  return origine ? aquarelle('reference', origine, m.sport_id) : aquarelle(source, m.id, m.sport_id);
+}
+
 export function avecVignette(ctx, source, m, dataId, contenu) {
   const perso = source === 'perso' ? ctx.S.etat.lire('modeles_perso', m.id) : null;
   const image = perso && perso.photo_id ? vignettePhoto(ctx, perso.photo_id, 'Photo du modèle', dataId, 'vignette mod')
-    : ctx.el('img', { class: 'vignette mod', src: aquarelle(source, m.id, m.sport_id), alt: '' });
+    : ctx.el('img', { class: 'vignette mod', src: aquarelleDe(ctx, source, m), alt: '' });
   return ctx.el('span', { class: 'mod-carte' },
     ctx.el('span', { class: 'mod-vignette' }, image, m.sport_id ? ctx.el('img', { class: 'mod-sport', src: './images/sport/' + m.sport_id + '.png', alt: m.sport_nom || '' }) : null),
     ctx.el('span', { class: 'mod-texte' }, contenu.filter(Boolean)));
@@ -147,7 +167,7 @@ export function pageModeles(ctx) {
   function champFichier() {
     const champ = el('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: 'hidden', 'aria-label': 'Choisir un modèle reçu', 'data-id': 'fichier-modele',
       onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierModele(f); } });
-    return el('div', {}, champ, el('button', { class: 'sec', 'data-id': 'choisir-fichier-modele', onclick: () => champ.click() }, 'Choisir un fichier'));
+    return el('div', {}, champ, el('button', { 'data-id': 'choisir-fichier-modele', onclick: () => champ.click() }, 'Choisir un fichier'));
   }
 
   // ---------- Nouveau modèle : vide, ou parti d'un modèle existant (« Partir de ») ----------
