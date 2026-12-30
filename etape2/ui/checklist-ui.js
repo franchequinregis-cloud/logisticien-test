@@ -187,8 +187,8 @@ export function pageChecklist(ctx, e) {
         el('button', { class: 'sec', 'data-id': 'ligne-plus-' + l.besoin_id, 'aria-label': 'Plus', onclick: () => changerQuantite(l.quantite + 1) }, '+')),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Groupe'), selGroupe),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Note'), champNote),
-      !l.est_contenant && (l.nb_variantes > 0 || l.est_variante) ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
-      l.est_contenant ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
+      !l.est_contenant && (l.nb_variantes > 0 || l.est_variante) ? el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'ligne-choisir-' + l.besoin_id, onclick: () => { ouvrirChoisirArticle(CL, S, l.besoin_id); dessiner(); } }, 'Choisir mon article')) : null,
+      l.est_contenant ? el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'ligne-associer-' + l.besoin_id,
         onclick: () => { CL.ligne.associer = { besoin_id: l.besoin_id, mode: 'choisir', choix: '', q: '', nom: '', type: l.ref.source === 'bibliotheque' && typesContenants(S.etat).some((t) => t.id === l.ref.id) ? l.ref.id : '' }; dessiner(); } },
         l.contenant_associe_id ? 'Changer de contenant' : 'Associer un de mes contenants')) : null,
       CL.ligne.associer && CL.ligne.associer.besoin_id === l.besoin_id ? panneauAssocier(l, vue) : null,
@@ -199,7 +199,7 @@ export function pageChecklist(ctx, e) {
               CL.ligne.retirer = null; CL.ouvert = null;
               await agir((etat) => Ops.retirerBesoin(etat, { besoin_id: l.besoin_id }), () => '« ' + l.nom + ' » retiré de la check-list.'); } }, 'Oui, retirer'),
             el('button', { class: 'sec', 'data-id': 'ligne-retirer-annuler-' + l.besoin_id, onclick: () => { CL.ligne.retirer = null; dessiner(); } }, 'Non')))
-        : el('div', { class: 'actions' }, el('button', { class: 'lien', 'data-id': 'ligne-retirer-' + l.besoin_id, onclick: () => { CL.ligne.retirer = l.besoin_id; dessiner(); } }, 'Retirer de la check-list')));
+        : el('div', { class: 'actions empile' }, el('button', { class: 'lien retirer', 'data-id': 'ligne-retirer-' + l.besoin_id, onclick: () => { CL.ligne.retirer = l.besoin_id; dessiner(); } }, 'Retirer de la check-list')));
   }
   // « dans » : où la ligne est rangée, montré dans la ligne par la recherche seulement (4g-0.38).
   function ligneEl(l, vue, dans = null) {
@@ -227,7 +227,7 @@ export function pageChecklist(ctx, e) {
       const inp = el('input', { type: 'text', maxlength: 200, value: renom.nom, 'aria-label': 'Nouveau nom du groupe', 'data-id': 'groupe-renommer-nom' });
       const saisie = (ev) => { renom.nom = ev.target.value; };
       inp.addEventListener('input', saisie); inp.addEventListener('change', saisie);
-      entete = el('div', { class: 'champ' }, inp, el('div', { class: 'actions' },
+      entete = el('div', { class: 'champ' }, inp, el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'groupe-renommer-valider', onclick: async () => {
           const r = await ctx.ecrire((etat) => K.renommerGroupe(etat, { groupe_id: g.id, nom: renom.nom }));
           if (!r.ok) CL.groupe.erreur = { id: idg, message: r.message }; else { CL.groupe.renommer = null; CL.groupe.erreur = null; }
@@ -239,12 +239,13 @@ export function pageChecklist(ctx, e) {
       entete = el('div', { class: 'entete-groupe' },
         el('div', { class: 'titre-groupe' },
           el('h2', {}, el('button', { class: 'repli', type: 'button', 'data-id': 'groupe-plier-' + idg, 'aria-expanded': deplie ? 'true' : 'false',
-            onclick: () => { if (deplie) { CL.deplies.delete(idg); CL.ouvert = null; } else CL.deplies.add(idg); dessiner(); } }, (deplie ? '▾ ' : '▸ ') + g.nom + ' (' + g.lignes.length + ')')),
+            onclick: () => { if (deplie) { CL.deplies.delete(idg); CL.ouvert = null; } else CL.deplies.add(idg); dessiner(); } }, g.nom + ' (' + g.lignes.length + ')')),
           g.requis ? el('span', { class: 'note', 'data-id': 'groupe-progression-' + idg }, texteExemplaires(g.cochees, g.requis)) : null,
           !deplie && manque ? el('span', { class: 'badge indispensable', 'data-id': 'groupe-manque-' + idg }, 'Manque prévu') : null,
-          !deplie && sansContenant ? el('span', { class: 'badge mobilise', 'data-id': 'groupe-choisir-' + idg }, 'Choisis ton contenant') : null));
+          !deplie && sansContenant ? el('span', { class: 'badge mobilise', 'data-id': 'groupe-choisir-' + idg }, 'Choisis ton contenant') : null),
+        el('span', { class: 'chevron' + (deplie ? ' ouvert' : ''), 'aria-hidden': 'true', 'data-id': 'groupe-chevron-' + idg }));
     }
-    const actionsGroupe = deplie && !renom && actif && g.id ? el('div', { class: 'actions' },
+    const actionsGroupe = deplie && !renom && actif && g.id ? el('div', { class: 'actions actions-groupe' },
           el('button', { class: 'lien', 'data-id': 'groupe-renommer-' + g.id, onclick: () => { CL.groupe.renommer = { id: g.id, nom: g.nom }; CL.groupe.erreur = null; dessiner(); } }, 'Renommer'),
           el('button', { class: 'lien', 'data-id': 'groupe-supprimer-' + g.id, onclick: async () => {
             const r = await ctx.ecrire((etat) => K.supprimerGroupe(etat, { groupe_id: g.id }));
@@ -264,7 +265,7 @@ export function pageChecklist(ctx, e) {
     const erreurG = CL.groupe.erreur && CL.groupe.erreur.id === 'nouveau' ? CL.groupe.erreur.message : null;
     return el('section', { class: 'carte', 'data-id': 'panneau-groupe' }, el('h2', {}, 'Nouveau groupe'), inp,
       erreurG ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-groupe-nouveau' }, erreurG) : null,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'groupe-creer', onclick: async () => {
           const r = await ctx.ecrire((etat) => K.ajouterGroupe(etat, { checklist_id: idChecklist(), nom: CL.groupe.nom }));
           if (!r.ok) { CL.groupe.erreur = { id: 'nouveau', message: r.message }; return dessiner(); }
@@ -279,7 +280,7 @@ export function pageChecklist(ctx, e) {
     return el('section', { class: 'carte', 'data-id': 'panneau-enregistrer' }, el('h2', {}, 'Enregistrer comme modèle'),
       el('p', { class: 'note' }, 'Une copie indépendante de cette check-list sera ajoutée à « Mes modèles » (tous les articles y sont « Indispensable »).'),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Nom du modèle'), inp),
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'enreg-valider', onclick: async () => {
           const r = await ctx.ecrire((etat) => K.modeleDepuisChecklist(etat, { checklist_id: idChecklist(), nom: CL.enreg.nom, sports }));
           CL.enreg = null;
@@ -336,7 +337,7 @@ export function pageChecklist(ctx, e) {
       toast(),
       CL.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-checklist' }, CL.erreur) : null,
       vue.nb_lignes ? el('div', { class: 'champ recherche-groupe' }, champ, effacer) : null,
-      actif ? (boutons = el('div', { class: 'actions' },
+      actif ? (boutons = el('div', { class: 'actions boutons-liste' },
         el('button', { 'data-id': 'cl-ajouter-modele', onclick: () => { CL.modele = etatChecklistInitial().modele; CL.recherche = ''; ouvrirMode('modele'); } }, 'Ajouter un modèle'),
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-article', onclick: () => { CL.article = etatChecklistInitial().article; CL.recherche = ''; ouvrirMode('article'); } }, 'Ajouter un article'),
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe')))

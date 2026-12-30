@@ -3,6 +3,7 @@
 import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
 import { formaterQuantite } from '../src/inventaire-vue.js';
+import { picto } from './pictos.js';
 
 const dateCourte = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const quand = (x) => dateCourte(x.date) + (x.heure ? ' à ' + x.heure : '');
@@ -46,13 +47,13 @@ export function panneauManques({ ctx, e, CL, actif, dessiner, manques }) {
     const candidats = [{ id: e.id, nom: e.nom, date: e.date_debut, heure: e.heure_debut || null }, ...m.egaux];
     return el('div', { class: 'fiche', 'data-id': 'priorite-' + m.cle },
       el('p', { class: 'note' }, 'Quel événement doit avoir « ' + m.nom + ' » en premier ? La priorité vaut pour tous les articles de ces événements, et s\'efface si tu changes la date ou l\'heure de début de l\'un d\'eux.'),
-      el('div', { class: 'actions' }, candidats.map((c) => el('button', { class: 'sec', 'data-id': 'prio-' + m.cle + '-' + c.id, onclick: () => choisir(m, c.id) }, '« ' + c.nom + ' » en premier (' + quand(c) + ')'))),
+      el('div', { class: 'actions empile' }, candidats.map((c) => el('button', { class: 'sec', 'data-id': 'prio-' + m.cle + '-' + c.id, onclick: () => choisir(m, c.id) }, '« ' + c.nom + ' » en premier (' + quand(c) + ')'))),
       el('button', { class: 'lien', 'data-id': 'prio-fermer', onclick: () => { M.prio = null; dessiner(); } }, 'Fermer'));
   };
   return el('section', { class: 'carte', 'data-id': 'manques-previsus' }, entete,
-    M.ouvert ? manques.map((m) => el('div', { class: 'article', 'data-id': 'manque-' + m.cle },
-      el('span', { class: 'article-nom' }, m.nom), el('br'),
+    M.ouvert ? el('div', { class: 'carte manques-detail' }, manques.map((m) => el('div', { class: 'article', 'data-id': 'manque-' + m.cle },
+      el('div', { class: 'manque-tete' }, picto(el, S.etat, m.ref, 'manque-picto-' + m.cle), el('span', { class: 'article-nom' }, m.nom)),
       el('span', { class: 'alerte', 'data-id': 'manque-texte-' + m.cle }, texteManque(m)),
-      m.ex_aequo ? el('div', { class: 'actions' }, el('button', { class: 'sec', 'data-id': 'prio-ouvrir-' + m.cle, onclick: () => { M.prio = M.prio === m.cle ? null : m.cle; dessiner(); } }, 'Choisir la priorité')) : null,
-      m.ex_aequo && M.prio === m.cle ? choixPriorite(m) : null)) : null);
+      m.ex_aequo ? el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'prio-ouvrir-' + m.cle, onclick: () => { M.prio = M.prio === m.cle ? null : m.cle; dessiner(); } }, 'Choisir la priorité')) : null,
+      m.ex_aequo && M.prio === m.cle ? choixPriorite(m) : null))) : null);
 }
