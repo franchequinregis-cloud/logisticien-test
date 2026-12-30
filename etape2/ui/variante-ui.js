@@ -85,13 +85,13 @@ export function vueChoisirArticle(h) {
   }
 
   return [retour,
-    el('section', { class: 'carte', 'data-id': 'panneau-choisir' }, el('h2', {}, 'Choisir mon article'),
+    el('section', { class: 'carte', 'data-id': 'panneau-choisir' }, el('h2', { class: 'titre-icone ic-article' }, 'Choisir mon article'),
       el('div', { class: 'titre-photo' }, photoDe(info.courant, ligne.nom, 'choisir-photo-courante'),
         el('p', {}, el('span', { class: 'article-nom', 'data-id': 'choisir-nom' }, ligne.nom), ligne.est_variante ? el('span', { class: 'note' }, ' · variante de ' + ligne.generique_nom) : null)),
       el('p', { class: 'note', 'data-id': 'choisir-resume' }, formaterQuantite(info.quantite, unite) + ' dans la check-list'
         + (max < info.quantite ? ' · ' + (max ? 'seuls ' + max + ' exemplaire' + (max > 1 ? 's' : '') + ' non coché' + (max > 1 ? 's' : '') + ' peuvent être remplacés' : 'tous cochés') : '')),
       quantite,
-      info.options.length ? el('div', { 'data-id': 'choisir-options' }, el('h2', {}, 'Remplacer par'), options)
+      info.options.length ? el('div', { 'data-id': 'choisir-options' }, el('h2', { class: 'sous-titre' }, 'Remplacer par'), options)
         : el('p', { class: 'note', 'data-id': 'choisir-aucune-variante' }, 'Tu n\'as pas de variante de « ' + info.generique.nom + ' » dans ton inventaire. Crée-la dans l\'Inventaire.'),
       avertissement,
       erreur,

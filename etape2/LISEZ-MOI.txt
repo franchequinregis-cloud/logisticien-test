@@ -1,0 +1,31 @@
+LOGISTICIEN 4g-0.69 (30/12/2026) : lot F2, habillage
+
+CE QUI CHANGE (présentation seulement)
+- Formulaire d'événement (planche 12) : titres de cartes avec icône, sports sur deux colonnes avec silhouettes,
+  aides de « Photo » et « Lieu » derrière un ⓘ, boutons sur toute la largeur, messages d'erreur et d'abandon.
+- « Choisir mon article » (planche 13) : une seule carte, choix encadrés, avertissements en ambre.
+- Icône d'un article personnel (planche 20, point 29).
+Aucune modification des données, de la base (3), ni du format de sauvegarde (6).
+
+AVANT LA MISE EN LIGNE
+Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.68.
+
+MISE EN LIGNE
+1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
+2. Ferme les onglets de l'application.
+3. GitHub > logisticien-test > etape2 > Add file > Upload files.
+4. Glisse TOUT le contenu du dossier dézippé (dossiers « ui » et « images » compris).
+5. Commit, puis attends une à deux minutes.
+
+TEST SUR LE REALME (la version affichée doit être 4g-0.69)
+ti. Nouvel événement : sports sur deux colonnes ; cocher et décocher ; la case cochée est encadrée en bleu.
+tj. Cocher un sport : ses photos apparaissent ; en choisir une.
+tk. ⓘ de « Photo » et de « Lieu » : ouvre et referme l'aide.
+tl. Lieu : « Localiser » (avec connexion), choisir un résultat.
+tm. Participants : ajouter deux noms, en retirer un.
+tn. « Valider » sans date de début : message rose ; « Annuler » : question d'abandon.
+to. Créer l'événement, puis « Modifier » : tout est bien repris.
+tp. Check-list « Par groupe » > une ligne avec variantes > « Choisir mon article » : remplacer 1 exemplaire.
+tq. Même écran depuis « Préparation par contenant ».
+tr. Inventaire > « Créer un article perso » > icône : choisir, rechercher, « Sans icône ».
+ts. Signale tout texte coupé, chevauchement ou bouton difficile à toucher.

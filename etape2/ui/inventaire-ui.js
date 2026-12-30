@@ -375,7 +375,7 @@ export function pageInventaire(ctx) {
     const montrer = (m) => { erreurNode.textContent = m || ''; };
     const choix = (liste) => [{ v: '', l: 'Choisir…' }, ...liste.map((x) => ({ v: x, l: x }))];
     const icone = champPicto(el, S.etat, f, { id: 'creation', categorie: () => categorieFinale(f) });
-    return el('section', { class: 'carte' }, el('h2', {}, 'Nouvel article personnel'),
+    return el('section', { class: 'carte', 'data-id': 'creation-article' }, el('h2', {}, 'Nouvel article personnel'),
       el('p', { class: 'note' }, 'Pour un article absent de la bibliothèque. Il n\'existe que dans ton profil.'),
       champTexte(el, f, 'nom', { libelle: 'Nom', id: 'creation-nom', surChangement: () => montrer(null) }),
       champCategorie(el, S.etat, f, { id: 'creation', surChangement: () => { montrer(null); icone.rafraichir(); }, redessiner: () => ctx.rendre() }),

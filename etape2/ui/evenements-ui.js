@@ -387,7 +387,7 @@ function pageFormulaire(ctx) {
     bandeau.replaceChildren(...[
       X.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-formulaire-evenement' }, X.global,
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-evenement', onclick: () => { X.global = null; majBarre(); } }, 'OK')) : null,
-      confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-evenement' }, 'Abandonner les changements non enregistrés ? ',
+      confirme ? el('div', { class: 'confirm', role: 'alert', 'data-id': 'confirmation-abandon-evenement' }, el('p', {}, 'Abandonner les changements non enregistrés ?'),
         el('button', { class: 'danger', 'data-id': 'confirmer-abandon-evenement', onclick: () => { const vers = X.quitter; liberer(); fermerCadrage(X); E.edition = null; if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
         el('button', { class: 'sec', 'data-id': 'continuer-evenement', onclick: () => { X.abandon = false; X.quitter = null; majBarre(); } }, 'Continuer à modifier')) : null,
       confirme ? null : boutons].filter(Boolean)); // pendant la question d'abandon, seuls « Oui » et « Continuer » restent
@@ -407,6 +407,7 @@ function pageFormulaire(ctx) {
   const photo = champPhoto(ctx, X, { suffixe: 'evt', bouton: 'photo-evenement', rapport: RAPPORT_EVENEMENT, alt: 'Photo de l\'événement', question: 'Retirer la photo de cet événement ?',
     note: 'Format 4:3 : une photo d’un autre format se cadre à la main. Elle est enregistrée quand tu valides l’événement.',
     sansPhoto: photosFournies,
+    aideRepliee: true, classeTitre: 'titre-icone ic-photo',
     ouvert: () => E.edition === X, surChange: (marque) => {
       b.photo = marque;
       // Photo personnelle ajoutée ou retirée : le choix d'une photo fournie repart de zéro.
@@ -549,21 +550,30 @@ function pageFormulaire(ctx) {
   champParticipant.addEventListener('input', saisieP); champParticipant.addEventListener('change', saisieP);
   majParticipants(); majBarre();
 
-  return el('div', {}, el('h1', {}, creation ? (X.depuis ? 'Nouvel événement d\'après « ' + X.depuisNom + ' »' : 'Nouvel événement') : 'Modifier l\'événement'),
+  // 4g-0.69 (planche 12) : l'aide de « Lieu » est derrière un ⓘ ; la mention sur l'envoi du texte reste visible sous « Localiser ».
+  const aideLieu = el('p', { class: 'note', 'data-id': 'aide-lieu', hidden: X.aideLieu ? null : 'hidden' }, 'Cherche l\'adresse (ou, à défaut, le lieu). Il faut une connexion.');
+  const infoLieu = el('button', { class: 'charg-info' + (X.aideLieu ? ' ouvert' : ''), type: 'button', 'data-id': 'info-lieu-aide', 'aria-label': 'Aide du lieu', 'aria-expanded': X.aideLieu ? 'true' : 'false',
+    onclick: () => { X.aideLieu = !X.aideLieu; if (X.aideLieu) aideLieu.removeAttribute('hidden'); else aideLieu.setAttribute('hidden', 'hidden');
+      infoLieu.setAttribute('class', 'charg-info' + (X.aideLieu ? ' ouvert' : '')); infoLieu.setAttribute('aria-expanded', X.aideLieu ? 'true' : 'false'); } }, el('span', {}, 'i'));
+  const titreCarte = (sorte, libelle) => el('h2', { class: 'titre-icone ic-' + sorte }, libelle);
+
+  return el('div', { class: 'form-evt' }, el('h1', {}, creation ? (X.depuis ? 'Nouvel événement d\'après « ' + X.depuisNom + ' »' : 'Nouvel événement') : 'Modifier l\'événement'),
     X.depuis ? el('p', { class: 'note', 'data-id': 'note-depuis' }, 'La check-list d\'origine sera recopiée quand tu valides, rangement dans les contenants compris. Les coches et le chargement repartent à zéro. Indique les dates.') : null,
-    el('section', { class: 'carte' }, texte('nom', 'Nom de l\'événement', 'evt-nom', 200),
+    el('section', { class: 'carte' }, titreCarte('evenement', 'Événement'), texte('nom', 'Nom de l\'événement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
-    el('section', { class: 'carte' }, el('h2', {}, 'Sports'),
-      sports.map((s) => el('label', { class: 'case' },
-        el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }), ' ' + s.nom))),
+    el('section', { class: 'carte' }, titreCarte('sports', 'Sports'),
+      el('div', { class: 'sports-grille' }, sports.map((s) => el('label', { class: 'case-sport' },
+        el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }),
+        el('img', { src: imageSport(s.id), alt: '' }), el('span', {}, s.nom))))),
     photo.carte(),
-    el('section', { class: 'carte' }, texte('lieu', 'Lieu (facultatif)', 'evt-lieu', 200), texte('adresse', 'Adresse (facultative)', 'evt-adresse', 300),
+    el('section', { class: 'carte' }, el('div', { class: 'titre-aide' }, titreCarte('lieu', 'Lieu'), infoLieu), aideLieu,
+      texte('lieu', 'Lieu (facultatif)', 'evt-lieu', 200), texte('adresse', 'Adresse (facultative)', 'evt-adresse', 300),
       el('button', { class: 'sec', 'data-id': 'chercher-adresse', onclick: chercher }, 'Localiser'),
-      el('p', { class: 'note' }, 'Cherche l\'adresse (ou, à défaut, le lieu). Il faut une connexion ; ce texte est envoyé au service de recherche.'),
+      el('p', { class: 'note' }, 'Ce texte est envoyé au service de recherche.'),
       el('div', { class: 'champ' }, el('label', { class: 'champ-lib' }, 'Ou point GPS (facultatif, degrés décimaux)'), champGps),
       zoneLocalisation),
-    el('section', { class: 'carte' }, el('h2', {}, 'Participants'), zoneParticipants, champParticipant,
+    el('section', { class: 'carte' }, titreCarte('participants', 'Participants'), zoneParticipants, champParticipant,
       el('button', { class: 'sec', 'data-id': 'ajouter-participant', onclick: ajouterParticipant }, 'Ajouter')),
     el('div', { class: 'espace-barre', 'aria-hidden': 'true' }),
     bandeau);
