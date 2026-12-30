@@ -1,25 +1,23 @@
-LOGISTICIEN 4g-0.71 (30/12/2026) : retours du lot G, en-têtes
+LOGISTICIEN 4g-0.72 (30/12/2026) : blason de l'Accueil et slogan
 
-CE QUI CHANGE
-- Tous les en-têtes à l'écran : le slogan occupe exactement la largeur du nom #LOGISTICIEN. Le nom ne change pas.
-- Premier lancement et choix du profil : liseré blanc autour du nom et du slogan.
-- « Ouvrir la préparation » : inchangé.
+CE QUI CHANGE (maquette validée)
+- Accueil : blason centré sur le nom et le slogan.
+- En-têtes et Accueil : slogan remonté vers le nom. Le nom ne bouge pas sur l'écran étroit.
+- Page de lancement inchangée.
 Aucune modification des données, de la base (3), ni du format de sauvegarde (6).
 
 AVANT LA MISE EN LIGNE
-Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.70.
+Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.71.
 Pour les tests, ne supprime aucun profil et n'efface pas les données du navigateur.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
 2. Ferme les onglets de l'application.
 3. GitHub > logisticien-test > etape2 > Add file > Upload files.
-4. Glisse TOUT le contenu du dossier dézippé (dossiers « images » et « ui » compris).
+4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.71)
-uc. Événements, Inventaire, Modèles, Menu : le « P » est aligné sur le « # », le « r » sur le « N ».
-ud. Même contrôle sur des sous-écrans avec la flèche retour (fiche d'un événement, Articles à acheter).
-ue. Accueil : même alignement, blason à la même taille qu'avant.
-uf. Le slogan des petits en-têtes reste-t-il lisible dehors, en plein jour ?
-ug. Premier lancement (fenêtre de navigation privée) : liseré blanc autour du nom et du slogan, puis ferme la fenêtre.
+TEST SUR LE REALME (la version affichée doit être 4g-0.72)
+uh. Accueil : le blason est centré sur le nom et le slogan.
+ui. Accueil : le slogan est à la bonne hauteur sous le nom.
+uj. Autres en-têtes (avec et sans flèche retour) : même chose.
