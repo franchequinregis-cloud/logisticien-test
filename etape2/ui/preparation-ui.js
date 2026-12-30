@@ -210,9 +210,9 @@ export function vuePreparation(h) {
   const basculerPli = (id) => { if (PR.deplies.has(id)) PR.deplies.delete(id); else PR.deplies.add(id); dessiner(); };
   // Disque de remplissage d'un contenant (4g-0.38) : même compte que « n articles cochés sur m » ; vert seulement quand tout est coché,
   // sous-contenants compris (4g-0.39) : à 100 % avec un sous-contenant à cocher, il reste bleu.
-  const anneau = (fait, total, id, resteACocher = 0) => {
+  const anneau = (fait, total, id, resteACocher = 0, taille = '') => {
     const t = Math.floor((fait * 100) / total);
-    return el('div', { class: 'anneau' + (t === 100 && !resteACocher ? ' complet' : ''), style: '--p:' + t + '%', 'data-id': id, 'aria-hidden': 'true' }, el('span', {}, t + ' %'));
+    return el('div', { class: 'anneau' + taille + (t === 100 && !resteACocher ? ' complet' : ''), style: '--p:' + t + '%', 'data-id': id, 'aria-hidden': 'true' }, el('span', {}, t + ' %'));
   };
   const chevron = (ouvert) => el('span', { class: 'chevron' + (ouvert ? ' ouvert' : ''), 'aria-hidden': 'true' });
   function noeudEl(n) {
@@ -316,7 +316,9 @@ export function vuePreparation(h) {
     // Lot D1 : le texte d'aide est derrière le ⓘ, comme au chargement.
     el('div', { class: 'prep-tete' }, el('p', { class: 'prep-compte', 'data-id': 'prep-progression' }, requis ? texteArticlesCoches(coche, requis) : 'Aucun article à préparer pour l\'instant.'),
       actif && requis ? el('button', { class: 'charg-info' + (PR.aide ? ' ouvert' : ''), 'data-id': 'prep-info', 'aria-label': 'Aide de la préparation', 'aria-expanded': PR.aide ? 'true' : 'false',
-        onclick: () => { PR.aide = !PR.aide; dessiner(); } }, el('span', {}, 'i')) : null),
+        onclick: () => { PR.aide = !PR.aide; dessiner(); } }, el('span', {}, 'i')) : null,
+      // Point 31 : disque global, même compte que la phrase ; vert seulement si les sous-contenants sont aussi cochés.
+      requis ? anneau(coche, requis, 'prep-anneau', tous.reduce((s, n) => s + n.presences_manquantes, 0), ' anneau-global') : null),
     actif && requis && PR.aide ? el('p', { class: 'note', 'data-id': 'indication-coche' }, 'Appui court sur une case : cocher un exemplaire de plus. Appui long : en décocher un.' + (toutesLignes.some((x) => x.case_unique) ? ' Les grosses quantités (g, ml, L, ou plus de 20 unités ou paires) se cochent d\'un seul appui.' : '')) : null,
     ...messages(),
     actif ? el('div', { class: 'actions deux' },
