@@ -208,7 +208,7 @@ export function pageEdition(ctx) {
 
   // Ajout d'articles dans un groupe : recherche (bibliothèque + articles perso), un bouton Ajouter par résultat ; le panneau reste ouvert pour en ajouter plusieurs.
   function panneauAjout(g, majLignes) {
-    if (!E.ajout || E.ajout.groupe_id !== g.id) return el('button', { class: 'sec', 'data-id': 'ajouter-article-' + g.id, onclick: () => { E.ajout = { groupe_id: g.id, q: '', dernier: null }; majZone(); } }, 'Ajouter un article');
+    if (!E.ajout || E.ajout.groupe_id !== g.id) return el('button', { class: 'ajouter-article', 'data-id': 'ajouter-article-' + g.id, onclick: () => { E.ajout = { groupe_id: g.id, q: '', dernier: null }; majZone(); } }, 'Ajouter un article');
     const A = E.ajout;
     const info = el('p', { class: 'ok', 'data-id': 'ajout-confirmation', role: 'status' }, A.dernier || '');
     if (!A.dernier) info.textContent = '';
