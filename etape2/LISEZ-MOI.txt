@@ -1,13 +1,17 @@
-LOGISTICIEN 4g-0.73 (30/12/2026) : aide et « Premiers pas »
+LOGISTICIEN 4g-0.74 (30/12/2026) : guide pas à pas (premier envoi)
 
 CE QUI CHANGE
-- Menu : nouvelle carte « Aide », avec le bouton « Ouvrir l'aide » (15 sujets repliés).
-- Accueil : carte « Premiers pas » (4 étapes) tant qu'aucun événement n'existe, archives comprises.
-Aucune modification des données, de la base (3), ni du format de sauvegarde (6).
+- Guide en 9 étapes : bandeau au-dessus de la barre du bas, qui avance seul quand l'action est faite.
+- Accueil : « Essaie avec un faux événement » (Commencer / Plus tard) tant qu'aucun événement n'existe.
+- Menu > Aide : carte « Guide pas à pas » en haut (Commencer, Reprendre, Recommencer).
+- La carte « Premiers pas » disparaît. La page Aide s'ouvre maintenant en haut.
+- PAS ENCORE : le bouton « Effacer l'essai » (envoi suivant).
+Aucune modification de la base (3) ni du format de sauvegarde (6). Le guide ne supprime rien.
+L'avancement du guide reste sur ce téléphone, il n'est pas dans la sauvegarde.
 
 AVANT LA MISE EN LIGNE
-Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.72.
-Pour les tests, ne supprime aucun profil et n'efface pas les données du navigateur.
+Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.73.
+Pour les tests, ne supprime pas tes vrais profils et n'efface pas les données du navigateur.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -16,11 +20,12 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.73)
-uk. Menu : la carte « Aide » est avant « Informations ». « Ouvrir l'aide » affiche les sujets repliés.
-ul. Aide : ouvre plusieurs sujets, referme-les. Lis les textes : une faute, un mot qui manque ?
-um. Aide : la flèche ronde ramène au Menu.
-un. Accueil d'un profil SANS aucun événement (au besoin, ajoute un profil d'essai) :
-    « Premiers pas » est sous « Aucun événement programmé ».
-uo. Touche les 4 étapes : 1 ouvre l'Inventaire, 2 à 4 ouvrent les Événements.
-up. Profil avec au moins un événement : pas de « Premiers pas ».
+TEST SUR LE REALME (la version affichée doit être 4g-0.74)
+Teste sur un NOUVEAU profil « Essai guide » : tes vraies données restent propres.
+uq. Accueil du nouveau profil : carte « Essaie avec un faux événement ». « Commencer » : bandeau « Étape 1 sur 9 ».
+ur. Fais les étapes 1 à 3. Après chaque action, « Étape faite » s'affiche puis la suivante arrive.
+us. Étape 4 : avec le clavier ouvert et les boutons Valider, le bandeau passe en haut. Te gêne-t-il ?
+ut. Fais les étapes 5 à 8. « M'y emmener » ouvre le bon écran à chaque fois ?
+uu. En cours de route : « Masquer le guide », puis Menu > Aide > « Reprendre le guide » : même étape.
+uv. Ferme complètement l'application et rouvre-la : l'étape est conservée.
+uw. Étape 9 : « Terminer ». Le bandeau disparaît et l'Aide dit comment refaire le guide.

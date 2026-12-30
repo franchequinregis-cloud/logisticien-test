@@ -17,6 +17,7 @@ import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
 import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
 import { pageAide } from './aide-ui.js';
+import { creerGuide } from './guide-ui.js';
 import { reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, libererPhotos } from './photos-ui.js';
 
 export const ROUTES = [
@@ -48,15 +49,19 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   // Les écritures passent une par une : des appuis rapides sur + / − ne se marchent pas dessus.
   let file = Promise.resolve();
-  const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t; };
+  // Après chaque écriture, le guide recalcule son étape (hors de la file : il n'écrit que dans « meta »).
+  const enFile = (fn) => { const t = file.then(fn); file = t.catch(() => {}); return t.then(async (r) => { await guide.suivre().catch(() => {}); return r; }); };
   const ecrire = (fabrique) => enFile(async () => executer(db, S.etat, fabrique(S.etat))).catch((e) => ({ ok: false, message: (e && e.message) || String(e) }));
   // Relit l'état du profil actif depuis la base (après une sauvegarde ou une restauration).
   async function recharger({ reinit = false } = {}) {
     S.etat = await chargerEtat(db, donnees.bib.articles, S.etat.profilId);
     if (reinit) { libererPhotos(S, out); S.renommage = null; S.suppr = null; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.menuVue = 'principal'; }
   }
-  const ctx = () => ({ el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer, apresSuppression });
+  const enHaut = () => { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); };
+  const ctx = () => ({ enHaut, el, S, db, donnees, outils: out, ecrire, enFile, recharger, rendre, majEcran, aller, versEvenement, versNouvelEvenement, demarrer, apresSuppression, guide, hoteGuide });
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
+  const hoteGuide = el('div', { class: 'guide-hote' });
+  const guide = creerGuide(() => ctx());
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
   const echec = (e) => { S.erreur = (e && e.message) ? e.message : String(e); rendre(); };
@@ -85,6 +90,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     libererPhotos(S, out);
     S.etat = await chargerEtat(db, donnees.bib.articles, id);
     await db.ecrireMeta(CLE_PROFIL_ACTIF, id);
+    await guide.charger(id);
     S.ecran = 'app'; S.erreur = null; S.route = 'accueil'; S.inv = etatInventaireInitial(); S.mod = etatModelesInitial(); S.evt = etatEvenementsInitial(); S.achats = etatAchatsInitial(); S.sauv = etatSauvegardeInitial(); S.menuVue = 'principal'; S.aideMenu = {}; S.confirmProfil = null; S.renommage = null; S.suppr = null; S.info = null; rendre();
   }
   async function creer(nom) {
@@ -146,7 +152,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
     const msg = S.sauv.message; S.sauv.message = null;
     return el('div', { class: 'page-accueil' }, el('h1', { class: 'pour-lecteur' }, 'Bonjour ' + nom), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
-      blocAccueilEvenements(ctx(), bandeauRappel(ctx())),
+      blocAccueilEvenements(ctx(), bandeauRappel(ctx()), guide.invitation()),
       el('p', { class: 'note' }, el('button', { class: 'lien', 'data-id': 'vers-inventaire', onclick: () => aller('inventaire') }, 'Voir mon inventaire')));
   }
   function pageAttente(route) {
@@ -234,7 +240,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('div', { class: 'ajout-profil' }, champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil'))),
       carteEcran(),
       el('section', { class: 'carte', 'data-id': 'carte-aide' }, el('h2', {}, 'Aide'),
-        el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Ouvrir l\'aide')),
+        el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); enHaut(); } }, 'Ouvrir l\'aide')),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),
@@ -251,7 +257,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     // En-tête photo (4g-0.51) : partout sauf sur la feuille à imprimer ; l'Accueil a le sien, plus grand (4g-0.70). Rien n'est collé : il disparaît au défilement.
     const sansEntete = S.route === 'evenements' && S.evt.impression;
     dessiner(sansEntete ? el('main', {}, enteteProfil(), bandeau(), page)
-      : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), enteteProfil(), bandeau(), page), barre());
+      : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), enteteProfil(), bandeau(), page), hoteGuide, barre());
+    guide.suivre().catch(echec);
     majEcran();
   }
   function rendre() {

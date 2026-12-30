@@ -587,22 +587,7 @@ export function texteDateAccueil(e, aujourdhui) {
   if (e.date_fin && e.date_fin !== e.date_debut) return t + ' → ' + court(e.date_fin);
   return e.heure_debut ? t + ' ·\u00a0' + heureCourte(e.heure_debut).replace(/ /g, '\u00a0') : t;
 }
-// « Premiers pas » (4g-0.73) : quatre étapes touchables, tant qu'aucun événement n'existe (archives comprises).
-const PREMIERS_PAS = [
-  ['Ajoute ton matériel', 'Inventaire : tes articles et tes sacs', 'inventaire'],
-  ['Crée un événement', 'Un nom, une date, un sport', 'evenements'],
-  ['Compose la check-list', 'À partir d\'un modèle ou à la main', 'evenements'],
-  ['Prépare et charge', 'Coche en rangeant, puis en chargeant', 'evenements']];
-const cartePremiersPas = (ctx) => {
-  const { el } = ctx;
-  return el('section', { class: 'carte premiers-pas', 'data-id': 'premiers-pas' }, el('h2', {}, 'Premiers pas'),
-    PREMIERS_PAS.map(([titre, detail, route], i) => el('button', { class: 'ligne pas', 'data-id': 'pas-' + (i + 1), onclick: () => ctx.aller(route) },
-      el('span', { class: 'pas-num', 'aria-hidden': 'true' }, String(i + 1)),
-      el('span', { class: 'evt-texte' }, el('span', { class: 'article-nom' }, titre), el('span', { class: 'note' }, detail)),
-      el('span', { class: 'acc-chevron', 'aria-hidden': 'true' }, '›'))));
-};
-
-export function blocAccueilEvenements(ctx, rappel = null) {
+export function blocAccueilEvenements(ctx, rappel = null, invitation = null) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
   const aujourdhui = ctx.outils.aujourdhui();
   const a = V.accueilEvenements(S.etat, aujourdhui);
@@ -641,7 +626,7 @@ export function blocAccueilEvenements(ctx, rappel = null) {
     a.principal ? principal()
       : el('section', { class: 'carte', 'data-id': 'accueil-aucun' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'), creer),
-    S.etat.stores.evenements.size === 0 ? cartePremiersPas(ctx) : null,
+    invitation,
     a.suivants.length ? el('section', { class: 'acc-liste', 'data-id': 'accueil-suivants' }, el('h2', { class: 'titre-icone ic-suivants' }, 'Événements suivants'),
       a.suivants.slice(0, 3).map((e) => ligne(e, 'accueil-suivant-' + e.id, badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'accueil-statut-' + e.id))),
       rappel,

@@ -127,6 +127,7 @@ export function pageAide(ctx) {
   const liste = (tag, titre, textes) => (textes ? [el('h3', {}, titre), el(tag, {}, textes.map((t) => el('li', {}, riche(t))))] : []);
   return el('div', { class: 'page-aide' }, el('h1', {}, 'Aide'),
     el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-aide', 'aria-label': 'Retour au menu', onclick: () => { S.menuVue = 'principal'; ctx.rendre(); } }, '‹'),
+    ctx.guide.carteAide(),
     SUJETS_AIDE.map((s) => el('details', { class: 'aide-sujet', 'data-id': 'aide-sujet-' + s.id },
       el('summary', {}, s.titre),
       s.intro ? el('p', {}, s.intro) : null,
