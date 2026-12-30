@@ -12,6 +12,7 @@ import { planifierRepere } from './repere.js';
 import { groupesInventaire, groupesBibliotheque, appliquerBouton, lireSaisie, formaterQuantite, messageAjout } from '../src/inventaire-vue.js';
 import { picto } from './pictos.js';
 import { champPicto } from './choix-picto-ui.js';
+import { titreCategorie } from './cartes-categories.js';
 
 const nouveauFormArticle = () => ({ nom: '', categorie: '', categorieNouvelle: '', type: '', unite: '', description: '', famille: null, stock_reel: '', stock_souhaite: '' });
 // Vrai s'il y a une sélection d'articles de la bibliothèque non validée (il faut alors confirmer avant de quitter).
@@ -72,7 +73,7 @@ export function pageInventaire(ctx) {
       return el('div', { class: 'article', 'data-id': 'article-' + k }, titre, mentionVariantes,
         ligne.perso && ligne.description ? el('div', { class: 'note' }, ligne.description) : null,
         ligne.manque > 0 ? el('div', { class: 'alerte', 'data-id': 'alerte-' + k }, 'Sous le stock souhaité : il manque ' + formaterQuantite(ligne.manque, ligne.unite)) : null,
-        ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité'),
+        el('div', { class: 'stock-cases' }, ligneStockInfo(ligne, 'stock_reel', 'Stock réel'), ligneStockInfo(ligne, 'stock_souhaite', 'Stock souhaité')),
         erreurNode,
         confirmation
           ? el('div', { class: 'confirm suppr', role: 'alert' }, el('p', {}, ligne.perso ? 'Supprimer cet article personnel ? Il disparaît de ton inventaire. ' : 'Retirer cet article de ton inventaire ? '), el('div', { class: 'bts' },
@@ -82,8 +83,8 @@ export function pageInventaire(ctx) {
                 if (!r.ok) V.erreurCarte = { cle: k, message: r.message };
                 majZone(); } }, ligne.perso ? 'Oui, supprimer' : 'Oui, retirer'),
               el('button', { class: 'sec', 'data-id': 'annuler-retrait-' + k, onclick: () => { V.confirmer = null; majZone(); } }, 'Annuler')))
-          : el('div', { class: 'actions' },
-              el('button', { 'data-id': 'modifier-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = null; V.edition.add(k); majZone(); } }, 'Modifier'),
+          : el('div', { class: 'actions inv-bts' },
+              el('button', { class: 'sec', 'data-id': 'modifier-' + k, onclick: () => { V.erreurCarte = null; V.confirmer = null; V.edition.add(k); majZone(); } }, 'Modifier'),
               !ligne.perso && ligne.ref && ligne.ref.source === 'bibliotheque'
                 ? el('button', { class: 'sec', 'data-id': 'creer-variante-' + k, onclick: () => {
                     V.sel = new Map([[k, nouveauBloc(ligne.ref, true)]]); V.mode = 'ajout-page'; V.depuisCarte = true; V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Créer une variante')
@@ -152,7 +153,7 @@ export function pageInventaire(ctx) {
       ligne.perso ? ficheChamps() : null,
       el('div', { class: 'stocks' }, champEdition('stock_reel', 'Stock réel'), champEdition('stock_souhaite', 'Stock souhaité')),
       erreurNode,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions deux' },
         el('button', { 'data-id': 'valider-' + k, onclick: valider }, 'Valider'),
         el('button', { class: 'sec', 'data-id': 'annuler-' + k, onclick: () => { V.edition.delete(k); V.brouillons.delete(k); V.erreurCarte = null; majZone(); } }, 'Annuler')));
   }
@@ -231,7 +232,7 @@ export function pageInventaire(ctx) {
     const resultat = el('div', {}, groupes.map((g) => {
       // Replié par défaut ; pendant une recherche, les catégories qui contiennent un résultat sont ouvertes (sans toucher à l'état mémorisé).
       const d = el('details', { class: 'categorie', open: V.q.trim() !== '' || V.ouvertes.has(g.categorie), 'data-id': 'cat-' + g.categorie },
-        el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'), ...g.lignes.map((l) => { const n = carteArticle(l); if (V.aReperer === l.cle) V.repereEl = n; return n; }));
+        titreCategorie(el, g.categorie, g.lignes.length, true), ...g.lignes.map((l) => { const n = carteArticle(l); if (V.aReperer === l.cle) V.repereEl = n; return n; }));
       d.addEventListener('toggle', (e) => { if (V.q.trim() !== '') return; if (e.target.hasAttribute('open')) V.ouvertes.add(g.categorie); else V.ouvertes.delete(g.categorie); });
       return d;
     }));
@@ -246,9 +247,9 @@ export function pageInventaire(ctx) {
     if (!total) return el('p', { class: 'note', 'data-id': 'vide-ajout' }, recherche ? 'Aucun article de la bibliothèque ne correspond (ou il est déjà dans ton inventaire).' : 'Tous les articles de la bibliothèque sont déjà dans ton inventaire.');
     return el('div', {}, groupes.map((g) => {
       const d = el('details', { class: 'categorie', open: recherche || V.ouvertesAjout.has(g.categorie), 'data-id': 'cat-ajout-' + g.categorie },
-        el('summary', {}, g.categorie + ' (' + g.lignes.length + ')'),
+        titreCategorie(el, g.categorie, g.lignes.length, true),
         ...g.lignes.map((l) => el('div', { class: 'ligne-ajout', 'data-id': 'ligne-ajout-' + l.cle },
-          el('span', {}, l.nom),
+          picto(el, S.etat, l.ref, 'ajout-picto-' + l.cle, 'encadre'), el('span', { class: 'ligne-ajout-nom' }, l.nom),
           el('button', { class: V.sel.has(l.cle) ? '' : 'sec', 'data-id': 'ajouter-' + l.cle, 'aria-pressed': V.sel.has(l.cle) ? 'true' : 'false', 'aria-label': (V.sel.has(l.cle) ? 'Retirer de la sélection : ' : 'Sélectionner : ') + l.nom,
             onclick: () => { if (V.sel.has(l.cle)) V.sel.delete(l.cle); else V.sel.set(l.cle, nouveauBloc(l.ref, false)); majZone(); majFixe(); } },
             V.sel.has(l.cle) ? '✓ Sélectionné' : 'Sélectionner'))));
@@ -385,7 +386,7 @@ export function pageInventaire(ctx) {
       champStock(el, f, 'stock_reel', { libelle: 'Stock réel (facultatif, vide = Non renseigné)', id: 'creation-stock_reel', unite: () => f.unite, surChangement: () => montrer(null), erreur: montrer }),
       champStock(el, f, 'stock_souhaite', { libelle: 'Stock souhaité (facultatif)', id: 'creation-stock_souhaite', unite: () => f.unite, surChangement: () => montrer(null), erreur: montrer }),
       erreurNode,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'creer-article', onclick: async () => {
           if (!f.type) return montrer('Choisis le type : Réutilisable ou Consommable.');
           if (!f.unite) return montrer('Choisis une unité.');
@@ -406,14 +407,18 @@ export function pageInventaire(ctx) {
   if (V.mode === 'ajout-page') return pageRenseigner();
   if (V.mode === 'ajout') {
     majFixe();
+    // Lot E1 : le mode d'emploi est derrière le ⓘ.
+    const aide = el('p', { class: 'note', 'data-id': 'aide-ajout', hidden: V.aide ? null : true }, 'Touche « Sélectionner » sur les articles voulus (tu peux chercher et changer de catégorie), puis « Terminer » : tu renseigneras tes quantités sur une seule page. Rien n\'entre dans ton inventaire avant « Valider ». Les sacs, valises et autres contenants se gèrent à part (onglet Contenants).');
+    const info = el('button', { class: 'charg-info' + (V.aide ? ' ouvert' : ''), 'data-id': 'info-ajout', 'aria-label': 'Aide de l\'ajout', 'aria-expanded': V.aide ? 'true' : 'false',
+      onclick: () => { V.aide = !V.aide; ctx.rendre(); } }, el('span', {}, 'i'));
     return el('div', {}, el('h1', {}, 'Ajouter à mon inventaire'),
-      el('p', { class: 'note' }, 'Touche « Sélectionner » sur les articles voulus (tu peux chercher et changer de catégorie), puis « Terminer » : tu renseigneras tes quantités sur une seule page. Rien n\'entre dans ton inventaire avant « Valider ». Les sacs, valises et autres contenants se gèrent à part (onglet Contenants).'),
-      el('div', { class: 'ligne-actions' }, el('button', { class: 'sec', 'data-id': 'annuler-ajout', onclick: demanderAbandon }, 'Annuler')),
+      el('div', { class: 'ligne-actions ajout-tete' }, el('button', { class: 'sec', 'data-id': 'annuler-ajout', onclick: demanderAbandon }, 'Annuler'), info),
+      aide,
       champRecherche, zone, el('div', { class: 'espace-barre' }), bandeauAjout, barreAjout);
   }
   const msg = V.message; V.message = null;
   return el('div', {}, el('h1', {}, 'Inventaire'), onglets, toastAjout(), msg ? el('p', { class: 'ok', 'data-id': 'message-article' }, msg) : null,
-    el('div', { class: 'ligne-actions actions' },
+    el('div', { class: 'ligne-actions actions empile' },
       el('button', { 'data-id': 'ouvrir-ajout', onclick: () => { V.mode = 'ajout'; V.ajoutes = 0; V.ajoutesCles = []; V.qa = ''; V.sel.clear(); V.abandon = false; V.quitter = null; V.erreurAjout = null; ctx.rendre(); } }, 'Ajouter depuis la bibliothèque'),
       el('button', { class: 'sec', 'data-id': 'ouvrir-creation', onclick: () => { V.mode = 'creation'; ctx.rendre(); } }, 'Créer un article perso')),
     champRecherche, zone);

@@ -5,6 +5,8 @@ import { listeContenants, groupesContenants, typesContenants } from '../src/inve
 import { champTexte, champSelectFiltrable } from './champs.js';
 import { definirPhotoContenant, retirerPhotoContenant } from '../src/photos.js';
 import { vignettePhoto, panneauPhoto } from './photos-ui.js';
+import { dessinContenant } from './dessins-contenants.js';
+import { titreCategorie } from './cartes-categories.js';
 
 export const etatContenantsInitial = () => ({ q: '', ouvertes: new Set(), aOuvrir: null, repereEl: null, mode: 'liste', form: { nom: '', type: '' }, edition: new Map(), confirmer: null, erreur: null, message: null, photo: null, retirer: false, enCours: null });
 export function reinitContenants(C) { C.ouvertes.clear(); C.aOuvrir = null; C.q = ''; C.mode = 'liste'; C.form = { nom: '', type: '' }; C.edition.clear(); C.confirmer = null; C.erreur = null; C.photo = null; C.retirer = false; }
@@ -45,9 +47,10 @@ export function pageContenants(ctx) {
     if (!enEdition) {
       return el('div', { class: 'article', 'data-id': 'contenant-' + c.id },
         el('div', { class: 'ligne-contenant' },
-          c.photo_id ? vignettePhoto(ctx, c.photo_id, 'Photo de ' + c.nom, 'vignette-' + c.id) : null,
+          c.photo_id ? vignettePhoto(ctx, c.photo_id, 'Photo de ' + c.nom, 'vignette-' + c.id)
+            : el('span', { class: 'cont-dessin', 'data-id': 'dessin-contenant-' + c.id }, dessinContenant(c.ref_type) ? el('img', { src: dessinContenant(c.ref_type), alt: '' }) : null),
           el('div', { class: 'ligne-corps' },
-            el('div', { class: 'article-nom' }, c.nom, el('span', { class: 'badge' + (c.mobilise ? ' mobilise' : ''), 'data-id': 'etat-contenant-' + c.id }, c.mobilise ? 'Mobilisé' : 'Disponible')),
+            el('div', { class: 'article-nom' }, c.nom, el('span', { class: 'badge' + (c.mobilise ? ' mobilise' : ' disponible'), 'data-id': 'etat-contenant-' + c.id }, c.mobilise ? 'Mobilisé' : 'Disponible')),
             el('div', { class: 'note' }, c.typeNom))),
         erreurNode,
         C.confirmer === c.id
@@ -58,8 +61,8 @@ export function pageContenants(ctx) {
                 if (!r.ok) C.erreur = { id: c.id, message: r.message };
                 majZone(); } }, 'Oui, supprimer'),
               el('button', { class: 'sec', 'data-id': 'annuler-suppression-' + c.id, onclick: () => { C.confirmer = null; majZone(); } }, 'Annuler')))
-          : el('div', { class: 'actions' },
-              el('button', { 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
+          : el('div', { class: 'actions inv-bts' },
+              el('button', { class: 'sec', 'data-id': 'modifier-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = null; C.edition.set(c.id, { nom: c.nom, type: c.ref_type ? c.ref_type.id : 'AUCUN' }); majZone(); } }, 'Modifier'),
               el('button', { class: 'sec', 'data-id': 'photo-contenant-' + c.id, onclick: () => { C.erreur = null; C.retirer = false; C.photo = C.photo === c.id ? null : c.id; majZone(); } }, c.photo_id ? 'Gérer la photo' : 'Ajouter une photo'),
               el('button', { class: 'lien', 'data-id': 'supprimer-contenant-' + c.id, onclick: () => { C.erreur = null; C.confirmer = c.id; majZone(); } }, 'Supprimer')),
         C.photo === c.id && C.confirmer !== c.id ? choixPhoto(c) : null);
@@ -69,7 +72,7 @@ export function pageContenants(ctx) {
       champTexte(el, b, 'nom', { libelle: 'Nom du contenant', id: 'nom-contenant-' + c.id, maxlength: 100, surChangement: () => montrer(null) }),
       champSelectFiltrable(el, b, 'type', optionsType(false), { libelle: 'Type', id: 'type-contenant-' + c.id, fixes: ['AUCUN'], surChangement: () => montrer(null) }),
       erreurNode,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions deux' },
         el('button', { 'data-id': 'valider-contenant-' + c.id, onclick: async () => {
           const r = await ctx.ecrire((etat) => Ops.modifierContenant(etat, { id: c.id, nom: b.nom, ref_type: refType(b.type) }));
           if (!r.ok) return montrer(r.message);
@@ -86,7 +89,7 @@ export function pageContenants(ctx) {
     zone.replaceChildren(el('div', {}, groupes.map((g) => {
       if (C.aOuvrir && g.lignes.some((l) => l.id === C.aOuvrir)) C.ouvertes.add(g.titre); // le groupe du contenant qu'on vient de créer s'ouvre
       const d = el('details', { class: 'categorie', open: recherche || C.ouvertes.has(g.titre), 'data-id': 'groupe-contenants-' + g.titre },
-        el('summary', {}, g.titre + ' (' + g.lignes.length + ')'), ...g.lignes.map((l) => { const n = carte(l); if (C.aOuvrir === l.id) C.repereEl = n; return n; }));
+        titreCategorie(el, g.titre, g.lignes.length, false), ...g.lignes.map((l) => { const n = carte(l); if (C.aOuvrir === l.id) C.repereEl = n; return n; }));
       d.addEventListener('toggle', (e) => { if (recherche) return; if (e.target.hasAttribute('open')) C.ouvertes.add(g.titre); else C.ouvertes.delete(g.titre); });
       return d;
     })));
@@ -103,7 +106,7 @@ export function pageContenants(ctx) {
       champTexte(el, f, 'nom', { libelle: 'Nom (unique dans ton profil)', id: 'nom-nouveau-contenant', maxlength: 100, surChangement: () => montrer(null) }),
       champSelectFiltrable(el, f, 'type', optionsType(true), { libelle: 'Type', id: 'type-nouveau-contenant', fixes: ['AUCUN'], surChangement: () => montrer(null) }),
       erreurNode,
-      el('div', { class: 'actions' },
+      el('div', { class: 'actions empile' },
         el('button', { 'data-id': 'creer-contenant', onclick: async () => {
           if (f.type === '') return montrer('Choisis un type de contenant, ou « Autre ».');
           const r = await ctx.ecrire((etat) => Ops.creerContenant(etat, { nom: f.nom, ref_type: refType(f.type) }));
@@ -116,6 +119,6 @@ export function pageContenants(ctx) {
     ? el('input', { type: 'text', value: C.q, placeholder: 'Rechercher un contenant (nom ou type)', 'aria-label': 'Rechercher un contenant', 'data-id': 'recherche-contenants',
         oninput: (e) => { C.q = e.target.value; majZone(); } }) : null;
   return el('div', {}, msg ? el('p', { class: 'ok', 'data-id': 'message-contenant' }, msg) : null,
-    el('div', { class: 'ligne-actions' }, el('button', { 'data-id': 'ouvrir-creation-contenant', onclick: () => { C.mode = 'creation'; ctx.rendre(); } }, 'Ajouter un contenant')),
+    el('div', { class: 'ligne-actions actions empile' }, el('button', { 'data-id': 'ouvrir-creation-contenant', onclick: () => { C.mode = 'creation'; ctx.rendre(); } }, 'Ajouter un contenant')),
     controles, zone);
 }
