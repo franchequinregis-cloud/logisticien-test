@@ -1,13 +1,12 @@
-LOGISTICIEN 4g-0.72 (30/12/2026) : blason de l'Accueil et slogan
+LOGISTICIEN 4g-0.73 (30/12/2026) : aide et « Premiers pas »
 
-CE QUI CHANGE (maquette validée)
-- Accueil : blason centré sur le nom et le slogan.
-- En-têtes et Accueil : slogan remonté vers le nom. Le nom ne bouge pas sur l'écran étroit.
-- Page de lancement inchangée.
+CE QUI CHANGE
+- Menu : nouvelle carte « Aide », avec le bouton « Ouvrir l'aide » (15 sujets repliés).
+- Accueil : carte « Premiers pas » (4 étapes) tant qu'aucun événement n'existe, archives comprises.
 Aucune modification des données, de la base (3), ni du format de sauvegarde (6).
 
 AVANT LA MISE EN LIGNE
-Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.71.
+Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.72.
 Pour les tests, ne supprime aucun profil et n'efface pas les données du navigateur.
 
 MISE EN LIGNE
@@ -17,7 +16,11 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.72)
-uh. Accueil : le blason est centré sur le nom et le slogan.
-ui. Accueil : le slogan est à la bonne hauteur sous le nom.
-uj. Autres en-têtes (avec et sans flèche retour) : même chose.
+TEST SUR LE REALME (la version affichée doit être 4g-0.73)
+uk. Menu : la carte « Aide » est avant « Informations ». « Ouvrir l'aide » affiche les sujets repliés.
+ul. Aide : ouvre plusieurs sujets, referme-les. Lis les textes : une faute, un mot qui manque ?
+um. Aide : la flèche ronde ramène au Menu.
+un. Accueil d'un profil SANS aucun événement (au besoin, ajoute un profil d'essai) :
+    « Premiers pas » est sous « Aucun événement programmé ».
+uo. Touche les 4 étapes : 1 ouvre l'Inventaire, 2 à 4 ouvrent les Événements.
+up. Profil avec au moins un événement : pas de « Premiers pas ».

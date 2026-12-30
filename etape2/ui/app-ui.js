@@ -16,6 +16,7 @@ import { chercherLieux } from '../src/geocodage.js';
 import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
 import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
+import { pageAide } from './aide-ui.js';
 import { reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, libererPhotos } from './photos-ui.js';
 
 export const ROUTES = [
@@ -215,6 +216,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   function pageMenu() {
     if (S.menuVue === 'achats') return pageAchats(ctx());
     if (S.menuVue === 'suppression' && S.suppr) return pageSuppression(ctx());
+    if (S.menuVue === 'aide') return pageAide(ctx());
     const nbAchats = articlesAAcheter(S.etat).compteur;
     const profils = profilsTries([...S.etat.stores.profils.values()]);
     const actif = S.etat.profilId;
@@ -231,6 +233,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('div', {}, el('button', { class: 'lien risque', 'data-id': 'supprimer-profil', onclick: () => { S.suppr = etatSuppressionInitial(); S.menuVue = 'suppression'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Supprimer mon profil')),
         el('div', { class: 'ajout-profil' }, champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil'))),
       carteEcran(),
+      el('section', { class: 'carte', 'data-id': 'carte-aide' }, el('h2', {}, 'Aide'),
+        el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); } }, 'Ouvrir l\'aide')),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),

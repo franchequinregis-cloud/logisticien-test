@@ -8,6 +8,7 @@ import './tests/sauvegarde.test.js';
 import './tests/partage.test.js';
 import './tests/etape2.test.js';
 import './tests/habillage-h1.test.js';
+import './tests/guide-aide.test.js';
 import './tests/barres.test.js';
 import './tests/pictos.test.js';
 import './tests/etape2b.test.js';
