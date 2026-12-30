@@ -6,7 +6,7 @@ import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
 import * as V from '../src/evenements.js';
 import * as M from '../src/modeles.js';
-import { avecPhoto } from './modeles-ui.js';
+import { avecVignette } from './modeles-ui.js';
 import { cleRef, nomCle } from '../src/ids.js';
 import { vignettePhoto } from './photos-ui.js';
 import { dessinContenant } from './dessins-contenants.js';
@@ -371,7 +371,7 @@ export function pageChecklist(ctx, e) {
       if (!l.length) return zone.replaceChildren(el('p', { class: 'note', 'data-id': 'aucun-modele' }, Mo_.onglet === 'recents' ? 'Aucun modèle récent.' : 'Aucun modèle ne correspond.'));
       zone.replaceChildren(el('div', {}, l.map((m) => el('button', { class: 'ligne', 'data-id': 'modele-choisir-' + m.source + '-' + m.id,
         onclick: () => { Mo_.choisi = { source: m.source, id: m.id }; Mo_.cles = null; Mo_.doublons = null; Mo_.erreur = null; dessiner(); } },
-        avecPhoto(ctx, m.source, m.id, 'photo-choix-' + m.source + '-' + m.id, [el('span', { class: 'article-nom' }, m.nom), el('br'), el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · '))])))));
+        avecVignette(ctx, m.source, m, 'photo-choix-' + m.source + '-' + m.id, [el('span', { class: 'article-nom' }, m.nom), el('span', { class: 'note' }, pluriel(m.nb_articles, 'article'))])))));
     };
     liste();
     const recherche = Mo_.onglet !== 'recents' ? champRecherche(el, { value: Mo_.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'modele-recherche' },

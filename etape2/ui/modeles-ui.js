@@ -5,6 +5,7 @@ import * as M from '../src/modeles.js';
 import { champRecherche, champSelect, champTexte } from './champs.js';
 import { pageEdition, demarrerEdition, fermerEdition } from './modeles-edition-ui.js';
 import { vignettePhoto } from './photos-ui.js';
+import { aquarelle } from './aquarelles.js';
 import { exporterModele, analyserImport, importerModele, nomFichierModele } from '../src/partage.js';
 import { TAILLE_MAX_MODELE } from '../src/constantes.js';
 
@@ -16,12 +17,14 @@ const dateFr = (iso) => { const [a, m, j] = String(iso).slice(0, 10).split('-');
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const texteQuantite = (q, unite) => (['g', 'ml', 'L'].includes(unite) ? `${q} ${unite}` : `× ${q}`);
 
-// Vignette à gauche du texte d'un modèle personnel qui a une photo ; sans photo, rien ne change.
-export function avecPhoto(ctx, source, id, dataId, contenu) {
-  const m = source === 'perso' ? ctx.S.etat.lire('modeles_perso', id) : null;
-  const fils = contenu.filter(Boolean);
-  if (!m || !m.photo_id) return fils;
-  return ctx.el('span', { class: 'evt-avec-photo' }, vignettePhoto(ctx, m.photo_id, 'Photo du modèle', dataId, 'vignette mod'), ctx.el('span', { class: 'evt-texte' }, fils));
+// Vignette d'un modèle (4g-0.63) : sa photo personnelle, sinon son aquarelle ; silhouette du sport dans l'angle bas droit.
+export function avecVignette(ctx, source, m, dataId, contenu) {
+  const perso = source === 'perso' ? ctx.S.etat.lire('modeles_perso', m.id) : null;
+  const image = perso && perso.photo_id ? vignettePhoto(ctx, perso.photo_id, 'Photo du modèle', dataId, 'vignette mod')
+    : ctx.el('img', { class: 'vignette mod', src: aquarelle(source, m.id, m.sport_id), alt: '' });
+  return ctx.el('span', { class: 'mod-carte' },
+    ctx.el('span', { class: 'mod-vignette' }, image, m.sport_id ? ctx.el('img', { class: 'mod-sport', src: './images/sport/' + m.sport_id + '.png', alt: m.sport_nom || '' }) : null),
+    ctx.el('span', { class: 'mod-texte' }, contenu.filter(Boolean)));
 }
 
 export function pageModeles(ctx) {
@@ -55,8 +58,8 @@ export function pageModeles(ctx) {
           if (!r.ok) V.erreur = r.message;
           ctx.rendre(); } }, m.favori ? '★' : '☆');
       const ouvrir = el('button', { class: 'ligne modele', 'data-id': 'ouvrir-' + k, onclick: () => { V.detail = { source: m.source, id: m.id }; V.ouvertes.clear(); V.confirmer = false; ctx.rendre(); } },
-        avecPhoto(ctx, m.source, m.id, 'photo-modele-' + k, [el('span', { class: 'article-nom' }, m.nom), el('br'),
-          el('span', { class: 'note' }, [m.sport_nom, pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_articles, 'article')].filter(Boolean).join(' · ')),
+        avecVignette(ctx, m.source, m, 'photo-modele-' + k, [el('span', { class: 'article-nom' }, m.nom),
+          el('span', { class: 'note' }, [pluriel(m.nb_groupes, 'groupe'), pluriel(m.nb_articles, 'article')].join(' · ')),
           m.recu_le ? el('span', { class: 'badge', 'data-id': 'recu-' + k }, 'Reçu le ' + dateFr(m.recu_le)) : null]));
       return el('div', { class: 'ligne-modele' }, ouvrir, fav);
     }
@@ -65,8 +68,8 @@ export function pageModeles(ctx) {
       if (!l.length) {
         const filtre = V.q.trim() !== '' || V.sport !== '';
         return zone.replaceChildren(V.onglet === 'perso' && !filtre
-          ? el('div', { 'data-id': 'aucun-modele-perso' }, el('p', { class: 'note' }, 'Aucun modèle personnel pour le moment. Copie un modèle de référence pour commencer.'),
-              el('button', { 'data-id': 'vers-references', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Voir les modèles de référence'))
+          ? el('div', { class: 'aucun-modele', 'data-id': 'aucun-modele-perso' }, el('p', { class: 'note' }, 'Aucun modèle personnel pour le moment. Copie un modèle de référence pour commencer.'),
+              el('button', { class: 'sec', 'data-id': 'vers-references', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Voir les modèles de référence'))
           : el('p', { class: 'note', 'data-id': 'aucun-resultat-modeles' }, 'Aucun modèle ne correspond à cette recherche.'));
       }
       zone.replaceChildren(el('div', {}, l.map(carte)));
@@ -80,11 +83,12 @@ export function pageModeles(ctx) {
         el('button', { class: 'seg' + (V.onglet === 'perso' ? ' actif' : ''), 'data-id': 'onglet-perso', 'aria-pressed': V.onglet === 'perso' ? 'true' : 'false', onclick: () => { V.onglet = 'perso'; ctx.rendre(); } }, 'Mes modèles'),
         el('button', { class: 'seg' + (V.onglet === 'reference' ? ' actif' : ''), 'data-id': 'onglet-reference', 'aria-pressed': V.onglet === 'reference' ? 'true' : 'false', onclick: () => { V.onglet = 'reference'; ctx.rendre(); } }, 'Modèles de référence')),
       V.onglet === 'reference' ? el('p', { class: 'note' }, 'Fournis avec l\'application, non modifiables. Copie-en un dans Mes modèles pour l\'adapter.')
-        : el('div', { class: 'ligne-actions' },
+        : el('div', { class: 'ligne-actions mod-actions' },
             el('button', { 'data-id': 'nouveau-modele', onclick: () => { V.creation = { depart: '', nom: '', sport_id: '', description: '', propose: { nom: '', sport_id: '', description: '' } }; V.erreur = null; ctx.rendre(); } }, 'Nouveau modèle'),
-            ' ', el('button', { class: 'sec', 'data-id': 'importer-modele', onclick: () => { V.importer = true; V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Importer un modèle reçu')),
-      recents.length ? el('section', { class: 'carte', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
-        ...recents.map((r) => el('button', { class: 'ligne', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } }, r.nom))) : null,
+            el('button', { class: 'sec', 'data-id': 'importer-modele', onclick: () => { V.importer = true; V.import = null; V.importErreur = null; ctx.rendre(); } }, 'Importer un modèle reçu')),
+      recents.length ? el('section', { class: 'recents', 'data-id': 'recents' }, el('h2', {}, 'Récemment utilisés'),
+        el('div', { class: 'puces' }, recents.map((r) => el('button', { class: 'puce', type: 'button', 'data-id': 'recent-' + r.source + '-' + r.id, onclick: () => { V.detail = { source: r.source, id: r.id }; V.ouvertes.clear(); ctx.rendre(); } },
+          r.sport_id ? el('img', { src: './images/sport/' + r.sport_id + '.png', alt: '' }) : null, el('span', {}, r.nom))))) : null,
       champRecherche(el, { value: V.q, placeholder: 'Rechercher un modèle', 'aria-label': 'Rechercher un modèle', 'data-id': 'recherche-modeles' }, (t) => { V.q = t; majZone(); }).bloc,
       champSelect(el, V, 'sport', optionsSport, { libelle: 'Sport', id: 'filtre-sport', surChangement: majZone }),
       zone);
@@ -115,8 +119,10 @@ export function pageModeles(ctx) {
   // Écran pour importer un modèle reçu (4g-0.31) : on y arrive par « Importer un modèle reçu » ; l'aperçu et les refus s'y affichent.
   function pageImport() {
     return el('div', {}, messageNode, erreurNode,
-      el('button', { class: 'lien', 'data-id': 'retour-import', onclick: () => { V.importer = false; V.import = null; V.importErreur = null; ctx.rendre(); } }, '← Retour aux modèles'),
-      el('h1', {}, 'Modèles'), sectionImport());
+      el('div', { class: 'zone-titre modele' },
+        el('button', { class: 'rond-retour', 'data-id': 'retour-import', 'aria-label': 'Retour aux modèles', onclick: () => { V.importer = false; V.import = null; V.importErreur = null; ctx.rendre(); } }, '‹'),
+        el('div', { class: 'zt-texte' }, el('h1', {}, 'Modèles'))),
+      sectionImport());
   }
   function sectionImport() {
     const ap = V.import && V.import.apercu;
@@ -194,7 +200,7 @@ export function pageModeles(ctx) {
         champSelect(el, f, 'sport_id', [{ v: '', l: 'Choisir…' }, ...sports.map((s) => ({ v: s.id, l: s.nom }))], { libelle: 'Sport', id: 'creation-sport', surChangement: () => montrer(null) }),
         champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true }),
         err,
-        el('div', { class: 'actions' },
+        el('div', { class: 'actions empile' },
           el('button', { 'data-id': 'creer-modele', onclick: creer }, 'Créer le modèle'),
           el('button', { class: 'sec', 'data-id': 'annuler-creation-modele', onclick: () => { V.creation = null; ctx.rendre(); } }, 'Annuler'))));
   }
