@@ -111,7 +111,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     return true;
   }
   // Ouvre la fiche d'un événement (depuis l'accueil) ou le formulaire de création.
-  function versEvenement(id) { if (aller('evenements') === false) return; S.evt.detail = id; S.evt.onglet = 'infos'; rendre(); }
+  function versEvenement(id, onglet = 'infos') { if (aller('evenements') === false) return; S.evt.detail = id; S.evt.onglet = onglet; S.evt.cl = null; rendre(); }
   function versNouvelEvenement() { if (aller('evenements') === false) return; ouvrirCreation(S.evt); rendre(); }
 
   function formCreation(titre, intro) {
@@ -124,23 +124,28 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
 
   const messageInfo = () => S.info ? el('p', { class: 'ok', 'data-id': 'message-info' }, S.info) : null;
   function ecranSansProfil() {
-    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(), messageInfo(),
+    dessiner(el('main', { class: 'plein lancement' }, banniere(), bandeau(), messageInfo(),
       formCreation('Bienvenue', 'Crée ton profil. Il garde ton inventaire, tes modèles et tes préparations sur ce téléphone, séparés de ceux des autres profils.'),
       sectionRestaurationBienvenue(ctx())));
   }
+  // Bandeau du premier lancement et du choix du profil (4g-0.70, planche 19).
+  const banniere = () => el('div', { class: 'banniere' }, el('img', { src: './images/entete/logo.png', alt: '' }),
+    el('div', { class: 'banniere-texte' }, el('div', { class: 'marque' }, '#LOGISTI', el('span', {}, 'CIEN')), el('div', { class: 'banniere-slogan' }, 'Préparer · Organiser · Profiter')));
   async function ecranChoix() {
     const profils = profilsTries(await db.listerProfils());
-    dessiner(el('main', { class: 'plein' }, el('div', { class: 'marque' }, '#LOGISTICIEN'), bandeau(), messageInfo(),
+    dessiner(el('main', { class: 'plein lancement' }, banniere(), bandeau(), messageInfo(),
       el('section', { class: 'carte' }, el('h2', {}, 'Qui utilise l\'application ?'),
-        ...profils.map((p) => el('button', { class: 'ligne', 'data-id': 'choix-' + p.nom, onclick: () => choisir(p.id) }, p.nom))),
+        ...profils.map((p) => el('button', { class: 'ligne choix-profil', 'data-id': 'choix-' + p.nom, onclick: () => choisir(p.id) },
+          el('span', { class: 'pastille-profil ' + classeProfil(p.nom), 'aria-hidden': 'true' }, [...p.nom.trim()][0].toUpperCase()),
+          el('span', { class: 'choix-nom' }, p.nom), el('span', { class: 'acc-chevron', 'aria-hidden': 'true' }, '›')))),
       formCreation('Nouveau profil')));
   }
 
   function pageAccueil() {
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
     const msg = S.sauv.message; S.sauv.message = null;
-    return el('div', {}, el('h1', {}, 'Bonjour ' + nom), bandeauRappel(ctx()), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
-      blocAccueilEvenements(ctx()),
+    return el('div', { class: 'page-accueil' }, el('h1', { class: 'pour-lecteur' }, 'Bonjour ' + nom), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
+      blocAccueilEvenements(ctx(), bandeauRappel(ctx())),
       el('p', { class: 'note' }, el('button', { class: 'lien', 'data-id': 'vers-inventaire', onclick: () => aller('inventaire') }, 'Voir mon inventaire')));
   }
   function pageAttente(route) {
@@ -239,8 +244,8 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   }
   function ecranApp() {
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, db, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
-    // En-tête photo (4g-0.51) : partout sauf sur l'Accueil (inchangé) et la feuille à imprimer. Rien n'est collé : il disparaît au défilement.
-    const sansEntete = S.route === 'accueil' || (S.route === 'evenements' && S.evt.impression);
+    // En-tête photo (4g-0.51) : partout sauf sur la feuille à imprimer ; l'Accueil a le sien, plus grand (4g-0.70). Rien n'est collé : il disparaît au défilement.
+    const sansEntete = S.route === 'evenements' && S.evt.impression;
     dessiner(sansEntete ? el('main', {}, enteteProfil(), bandeau(), page)
       : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), enteteProfil(), bandeau(), page), barre());
     majEcran();

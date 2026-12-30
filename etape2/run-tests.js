@@ -79,6 +79,7 @@ import './tests/lot-e2a.test.js';
 import './tests/lot-e2b.test.js';
 import './tests/habillage-f1.test.js';
 import './tests/habillage-f2.test.js';
+import './tests/habillage-g.test.js';
 import { lancer } from './tests/harnais.js';
 const ok = await lancer();
 process.exit(ok ? 0 : 1);

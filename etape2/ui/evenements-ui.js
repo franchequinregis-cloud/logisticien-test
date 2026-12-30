@@ -579,29 +579,60 @@ function pageFormulaire(ctx) {
     bandeau);
 }
 
-// ---------- Accueil ----------
-export function blocAccueilEvenements(ctx) {
+// ---------- Accueil (4g-0.70, planche 1) ----------
+// « Dim. 14 févr. · 8 h 30 » ; l'année seulement si ce n'est pas l'année en cours ; plusieurs jours : « → 16 févr. ».
+export function texteDateAccueil(e, aujourdhui) {
+  const court = (iso) => { const x = jour(iso); return x.getUTCDate() + ' ' + MOIS[x.getUTCMonth()] + (iso.slice(0, 4) !== aujourdhui.slice(0, 4) ? ' ' + iso.slice(0, 4) : ''); };
+  let t = JOURS[jour(e.date_debut).getUTCDay()] + ' ' + court(e.date_debut);
+  if (e.date_fin && e.date_fin !== e.date_debut) return t + ' → ' + court(e.date_fin);
+  return e.heure_debut ? t + ' ·\u00a0' + heureCourte(e.heure_debut).replace(/ /g, '\u00a0') : t;
+}
+export function blocAccueilEvenements(ctx, rappel = null) {
   const { el, S } = ctx; const sports = ctx.donnees.sports || [];
-  const a = V.accueilEvenements(S.etat, ctx.outils.aujourdhui());
-  const ouvrir = (e, id, classe = 'ligne') => el('button', { class: classe, 'data-id': id, onclick: () => ctx.versEvenement(e.id) },
-    ...[avecPhoto(ctx, e, id + '-photo', [el('span', { class: 'article-nom' }, e.nom), el('br'), el('span', { class: 'note' }, texteDates(e))])].flat());
-  const creer = el('button', { class: a.principal ? 'sec' : null, 'data-id': 'creer-evenement', onclick: () => ctx.versNouvelEvenement() }, 'Créer un événement');
+  const aujourdhui = ctx.outils.aujourdhui();
+  const a = V.accueilEvenements(S.etat, aujourdhui);
+  // Photo avec la pastille du sport ; sans photo, la silhouette du sport dans le cadre (planche 18).
+  const image = (e, dataId) => {
+    const premier = e.sport_ids[0];
+    return el('span', { class: 'acc-image' },
+      aUnePhoto(e) ? vignetteEvenement(ctx, e, dataId, 'vignette evt acc') : el('span', { class: 'sans-photo' }, premier ? el('img', { src: silhouetteSport(premier), alt: nomsSports(e, sports).join(', ') }) : null),
+      aUnePhoto(e) && premier ? el('img', { class: 'acc-sport', src: imageSport(premier), alt: nomsSports(e, sports).join(', ') }) : null);
+  };
+  const ligne = (e, id, statut) => el('button', { class: 'ligne acc-ligne', 'data-id': id, onclick: () => ctx.versEvenement(e.id) },
+    image(e, id + '-photo'),
+    el('span', { class: 'evt-texte' }, el('span', { class: 'article-nom' }, e.nom), el('span', { class: 'note' }, texteDateAccueil(e, aujourdhui))),
+    statut, el('span', { class: 'acc-chevron', 'aria-hidden': 'true' }, '›'));
+  const creer = el('button', { class: 'creer-evt', 'data-id': 'creer-evenement', onclick: () => ctx.versNouvelEvenement() }, el('span', { class: 'plus', 'aria-hidden': 'true' }, '+ '), 'Créer un événement');
+  const principal = () => {
+    const e = a.principal;
+    const p = V.progressionEvenement(S.etat, e.id); const st = statutEvenement(S.etat, e.id);
+    const charge = texteChargementStatut(st);
+    return el('section', { class: 'carte acc-principal', 'data-id': 'accueil-evenement' }, el('h2', { class: 'pour-lecteur' }, a.enCours ? 'Événement en cours' : 'Prochain événement'),
+      el('button', { class: 'ligne acc-tete', 'data-id': 'accueil-principal', onclick: () => ctx.versEvenement(e.id) },
+        image(e, 'accueil-photo'),
+        el('span', { class: 'evt-texte' },
+          badgeStatut(el, st.statut, 'accueil-statut'),
+          el('span', { class: 'article-nom' }, e.nom),
+          el('span', { class: 'note' }, texteDateAccueil(e, aujourdhui)),
+          e.lieu ? el('span', { class: 'note' }, e.lieu) : null,
+          charge ? el('span', { class: 'note', 'data-id': 'accueil-chargement' }, charge) : null,
+          el('span', { class: p.requis ? 'pour-lecteur' : 'note', 'data-id': 'accueil-progression' }, texteProgression(p))),
+        p.requis ? el('span', { class: 'acc-anneau' + (st.statut === 'pret' ? ' plein' : ''), 'aria-hidden': 'true', style: '--pct:' + p.pourcentage },
+          el('span', {}, p.pourcentage + ' %', el('small', {}, p.coche + ' / ' + p.requis))) : null),
+      el('button', { class: 'acc-preparer', 'data-id': 'accueil-preparation', onclick: () => ctx.versEvenement(e.id, 'checklists') }, 'Ouvrir la préparation ›'));
+  };
+  // Le rappel de sauvegarde suit les lignes, avant le lien : il doit rester visible sans défiler (planche 1).
   return [
-    a.principal ? el('section', { class: 'carte', 'data-id': 'accueil-evenement' }, el('h2', {}, a.enCours ? 'Événement en cours' : 'Prochain événement'),
-      el('button', { class: 'ligne', 'data-id': 'accueil-principal', onclick: () => ctx.versEvenement(a.principal.id) },
-        ...[avecPhoto(ctx, a.principal, 'accueil-photo', [
-        el('span', { class: 'article-nom' }, a.principal.nom), el('br'),
-        el('span', { class: 'note' }, [texteDates(a.principal), nomsSports(a.principal, sports).join(', ')].filter(Boolean).join(' · ')), el('br'),
-        el('span', { class: 'note', 'data-id': 'accueil-progression' }, texteProgression(V.progressionEvenement(S.etat, a.principal.id))),
-        badgeStatut(el, statutEvenement(S.etat, a.principal.id).statut, 'accueil-statut'),
-        texteChargementStatut(statutEvenement(S.etat, a.principal.id)) ? el('span', { class: 'note', 'data-id': 'accueil-chargement' }, ' · ' + texteChargementStatut(statutEvenement(S.etat, a.principal.id))) : null])].flat()))
+    a.principal ? principal()
       : el('section', { class: 'carte', 'data-id': 'accueil-aucun' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'), creer),
-    a.suivants.length ? el('section', { class: 'carte', 'data-id': 'accueil-suivants' }, el('h2', {}, 'À venir'),
-      a.suivants.slice(0, 3).map((e) => ouvrir(e, 'accueil-suivant-' + e.id)),
+    a.suivants.length ? el('section', { class: 'acc-liste', 'data-id': 'accueil-suivants' }, el('h2', { class: 'titre-icone ic-suivants' }, 'Événements suivants'),
+      a.suivants.slice(0, 3).map((e) => ligne(e, 'accueil-suivant-' + e.id, badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'accueil-statut-' + e.id))),
+      rappel,
       a.suivants.length > 3 ? el('button', { class: 'lien', 'data-id': 'accueil-tous-evenements', onclick: () => ctx.aller('evenements') }, 'Tous les événements (' + a.suivants.length + ' à venir)') : null) : null,
-    a.aCloturer.length ? el('section', { class: 'carte', 'data-id': 'accueil-a-cloturer' }, el('h2', {}, 'À clôturer'),
+    a.suivants.length ? null : rappel,
+    a.aCloturer.length ? el('section', { class: 'acc-liste', 'data-id': 'accueil-a-cloturer' }, el('h2', {}, 'À clôturer'),
       el('p', { class: 'note' }, 'Ces événements sont passés mais pas encore clôturés : leur matériel reste réservé.'),
-      a.aCloturer.map((e) => ouvrir(e, 'accueil-a-cloturer-' + e.id))) : null,
-    a.principal ? el('div', { class: 'ligne-actions' }, creer) : null];
+      a.aCloturer.map((e) => ligne(e, 'accueil-a-cloturer-' + e.id, el('span', { class: 'badge a-cloturer' }, 'À clôturer')))) : null,
+    a.principal ? el('div', { class: 'acc-creer' }, creer) : null];
 }

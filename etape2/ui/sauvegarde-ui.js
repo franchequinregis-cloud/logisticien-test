@@ -82,8 +82,8 @@ export function titreAide(ctx, titre, cle, libelle) {
 // Bouton « Choisir un fichier » (le vrai sélecteur est posé dessus, invisible).
 export const choixFichier = (el, attrs) => el('label', { class: 'choix-fichier' }, 'Choisir un fichier', el('input', { type: 'file', accept: '.json,application/json,.txt', ...attrs }));
 
-// Choix du fichier, aperçu et confirmation : partagé entre le Menu et l'écran de bienvenue (ce dernier sera habillé au lot G).
-function blocRestauration(ctx, apercu, dansMenu = false) {
+// Choix du fichier, aperçu et confirmation : partagé entre le Menu et l'écran de bienvenue (habillé en 4g-0.70).
+function blocRestauration(ctx, apercu) {
   const { el, S } = ctx;
   const V = S.sauv;
   return [V.erreur ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-sauvegarde' }, V.erreur) : null,
@@ -107,7 +107,7 @@ function blocRestauration(ctx, apercu, dansMenu = false) {
           (() => {
             const attrs = { 'aria-label': 'Choisir un fichier de sauvegarde', 'data-id': 'fichier-sauvegarde',
               onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) lireFichierChoisi(ctx, f); } };
-            return dansMenu ? choixFichier(el, attrs) : el('input', { type: 'file', accept: '.json,application/json,.txt', ...attrs });
+            return choixFichier(el, attrs);
           })())];
 }
 
@@ -133,5 +133,5 @@ export function sectionSauvegarde(ctx) {
     el('p', { class: 'note aide-longue', 'data-id': 'aide-sauvegarde' }, 'Le fichier .json contient uniquement les données du profil actif (inventaire, articles personnels, contenants, modèles, événements, documents avec leurs fichiers, photos). Pour en sauvegarder un autre, change d\'abord de profil. Il va dans tes téléchargements : copie-le hors du téléphone (courriel, ordinateur), car si Chrome efface les données du site, tout ce qui est resté sur le téléphone disparaît.'),
     msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde' }, msg) : null,
     el('div', { class: 'restaurer' }, el('h2', {}, 'Restaurer une sauvegarde'),
-      ...blocRestauration(ctx, apercu, true)));
+      ...blocRestauration(ctx, apercu)));
 }
