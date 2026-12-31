@@ -1,6 +1,6 @@
 // Guide pas à pas (4g-0.78) : halo sur l'élément à toucher, bulle avec une seule consigne, « Quitter » toujours visible.
 // La bulle se place à l'opposé de l'élément visé. Son état est rangé par profil dans « meta » (hors sauvegarde).
-import { demarrerGuide, evenementEssai, modeleEssai, nbGestes, prochainGeste } from '../src/guide.js';
+import { demarrerGuide, evenementEssai, modeleEssai, nbGestes, prochainGeste, sacEssai } from '../src/guide.js';
 
 const cleMeta = (profilId) => 'guide_' + profilId;
 const PAUSE_SAISIE = 1500; // un nom est considéré écrit quand on quitte le champ, ou après cette pause (fermer le clavier ne quitte pas le champ)
@@ -29,6 +29,7 @@ export function creerGuide(ctx) {
     const { S, donnees } = ctx();
     return {
       route: S.route, detail: S.evt.detail, trouver,
+      attribut: (id, nom) => { const n = trouver(id); return !n ? null : n.getAttribute ? n.getAttribute(nom) : n.attrs[nom]; },
       edition: S.mod.edition, modeleChoisi: ((S.evt.cl && S.evt.cl.modele && S.evt.cl.modele.choisi) || {}).id || null,
       nomSport: (id) => ((donnees.sports || []).find((x) => x.id === id) || {}).nom || '',
       valeur: (id) => String((trouver(id) || {}).value || ''),
@@ -73,11 +74,13 @@ export function creerGuide(ctx) {
     const { S, el } = ctx();
     if (!g || !g.actif || !S.etat || S.etat.profilId !== profil || !racine || (S.route === 'evenements' && S.evt.impression)) return effacer();
     let changer = false;
-    const ev = evenementEssai(S.etat, g);
+    const ev = g.parcours === 3 ? null : evenementEssai(S.etat, g);
     if (ev && g.ev !== ev.id) { g = { ...g, ev: ev.id }; changer = true; }
     const modele = g.parcours === 2 ? modeleEssai(S.etat, g) : null;
     if (modele && g.modele !== modele.id) { g = { ...g, modele: modele.id }; changer = true; }
-    const p = g.parcours === 2 ? 2 : 1;
+    const sac = g.parcours === 3 ? sacEssai(S.etat, g) : null;
+    if (sac && g.sac !== sac.id) { g = { ...g, sac: sac.id }; changer = true; }
+    const p = g.parcours || 1;
     const geste = g.fini ? { n: nbGestes(g), cible: null, texte: prochainGeste(S.etat, g, vueEcran()).texte, fini: true } : prochainGeste(S.etat, g, vueEcran());
     if (geste.fini && !g.fini) { g = { ...g, fini: true }; changer = true; }
     const n = eclairer(geste.cible);
@@ -87,12 +90,13 @@ export function creerGuide(ctx) {
       signature = cle;
       hote().replaceChildren(el('div', { class: 'guide-bandeau' + (geste.fini ? ' faite' : ''), role: 'status', 'data-id': 'guide-bandeau', 'data-pos': pos },
         el('div', { class: 'guide-tete' },
-          el('p', { class: 'guide-num', 'data-id': 'guide-num' }, geste.fini ? 'Parcours ' + p + ' terminé' : 'Parcours ' + p + ' · ' + geste.n + ' sur ' + nbGestes(g)),
+          el('p', { class: 'guide-num', 'data-id': 'guide-num' }, geste.fini ? 'Parcours ' + p + ' terminé' : geste.manque ? 'Parcours ' + p : 'Parcours ' + p + ' · ' + geste.n + ' sur ' + nbGestes(g)),
           geste.fini ? null : el('button', { class: 'lien', 'data-id': 'guide-quitter', onclick: quitter }, 'Quitter')),
         el('p', { class: 'guide-texte', 'data-id': 'guide-texte' }, geste.texte),
         fleche ? el('p', { class: 'guide-fleche', 'data-id': 'guide-fleche' }, fleche) : null,
-        geste.fini ? el('div', { class: 'actions' }, p === 1 ? el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(2) }, 'Parcours 2') : null,
-          el('button', { class: p === 1 ? 'sec' : '', 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer')) : null));
+        geste.manque ? el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(2) }, 'Parcours 2')) : null,
+        geste.fini ? el('div', { class: 'actions' }, p < 3 ? el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(p + 1) }, 'Parcours ' + (p + 1)) : null,
+          el('button', { class: p < 3 ? 'sec' : '', 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer')) : null));
     }
     if (changer) await enregistrer();
   }
@@ -110,7 +114,7 @@ export function creerGuide(ctx) {
 
   async function lancer(parcours = 1) {
     const { S, rendre } = ctx();
-    g = demarrerGuide(S.etat, parcours); signature = ''; await enregistrer(); rendre(); await suivre(); ctx().enHaut();
+    g = demarrerGuide(S.etat, parcours, g); signature = ''; await enregistrer(); rendre(); await suivre(); ctx().enHaut();
   }
   // Enchaîner depuis la bulle de fin : « aller » demande confirmation si une saisie est en cours.
   async function versGuide(parcours) { if (ctx().aller('accueil') !== false) await lancer(parcours); }
@@ -140,7 +144,7 @@ export function creerGuide(ctx) {
     };
     return el('section', { class: 'carte', 'data-id': 'guide-aide' }, el('h2', {}, 'Guide pas à pas'),
       el('p', { class: 'note' }, 'C\'est toi qui fais tous les appuis. Commence par le parcours 1.'),
-      el('div', { class: 'actions empile' }, bouton(1, 'Mon premier événement'), bouton(2, 'Mon modèle')));
+      el('div', { class: 'actions empile' }, bouton(1, 'Mon premier événement'), bouton(2, 'Mon modèle'), bouton(3, 'Mon sac et le chargement')));
   }
   return { charger, suivre, brancher, invitation, carteAide };
 }

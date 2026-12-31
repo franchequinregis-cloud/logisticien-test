@@ -197,3 +197,43 @@ test('guide, parcours 2 : les vingt-neuf gestes, puis relançable avec des noms 
   await ecrire(c, 'creation-nom', 'Mon essai'); await c.ui.actualiserGuide();
   vrai(chercher(c.racine, 'guide-texte').textContent.includes('Mon essai 2'), 'nom libre proposé');
 });
+
+async function geste3(c, n, cible) {
+  await c.ui.actualiserGuide();
+  egal(num(c), 'Parcours 3 · ' + n + ' sur 21');
+  const l = marques(c.racine); egal(l.length, 1, 'un seul halo au geste ' + n + ' : ' + l);
+  if (cible) egal(l[0].startsWith(cible) ? cible : l[0], cible, 'geste ' + n);
+  return l[0];
+}
+const cocher = async (c, id) => { const n = chercher(c.racine, id); n.checked = true; await n.declencher('change'); await attendre(); };
+test('guide, parcours 3 : sans événement d’essai, il renvoie au parcours 2', async () => {
+  const c = await ouvrir();
+  await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer-3');
+  await c.ui.actualiserGuide();
+  vrai(chercher(c.racine, 'guide-texte').textContent.includes('parcours 2'));
+  await c.clic('guide-suite'); egal(num(c), 'Parcours 2 · 1 sur 29');
+});
+test('guide, parcours 3 : les vingt et un gestes après le parcours 2', async () => {
+  const c = await ouvrir();
+  await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer-2');
+  await parcours2(c);
+  await c.clic('guide-suite');
+  const toucher = async (n, cible) => c.clic(await geste3(c, n, cible));
+  const saisir = async (n, cible, v, ev) => ecrire(c, await geste3(c, n, cible), v, ev);
+  await toucher(1, 'nav-inventaire'); await toucher(2, 'onglet-contenants'); await toucher(3, 'ouvrir-creation-contenant');
+  await saisir(4, 'nom-nouveau-contenant', 'Sac essai');
+  await geste3(c, 5, 'type-nouveau-contenant');
+  const type = chercher(c.racine, 'type-nouveau-contenant');
+  const option = type.enfants.find((o) => String(o.textContent).includes('Sac de voyage'));
+  await ecrire(c, 'type-nouveau-contenant', option.attrs.value, 'change');
+  await toucher(6, 'creer-contenant'); await toucher(7, 'nav-evenements'); await toucher(8, 'ouvrir-evenement-');
+  await toucher(9, 'onglet-evt-checklists'); await toucher(10, 'prep-ajouter-contenant');
+  await toucher(11, 'prep-ajout-choisir-'); await toucher(12, 'prep-ajout-valider'); await toucher(13, 'prep-deplacer');
+  await cocher(c, await geste3(c, 14, 'sel-')); await cocher(c, await geste3(c, 15, 'sel-'));
+  const sacId = seul(c, 'checklist_contenants')[0].id;
+  await saisir(16, 'sel-destination', sacId, 'change'); await toucher(17, 'sel-deplacer');
+  await toucher(18, 'coche-'); await toucher(18, 'coche-'); await toucher(19, 'coche-');
+  await toucher(20, 'cl-vue-chargement'); await toucher(21, 'charge-contenant-');
+  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 3 terminé');
+  vrai(seul(c, 'checklist_contenants')[0].charge);
+});

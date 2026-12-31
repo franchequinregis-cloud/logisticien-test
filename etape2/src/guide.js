@@ -1,16 +1,40 @@
 // Guide pas à pas (4g-0.78) : un appui à la fois, c'est l'utilisateur qui les fait tous.
 // Logique pure : à partir des données, de la page affichée et des champs visibles, dit QUEL élément toucher maintenant.
-// Rien ici n'écrit ni ne supprime de donnée. Parcours 1 : mon premier événement. Parcours 2 (4g-0.83) : mon modèle.
+// Rien ici n'écrit ni ne supprime de donnée. Parcours 1 : mon premier événement. Parcours 2 (4g-0.83) : mon modèle. Parcours 3 (4g-0.84) : mon sac et le chargement.
 export const NB_GESTES = 17;
 export const NB_GESTES_2 = 29;
+export const NB_GESTES_3 = 21;
 export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Au parcours 2, tu verras comment ne plus avoir à le faire.';
 export const FIN_PARCOURS_2 = 'Ta liste est prête en quelques appuis. Il te reste à cocher, ranger et charger. Tu peux aussi créer un modèle avec « Enregistrer comme modèle » au bas d\'une liste, ou avec « Copier dans Mes modèles » sur un modèle de référence.';
+export const FIN_PARCOURS_3 = 'Tout est chargé. Un modèle contient des articles et des groupes, pas de sacs : tu choisis tes sacs à chaque événement.';
 const CONTENANT = 'C\'est un contenant : il sert à ranger des articles, et l\'application le gère à part. Il ne se coche pas. ';
 const liste = (etat, table) => [...etat.stores[table].values()];
 
-export const demarrerGuide = (etat, parcours = 1) => ({ v: 2, parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id), ev: null,
-  departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: null });
-export const nbGestes = (g) => (g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
+export const demarrerGuide = (etat, parcours = 1, precedent = null) => ({ v: 2, parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id),
+  ev: parcours === 3 ? evenementPourLeSac(etat, precedent) : null,
+  departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: null, departContenants: liste(etat, 'contenants').map((c) => c.id), sac: null });
+export const nbGestes = (g) => (g.parcours === 3 ? NB_GESTES_3 : g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
+// Le parcours 3 se fait sur l'événement du parcours 2, encore neuf : une liste, aucun contenant, rien de coché.
+function neuf(etat, ev) {
+  if (!ev || ev.statut !== 'actif') return false;
+  const cl = liste(etat, 'checklists').find((c) => c.evenement_id === ev.id);
+  if (!cl || liste(etat, 'checklist_contenants').some((c) => c.checklist_id === cl.id)) return false;
+  const ids = new Set(liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id && !estContenant(etat, b.ref)).map((b) => b.id));
+  return ids.size >= 2 && !liste(etat, 'checklist_placements').some((p) => ids.has(p.besoin_id) && p.quantite_cochee > 0);
+}
+function evenementPourLeSac(etat, precedent) {
+  const dernier = precedent && precedent.parcours === 2 && precedent.ev ? etat.lire('evenements', precedent.ev) : null;
+  if (neuf(etat, dernier)) return dernier.id;
+  const autre = liste(etat, 'evenements').reverse().find((e) => /^essai 2/i.test(String(e.nom).trim()) && neuf(etat, e));
+  return autre ? autre.id : null;
+}
+// Le sac d'essai du parcours 3 : le premier contenant créé depuis le lancement.
+export function sacEssai(etat, g) {
+  const sien = g.sac ? etat.lire('contenants', g.sac) : null;
+  if (sien) return sien;
+  const avant = new Set(g.departContenants || []);
+  return liste(etat, 'contenants').find((c) => !avant.has(c.id)) || null;
+}
 // Le modèle d'essai du parcours 2 : le premier créé depuis le lancement.
 export function modeleEssai(etat, g) {
   const sien = g.modele ? etat.lire('modeles_perso', g.modele) : null;
@@ -55,6 +79,7 @@ export function evenementEssai(etat, g) {
 // Renvoie { n, cible (data-id ou null), texte, fini }.
 export function prochainGeste(etat, g, vue) {
   if (g.parcours === 2) return parcours2(etat, g, vue);
+  if (g.parcours === 3) return parcours3(etat, g, vue);
   const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
   const ev = evenementEssai(etat, g);
   if (!ev) return avantEvenement(vue, a, { base: 0, nom: nomLibre(etat, 'evenements', 'Essai 1'), sport: 'Coche ton ou tes sports.', apres: 'D\'autres sports ? Coche-les. Puis touche « Valider ».' });
@@ -178,7 +203,7 @@ function dansLEditeur(etat, vue, E, a) {
     if (!D) return a(14, 'modele-deplacer', 'On va classer. Touche « Déplacer des lignes ».');
     const l = articles.find((x) => nom(x) === 'Bonnet') || articles[articles.length - 1];
     if (!D.sel.size) return a(15, 'depl-case-' + l.id, 'Coche « ' + nom(l) + ' ».');
-    if (D.destination !== '__nouveau') return a(16, 'depl-destination', 'Choisis « Nouveau groupe… ».');
+    if (D.destination !== '__nouveau') return a(16, 'depl-destination', 'Touche « Choisir la destination », puis sélectionne « Nouveau groupe… ».');
     if (!D.nom.trim() || vue.enSaisie('depl-nom')) return a(17, 'depl-nom', 'Écris « Vêtements ».');
     return a(18, 'depl-valider', 'Touche « Déplacer ».');
   }
@@ -210,4 +235,79 @@ function avecLeModele(etat, g, vue, m, a) {
   if (vue.trouver('cl-vue-groupe')) return a(27, 'cl-vue-groupe', 'Touche « Par groupe ».');
   if (vue.trouver('onglet-evt-checklists')) return a(26, 'onglet-evt-checklists', 'Touche « Check-lists ».');
   return a(26, 'nav-evenements', 'Reviens à ton événement : touche « Événements ».');
+}
+
+// ---------- Parcours 3 : mon sac et le chargement ----------
+function parcours3(etat, g, vue) {
+  const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
+  const ev = g.ev ? etat.lire('evenements', g.ev) : null;
+  const cl = ev && ev.statut === 'actif' ? liste(etat, 'checklists').find((c) => c.evenement_id === ev.id) : null;
+  if (!cl) return { n: 1, cible: null, texte: 'Ce parcours utilise l\'événement d\'essai du parcours 2, encore neuf. Fais d\'abord le parcours 2.', fini: false, manque: true };
+  const sac = sacEssai(etat, g);
+  if (!sac) {
+    if (vue.trouver('nom-nouveau-contenant')) {
+      const nom = vue.valeur('nom-nouveau-contenant').trim();
+      const libre = nomLibre(etat, 'contenants', 'Sac essai');
+      const pris = liste(etat, 'contenants').some((c) => c.nom.trim().toLowerCase() === nom.toLowerCase());
+      if (!nom || vue.enSaisie('nom-nouveau-contenant') || pris) return a(4, 'nom-nouveau-contenant', (pris ? 'Ce nom est déjà pris. ' : '') + 'Écris « ' + libre + ' ».');
+      if (!vue.valeur('type-nouveau-contenant')) return a(5, 'type-nouveau-contenant', 'Touche « Choisir… », puis sélectionne « Sac de voyage ou sac de sport ».');
+      return a(6, 'creer-contenant', 'Touche « Créer le contenant ».');
+    }
+    if (vue.route !== 'inventaire') return a(1, 'nav-inventaire', 'Tes sacs se créent ici. Touche « Inventaire ».');
+    if (vue.trouver('ouvrir-creation-contenant')) return a(3, 'ouvrir-creation-contenant', 'Touche « Ajouter un contenant ».');
+    if (vue.trouver('onglet-contenants')) return a(2, 'onglet-contenants', 'Touche « Contenants ».');
+    return a(1, 'nav-inventaire', 'Touche « Inventaire ».');
+  }
+  const cc = liste(etat, 'checklist_contenants').find((c) => c.checklist_id === cl.id && c.contenant_id === sac.id);
+  if (cc && cc.charge) return { n: NB_GESTES_3, cible: null, texte: FIN_PARCOURS_3, fini: true };
+  if (vue.route !== 'evenements') return a(7, 'nav-evenements', 'Touche « Événements ».');
+  if (vue.detail !== ev.id) {
+    if (vue.trouver('ouvrir-evenement-' + ev.id)) return a(8, 'ouvrir-evenement-' + ev.id, 'Ouvre « ' + ev.nom + ' ».');
+    return a(8, vue.trouver('retour-evenements') ? 'retour-evenements' : 'nav-evenements', 'Reviens à la liste des événements.');
+  }
+  if (vue.trouver('confirmation-abandon-evenement')) return a(9, 'confirmer-abandon-evenement', 'Tu n\'as rien à modifier ici : touche « Oui, abandonner ».');
+  if (vue.trouver('evt-nom')) return a(9, 'annuler-formulaire-evenement', 'Rien à modifier ici : touche « Annuler ».');
+  if (!vue.trouver('cl-vue-preparation')) {
+    if (vue.trouver('article-termine')) return a(9, 'article-termine', 'Touche « Terminé ».');
+    if (vue.trouver('modele-retour-liste')) return a(9, 'modele-retour-liste', 'Reviens à la check-list.');
+    if (vue.trouver('onglet-evt-checklists')) return a(9, 'onglet-evt-checklists', 'Touche « Check-lists ».');
+    return a(8, 'retour-evenements', 'Reviens à la liste des événements.');
+  }
+  const enPreparation = !!vue.trouver('prep-ajouter-contenant') || !!vue.trouver('prep-ajout') || !!vue.trouver('hors-plier');
+  if (!cc) {
+    if (vue.trouver('prep-ajout')) {
+      const choix = 'prep-ajout-choisir-' + sac.id;
+      if (vue.trouver(choix) && vue.attribut(choix, 'aria-pressed') !== 'true') return a(11, choix, 'Touche « ' + sac.nom + ' ».');
+      return a(12, 'prep-ajout-valider', 'Touche « Ajouter ».');
+    }
+    if (vue.trouver('prep-ajouter-contenant')) return a(10, 'prep-ajouter-contenant', 'On prend ton sac pour cet événement. Touche « Ajouter un contenant ».');
+    return a(9, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
+  }
+  const besoins = liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id && !estContenant(etat, b.ref));
+  const nom = (p) => (etat.article((besoins.find((b) => b.id === p.besoin_id) || {}).ref || {}) || {}).nom || 'l\'article';
+  const places = liste(etat, 'checklist_placements').filter((p) => besoins.some((b) => b.id === p.besoin_id))
+    .sort((x, y) => (nom(y) === 'Gourde') - (nom(x) === 'Gourde')); // la gourde d'abord
+  const dehors = places.filter((p) => p.checklist_contenant_id !== cc.id);
+  const aCocher = places.filter((p) => p.quantite_cochee < p.quantite);
+  if (dehors.length && aCocher.length) {
+    if (!enPreparation) return a(9, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
+    if (!dehors.some((p) => vue.trouver('sel-' + p.id))) return a(13, 'prep-deplacer', 'Rangeons. Touche « Déplacer des lignes ».');
+    const cochee = (n) => !!n && (n.checked === true || n.hasAttribute('checked'));
+    const i = dehors.findIndex((p) => !cochee(vue.trouver('sel-' + p.id)));
+    if (i >= 0 && vue.trouver('sel-' + dehors[i].id)) return a(nom(dehors[i]) === 'Gourde' ? 14 : 15, 'sel-' + dehors[i].id, 'Coche « ' + nom(dehors[i]) + ' ».');
+    if (vue.valeur('sel-destination') !== cc.id) return a(16, 'sel-destination', 'Touche « Choisir la destination », puis sélectionne « ' + sac.nom + ' ».');
+    return a(17, 'sel-deplacer', 'Touche « Déplacer ».');
+  }
+  if (aCocher.length) {
+    if (vue.trouver('sel-annuler')) return a(18, 'sel-annuler', 'Touche « Annuler ».');
+    if (!enPreparation) return a(18, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
+    const p = aCocher.find((x) => vue.trouver('coche-' + x.id));
+    if (!p) return a(18, 'cc-plier-' + cc.id, 'Ouvre « ' + sac.nom + ' ».');
+    const n = p === places[0] ? 18 : 19;
+    if (p.quantite === 1) return a(n, 'coche-' + p.id, 'Coche « ' + nom(p) + ' ».');
+    if (p.quantite_cochee) return a(n, 'coche-' + p.id, 'Encore une : touche la même case.');
+    return a(n, 'coche-' + p.id, p.quantite === 2 ? 'Deux « ' + nom(p) + ' » : touche la case deux fois, une fois par exemplaire.' : 'Touche la case une fois par exemplaire.');
+  }
+  if (vue.trouver('charge-contenant-' + cc.id)) return a(21, 'charge-contenant-' + cc.id, 'Le sac est dans la voiture ? Coche-le.');
+  return a(20, 'cl-vue-chargement', 'Le sac est prêt. Touche « Chargement ».');
 }
