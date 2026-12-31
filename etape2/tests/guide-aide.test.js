@@ -4,7 +4,7 @@ import { DbMemoire } from '../src/db.js';
 import { monter } from '../ui/app-ui.js';
 import { executer } from '../src/session.js';
 import * as Ops from '../src/operations.js';
-import { SUJETS_AIDE } from '../ui/aide-ui.js';
+import { RUBRIQUES } from '../ui/aide-ui.js';
 import { reinitialiserIds } from '../src/ids.js';
 import { bibliotheque, modelesReference, sports } from './donnees.js';
 import { fauxDocument, chercher, nouvelleRacine, attendre } from './faux-dom.js';
@@ -20,19 +20,43 @@ async function ouvrir() {
   return c;
 }
 
-test('aide : quinze sujets, chacun avec « Bon à savoir », identifiants distincts', () => {
-  egal(SUJETS_AIDE.length, 15);
-  egal(new Set(SUJETS_AIDE.map((s) => s.id)).size, 15);
-  for (const s of SUJETS_AIDE) vrai(s.bon.length > 0, s.id);
+const TOUTES = RUBRIQUES.flatMap((r) => r.fiches);
+const taper = async (c, v) => { const n = chercher(c.racine, 'aide-recherche'); n.value = v; await n.declencher('input'); };
+const vue = (c, id) => !chercher(c.racine, id).hidden;
+const visibles = (c) => RUBRIQUES.flatMap((r) => r.fiches.filter((f) => vue(c, 'aide-rubrique-' + r.id) && vue(c, 'aide-fiche-' + f.id))).map((f) => f.id);
+
+test('aide : des fiches complètes, identifiants distincts', () => {
+  egal(TOUTES.length, 87);
+  egal(new Set(TOUTES.map((f) => f.id)).size, TOUTES.length);
+  for (const f of TOUTES) vrai(f.titre && f.mots && f.texte.length > 0, f.id);
 });
-test('aide : Menu > « Ouvrir l’aide » montre les sujets repliés, puis retour au Menu', async () => {
+test('aide : Menu > « Ouvrir l’aide » montre principes et fiches repliés, puis retour au Menu', async () => {
   const c = await ouvrir();
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
-  for (const s of SUJETS_AIDE) { const d = chercher(c.racine, 'aide-sujet-' + s.id); vrai(d, s.id); vrai(!d.hasAttribute('open'), s.id); }
+  for (const id of ['aide-principes', ...TOUTES.map((f) => 'aide-fiche-' + f.id)]) { const d = chercher(c.racine, id); vrai(d, id); vrai(!d.hasAttribute('open') && !d.hidden, id); }
+  vrai(chercher(c.racine, 'aide-aucun').hidden);
   await c.clic('retour-aide');
   vrai(chercher(c.racine, 'carte-aide'));
   await c.clic('ouvrir-aide'); await c.clic('nav-accueil'); await c.clic('nav-menu');
   vrai(chercher(c.racine, 'carte-aide'), 'le Menu revient sur sa page principale');
+});
+test('aide : la recherche ignore accents et casse, exige tous les mots, cherche aussi les synonymes', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  await taper(c, 'CLOTURER evenement'); vrai(visibles(c).includes('cloturer-l-evenement'));
+  await taper(c, 'whatsapp'); egal(visibles(c), ['partager-ce-modele']); vrai(!vue(c, 'aide-principes'));
+  await taper(c, 'whatsapp gourde'); egal(visibles(c), []); vrai(vue(c, 'aide-aucun'));
+  await taper(c, 'confidentialité'); egal(visibles(c), []); vrai(vue(c, 'aide-principes')); vrai(!vue(c, 'aide-aucun'));
+  await taper(c, 'l’aide'); vrai(visibles(c).includes('ouvrir-l-aide'));
+  await taper(c, 'z'); egal(visibles(c).length, TOUTES.length);
+  await taper(c, 'whatsapp'); await c.clic('aide-recherche-effacer'); egal(visibles(c).length, TOUTES.length);
+});
+test('aide : la recherche repart vide à chaque ouverture (Menu et « ? »)', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await taper(c, 'sac'); await c.clic('retour-aide');
+  await c.clic('ouvrir-aide'); egal(chercher(c.racine, 'aide-recherche').value, ''); egal(visibles(c).length, TOUTES.length);
+  await taper(c, 'sac'); await c.clic('nav-accueil'); await c.clic('aide-rapide');
+  egal(chercher(c.racine, 'aide-recherche').value || '', ''); egal(visibles(c).length, TOUTES.length);
 });
 const faire = async (c, op) => { const r = await executer(c.db, c.ui.S.etat, op(c.ui.S.etat)); vrai(r.ok, r.message); return r; };
 const num = (c) => { const n = chercher(c.racine, 'guide-num'); return n ? n.textContent : null; };
@@ -113,7 +137,7 @@ test('aide « ? » : s’ouvre par-dessus l’écran sans toucher à la saisie, 
   await c.clic('nav-evenements'); await c.clic('nouvel-evenement');
   const nom = chercher(c.racine, 'evt-nom'); nom.value = 'Saisie en cours';
   await c.clic('aide-rapide');
-  vrai(chercher(c.racine, 'aide-volet')); vrai(chercher(c.racine, 'aide-sujet-profils'));
+  vrai(chercher(c.racine, 'aide-volet')); vrai(chercher(c.racine, 'aide-principes'));
   await c.clic('retour-aide');
   egal(chercher(c.racine, 'aide-volet'), null);
   vrai(chercher(c.racine, 'evt-nom') === nom, 'le formulaire n’est pas redessiné');

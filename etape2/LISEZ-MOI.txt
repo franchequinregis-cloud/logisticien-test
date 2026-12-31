@@ -1,14 +1,14 @@
-LOGISTICIEN 4g-0.87 (31/12/2026) : les parcours du guide portent leur nom
+LOGISTICIEN 4g-0.88 (31/12/2026) : l'Aide a sa recherche
 
 CE QUI CHANGE
-- Plus de « Parcours 1 » à l'écran : « Mon premier événement », « Mon modèle », « Mon sac et le chargement ».
-- Dans l'Aide, les trois boutons sont numérotés pour montrer l'ordre.
-- En fin de guide, le bouton de suite dit « Continuer : » suivi du nom.
+- Aide : un champ « Chercher un bouton ou une fonction ».
+- Les 15 anciens sujets sont remplacés par 87 fiches courtes, repliées, rangées par écran.
+- « Les grands principes » et le guide pas à pas restent.
 Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.87 se pose PAR-DESSUS la 0.86.
+Le zip « envoi » 0.88 se pose PAR-DESSUS la 0.87.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -17,7 +17,10 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.87), sur un profil de test
-wv. Aide : les trois boutons sont numérotés et nommés.
-ww. Pendant un parcours, le haut de la bulle dit son nom et tient sur une ligne avec « Quitter ».
-wx. Fin d'un parcours : « Continuer : ... » lance le suivant.
+TEST SUR LE REALME (la version affichée doit être 4g-0.88), sur un profil de test
+wy. Aide : sous le guide, le champ de recherche, puis les grands principes et les fiches repliées.
+wz. Tape « sac » : la liste se réduit, le clavier reste ouvert. Ouvre une fiche. « × » ramène tout.
+xa. Tape « cloturer » (sans accent) : la fiche « Clôturer l'événement » apparaît.
+xb. Tape « xyzw » : « Rien trouvé… ».
+xc. Depuis un formulaire à moitié rempli, « ? », une recherche, « ‹ » : ta saisie est toujours là.
+xd. Relis les fiches : signale un texte faux ou un bouton manquant.

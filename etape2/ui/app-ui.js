@@ -38,7 +38,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     chercherMeteo: (point) => chercherMeteo(point),
     urlFichier: (octets, mime) => URL.createObjectURL(new Blob([octets], { type: mime })), libererUrl: (url) => URL.revokeObjectURL(url), reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, ...outils };
   activerBarres(racine);
-  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', aideMenu: {}, confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true };
+  const S = { etat: null, route: 'accueil', erreur: null, ecran: 'attente', inv: etatInventaireInitial(), mod: etatModelesInitial(), evt: etatEvenementsInitial(), achats: etatAchatsInitial(), sauv: etatSauvegardeInitial(), menuVue: 'principal', aideMenu: {}, confirmProfil: null, renommage: null, suppr: null, info: null, ecranAllume: true, aideQ: '' };
   const veille = creerEcranAllume({ verrou: out.verrouEcran !== undefined ? out.verrouEcran : ((typeof navigator !== 'undefined' && navigator.wakeLock) || null), doc, delai: out.delaiVeille });
   // L'écran reste allumé seulement pendant qu'on coche ou qu'on charge un événement actif (vues « Préparation par contenant » et « Chargement »).
   function majEcran() {
@@ -243,7 +243,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('div', { class: 'ajout-profil' }, champ, el('button', { class: 'sec', 'data-id': 'ajouter-profil', onclick: () => creer(champ.value) }, 'Ajouter un profil'))),
       carteEcran(),
       el('section', { class: 'carte', 'data-id': 'carte-aide' }, el('h2', {}, 'Aide'),
-        el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); enHaut(); } }, 'Ouvrir l\'aide')),
+        el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.aideQ = ''; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); enHaut(); } }, 'Ouvrir l\'aide')),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
         el('div', {}, 'Base : ' + nomBase + ' (données de test)'),

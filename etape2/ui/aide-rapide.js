@@ -24,7 +24,8 @@ export function creerAideRapide(ctx) {
     if (ctx().aller('accueil') !== false) await action();
   }
   function ouvrir() {
-    const { el } = ctx();
+    const { el, S } = ctx();
+    S.aideQ = '';
     element().replaceChildren(el('div', { class: 'aide-volet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Aide', 'data-id': 'aide-volet' },
       pageAide(ctx(), { retour: fermer, libelleRetour: 'Fermer l\'aide', surGuide: versGuide })));
     element().setAttribute('data-ouverte', '1');
