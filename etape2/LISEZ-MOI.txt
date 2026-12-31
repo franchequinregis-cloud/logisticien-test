@@ -1,13 +1,18 @@
-LOGISTICIEN 4g-0.82 (31/12/2026) : le guide ne se bloque plus sur un contenant
+LOGISTICIEN 4g-0.83 (31/12/2026) : parcours 2 du guide, et le contenant expliqué
 
 CE QUI CHANGE
-- Un contenant ajouté pendant le guide ne compte plus comme article. Le guide dit qu'il ne se coche pas et demande un autre article. Rien à supprimer.
-- Le guide n'entoure plus jamais un contenant dans les résultats de recherche.
+- Guide, parcours 2 « Mon modèle » : 29 gestes. Créer un modèle, y classer deux articles, puis le reprendre dans un nouvel événement.
+- On le lance depuis le bouton « ? » ou Menu > Aide, ou avec « Parcours 2 » à la fin du parcours 1.
+- Contenant ajouté pendant le guide : la bulle explique ce que c'est et renvoie à la recherche.
+- Relancé, le guide propose un nom libre (« Mon essai 2 »).
 Base (3) et sauvegarde (6) inchangées.
+
+À SAVOIR
+Les essais du guide créent de vrais modèles et événements dans le profil. « Effacer l'essai » n'existe pas encore : fais tes essais sur un profil de test.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.82 se pose PAR-DESSUS la 0.81.
+Le zip « envoi » 0.83 se pose PAR-DESSUS la 0.82.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -16,6 +21,9 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.82)
-vy. Relance le guide ; à la place du 2e article, ajoute un sac : le guide demande un autre article.
-vz. Termine le parcours jusqu'à « Terminé », sans rien supprimer.
+TEST SUR LE REALME (la version affichée doit être 4g-0.83)
+wa. Parcours 1 : à la place du 2e article, ajoute un sac. L'explication s'affiche et le champ de recherche est entouré.
+wb. Fin du parcours 1 : « Parcours 2 » le lance.
+wc. Parcours 2, gestes 1 à 19 (le modèle), avec ton testeur : note où il hésite.
+wd. Gestes 20 à 29 (l'événement et l'ajout du modèle).
+we. En cours de route, touche autre chose : le guide te ramène.

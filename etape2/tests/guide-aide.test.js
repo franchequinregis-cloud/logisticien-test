@@ -92,7 +92,7 @@ test('guide : les dix-sept gestes, en touchant à chaque fois l’élément surl
   egal(noms, ['Bonnet', 'Gourde']);
   await c.clic('guide-terminer'); egal(num(c), null);
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
-  egal(chercher(c.racine, 'guide-lancer').textContent, 'Recommencer', 'toujours relançable');
+  egal(chercher(c.racine, 'guide-lancer').textContent, 'Recommencer : Mon premier événement', 'toujours relançable');
   await c.clic('guide-lancer'); await geste(c, 1, 'nav-evenements');
 });
 test('guide : un appui ailleurs ne bloque rien, le halo ramène ; « Quitter » éteint tout', async () => {
@@ -142,11 +142,58 @@ test('guide : un contenant ajouté ne compte pas comme article et ne bloque pas 
   };
   await premier('gourde'); await premier('sac de voyage');
   egal(num(c), 'Parcours 1 · 11 sur 17');
-  vrai(chercher(c.racine, 'guide-texte').textContent.startsWith('Un contenant ne se coche pas.'));
+  vrai(chercher(c.racine, 'guide-texte').textContent.startsWith('C\'est un contenant : il sert à ranger des articles'));
   await premier('bonnet');
   await geste(c, 13, 'article-termine'); await c.clic('article-termine');
   await c.clic('cl-vue-preparation'); await c.clic('hors-plier');
   await c.clic(await geste(c, 16)); await c.clic(await geste(c, 17));
   await c.ui.actualiserGuide();
   egal(num(c), 'Parcours 1 terminé');
+});
+
+// Parcours 2 : on n'agit que sur l'élément surligné.
+async function geste2(c, n, cible) {
+  await c.ui.actualiserGuide();
+  egal(num(c), 'Parcours 2 · ' + n + ' sur 29');
+  const l = marques(c.racine); egal(l.length, 1, 'un seul halo au geste ' + n + ' : ' + l);
+  if (cible) egal(l[0].startsWith(cible) ? cible : l[0], cible, 'geste ' + n);
+  return l[0];
+}
+async function parcours2(c, nomModele = 'Mon essai', nomEvt = 'Essai 2') {
+  const toucher = async (n, cible) => c.clic(await geste2(c, n, cible));
+  const saisir = async (n, cible, v, ev) => ecrire(c, await geste2(c, n, cible), v, ev);
+  await toucher(1, 'nav-modeles'); await toucher(2, 'nouveau-modele');
+  await saisir(3, 'creation-nom', nomModele); await saisir(4, 'creation-sport', 'trail', 'change');
+  await toucher(5, 'creer-modele'); await toucher(6, 'ajouter-article-libre');
+  await saisir(7, 'recherche-article', 'gourde'); await toucher(8, 'ajouter-bibliotheque:');
+  await saisir(9, 'recherche-article', 'bonnet'); await toucher(10, 'ajouter-bibliotheque:');
+  await toucher(11, 'terminer-ajout'); await toucher(12, 'ligne-nom-'); await toucher(13, 'qte-plus-');
+  await toucher(14, 'modele-deplacer');
+  const caseB = chercher(c.racine, await geste2(c, 15, 'depl-case-')); caseB.checked = true; await caseB.declencher('change'); await attendre();
+  await saisir(16, 'depl-destination', '__nouveau', 'change'); await saisir(17, 'depl-nom', 'Vêtements');
+  await toucher(18, 'depl-valider'); await toucher(19, 'valider-modele');
+  await toucher(20, 'nav-evenements'); await toucher(21, 'nouvel-evenement');
+  await saisir(22, 'evt-nom', nomEvt); await saisir(23, 'evt-date-debut', '2027-01-10', 'change');
+  await geste2(c, 24, 'evt-sports-rubrique');
+  const sport = chercher(c.racine, 'evt-sport-trail'); sport.checked = true; await sport.declencher('change'); await attendre();
+  await toucher(25, 'valider-evenement'); await toucher(26, 'onglet-evt-checklists'); await toucher(27, 'cl-ajouter-modele');
+  await toucher(28, 'modele-choisir-perso-'); await toucher(29, 'modele-ajouter');
+  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 2 terminé');
+}
+test('guide, parcours 2 : les vingt-neuf gestes, puis relançable avec des noms libres', async () => {
+  const c = await ouvrir();
+  await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer-2');
+  await parcours2(c);
+  const m = seul(c, 'modeles_perso')[0];
+  egal(m.groupes.flatMap((g) => g.lignes).length, 2);
+  vrai(m.groupes.some((g) => g.nom === 'Vêtements'));
+  egal(seul(c, 'checklist_besoins').length, 2);
+  await c.clic('guide-terminer'); await c.clic('nav-menu');
+  if (!chercher(c.racine, 'guide-lancer-2')) await c.clic('ouvrir-aide');
+  await c.clic('guide-lancer-2');
+  await c.clic(await geste2(c, 1, 'nav-modeles'));
+  if (chercher(c.racine, 'retour-modeles')) await c.clic(await geste2(c, 1, 'retour-modeles'));
+  await c.clic(await geste2(c, 2, 'nouveau-modele'));
+  await ecrire(c, 'creation-nom', 'Mon essai'); await c.ui.actualiserGuide();
+  vrai(chercher(c.racine, 'guide-texte').textContent.includes('Mon essai 2'), 'nom libre proposé');
 });

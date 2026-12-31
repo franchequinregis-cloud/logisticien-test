@@ -1,11 +1,47 @@
 // Guide pas à pas (4g-0.78) : un appui à la fois, c'est l'utilisateur qui les fait tous.
 // Logique pure : à partir des données, de la page affichée et des champs visibles, dit QUEL élément toucher maintenant.
-// Rien ici n'écrit ni ne supprime de donnée. Parcours 1 : mon premier événement.
+// Rien ici n'écrit ni ne supprime de donnée. Parcours 1 : mon premier événement. Parcours 2 (4g-0.83) : mon modèle.
 export const NB_GESTES = 17;
-export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Le parcours « modèle », qui t\'évitera de le refaire, arrive ensuite.';
+export const NB_GESTES_2 = 29;
+export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Au parcours 2, tu verras comment ne plus avoir à le faire.';
+export const FIN_PARCOURS_2 = 'Ta liste est prête en quelques appuis. Il te reste à cocher, ranger et charger. Tu peux aussi créer un modèle avec « Enregistrer comme modèle » au bas d\'une liste, ou avec « Copier dans Mes modèles » sur un modèle de référence.';
+const CONTENANT = 'C\'est un contenant : il sert à ranger des articles, et l\'application le gère à part. Il ne se coche pas. ';
 const liste = (etat, table) => [...etat.stores[table].values()];
 
-export const demarrerGuide = (etat) => ({ v: 2, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id), ev: null });
+export const demarrerGuide = (etat, parcours = 1) => ({ v: 2, parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id), ev: null,
+  departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: null });
+export const nbGestes = (g) => (g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
+// Le modèle d'essai du parcours 2 : le premier créé depuis le lancement.
+export function modeleEssai(etat, g) {
+  const sien = g.modele ? etat.lire('modeles_perso', g.modele) : null;
+  if (sien) return sien;
+  const avant = new Set(g.departModeles || []);
+  return liste(etat, 'modeles_perso').find((m) => !avant.has(m.id)) || null;
+}
+// « Mon essai », puis « Mon essai 2 »… : on peut relancer le guide sans buter sur un nom déjà pris.
+function nomLibre(etat, table, base) {
+  const pris = new Set(liste(etat, table).map((x) => String(x.nom).trim().toLowerCase()));
+  if (!pris.has(base.toLowerCase())) return base;
+  let i = 2; while (pris.has((base + ' ' + i).toLowerCase())) i += 1;
+  return base + ' ' + i;
+}
+const estContenant = (etat, ref) => !!(etat.article(ref) || {}).peut_etre_contenant;
+
+// Deux articles à ajouter (gourde puis bonnet), dans une check-list comme dans un modèle.
+// p : { nArticles, refs (déjà présentes), contenant, champ, prefixe, n: [n° de la gourde, n° du bonnet], fin: n° de « Terminé », boutonFin }.
+function deuxArticles(vue, a, p) {
+  if (p.nArticles >= 2) return a(p.fin, p.boutonFin, 'Deux articles, c\'est assez. Touche « Terminé ».');
+  const nom = p.nArticles ? 'bonnet' : 'gourde';
+  const n = p.n[p.nArticles];
+  const saisie = vue.valeur(p.champ).trim();
+  const bouton = vue.suggestion(nom, p.prefixe);
+  const dejaLa = bouton && p.refs.some((r) => bouton.endsWith(':' + r.id));
+  // Après un contenant, on renvoie à la recherche plutôt que d'entourer un autre résultat au hasard.
+  const chercherAilleurs = p.contenant && !saisie.toLowerCase().includes(nom);
+  if (!chercherAilleurs && saisie.length >= 3 && bouton && !dejaLa) return a(n + 1, bouton, 'Touche « Ajouter ».');
+  return a(n, p.champ, (p.contenant ? CONTENANT : '') + (p.nArticles || p.contenant ? 'Efface, puis écris' : 'Écris') + ' « ' + nom + ' ».');
+}
+
 
 // L'événement d'essai : le premier actif créé depuis le lancement.
 export function evenementEssai(etat, g) {
@@ -18,15 +54,17 @@ export function evenementEssai(etat, g) {
 // vue : { route, detail, trouver(id), premier(prefixe), valeur(id), coche(prefixe), enSaisie(id), suggestion(nom) }.
 // Renvoie { n, cible (data-id ou null), texte, fini }.
 export function prochainGeste(etat, g, vue) {
+  if (g.parcours === 2) return parcours2(etat, g, vue);
   const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
   const ev = evenementEssai(etat, g);
-  if (!ev) return avantEvenement(vue, a);
+  if (!ev) return avantEvenement(vue, a, { base: 0, nom: nomLibre(etat, 'evenements', 'Essai 1'), sport: 'Coche ton ou tes sports.', apres: 'D\'autres sports ? Coche-les. Puis touche « Valider ».' });
 
   const cl = liste(etat, 'checklists').find((c) => c.evenement_id === ev.id);
   const lignes = cl ? liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id) : [];
   // Un contenant ne se coche pas : il ne compte pas parmi les deux articles d'essai (4g-0.82).
   const besoins = lignes.filter((b) => !(etat.article(b.ref) || {}).peut_etre_contenant);
-  const avis = lignes.length > besoins.length ? 'Un contenant ne se coche pas. ' : '';
+  const contenant = lignes.length > besoins.length;
+  const avis = contenant ? CONTENANT : '';
   const ids = new Set(besoins.map((b) => b.id));
   const places = liste(etat, 'checklist_placements').filter((p) => ids.has(p.besoin_id));
   const coches = places.filter((p) => p.quantite_cochee >= p.quantite).length;
@@ -44,13 +82,7 @@ export function prochainGeste(etat, g, vue) {
 
   // Deux articles d'abord.
   if (vue.trouver('article-recherche')) {
-    if (besoins.length >= 2) return a(13, 'article-termine', 'Deux articles, c\'est assez. Touche « Terminé ».');
-    const nom = besoins.length ? 'bonnet' : 'gourde';
-    const bouton = vue.suggestion(nom);
-    const q = vue.valeur('article-recherche').trim();
-    const dejaLa = bouton && lignes.some((b) => bouton.endsWith(':' + b.ref.id));
-    if (q.length >= 3 && bouton && !dejaLa) return a(besoins.length ? 12 : 10, bouton, 'Touche « Ajouter ».');
-    return a(besoins.length ? 11 : 9, 'article-recherche', avis + (lignes.length ? 'Efface, puis écris' : 'Écris') + ' « ' + nom + ' ».');
+    return deuxArticles(vue, a, { nArticles: besoins.length, refs: lignes.map((x) => x.ref), contenant, champ: 'article-recherche', prefixe: 'article-ajouter-', n: [9, 11], fin: 13, boutonFin: 'article-termine' });
   }
   if (!vue.trouver('cl-vue-groupe')) {
     if (vue.trouver('modele-retour-liste')) return a(8, 'modele-retour-liste', 'Reviens à la check-list.');
@@ -74,15 +106,108 @@ export function prochainGeste(etat, g, vue) {
   return a(15, sac ? 'cc-plier-' + sac.checklist_contenant_id : null, 'Ouvre le contenant.');
 }
 
-function avantEvenement(vue, a) {
-  if (vue.trouver('confirmation-abandon-evenement')) return a(3, 'continuer-evenement', 'Touche « Continuer à modifier ».');
+// Créer un événement : mêmes gestes dans les parcours 1 (base 0) et 2 (base 19).
+function avantEvenement(vue, a, t) {
+  const n = (i) => t.base + i;
+  if (vue.trouver('confirmation-abandon-evenement')) return a(n(3), 'continuer-evenement', 'Touche « Continuer à modifier ».');
   if (vue.trouver('evt-nom')) {
-    if (!vue.valeur('evt-nom').trim() || vue.enSaisie('evt-nom')) return a(3, 'evt-nom', 'Écris un nom, par exemple « Essai 1 ».');
-    if (!vue.valeur('evt-date-debut')) return a(4, 'evt-date-debut', 'Choisis une date.');
-    if (!vue.coche('evt-sport-')) return a(5, 'evt-sports-rubrique', 'Coche ton ou tes sports.');
-    return a(6, 'valider-evenement', 'D\'autres sports ? Coche-les. Puis touche «\u00a0Valider\u00a0».');
+    if (!vue.valeur('evt-nom').trim() || vue.enSaisie('evt-nom')) return a(n(3), 'evt-nom', 'Écris un nom, par exemple « ' + t.nom + ' ».');
+    if (!vue.valeur('evt-date-debut')) return a(n(4), 'evt-date-debut', 'Choisis une date.');
+    if (!vue.coche('evt-sport-')) return a(n(5), 'evt-sports-rubrique', t.sport);
+    return a(n(6), 'valider-evenement', t.apres);
   }
-  if (vue.route === 'evenements' && vue.trouver('nouvel-evenement')) return a(2, 'nouvel-evenement', 'Touche « Créer un événement ».');
-  if (vue.route === 'evenements' && vue.trouver('retour-evenements')) return a(1, 'retour-evenements', 'Reviens à la liste des événements.');
-  return a(1, 'nav-evenements', 'Touche « Événements ».');
+  if (vue.route === 'evenements' && vue.trouver('nouvel-evenement')) return a(n(2), 'nouvel-evenement', 'Touche « Créer un événement ».');
+  if (vue.route === 'evenements' && vue.trouver('retour-evenements')) return a(n(1), 'retour-evenements', 'Reviens à la liste des événements.');
+  return a(n(1), 'nav-evenements', t.base ? 'Voyons ce qu\'il t\'apporte. Touche « Événements ».' : 'Touche « Événements ».');
+}
+
+// ---------- Parcours 2 : mon modèle ----------
+function parcours2(etat, g, vue) {
+  const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
+  const m = modeleEssai(etat, g);
+  const E = vue.edition;
+  if (m && E && E.id === m.id) return dansLEditeur(etat, vue, E, a);
+  const articles = m ? m.groupes.flatMap((x) => x.lignes).filter((l) => !estContenant(etat, l.ref || { source: 'bibliotheque', id: l.article_id })) : [];
+  if (articles.length < 2) {
+    if (vue.trouver('creation-nom')) {
+      if (vue.valeur('creation-depart')) return a(3, 'creation-depart', 'Pour cet essai, choisis « Un modèle vide ».');
+      const nom = vue.valeur('creation-nom').trim();
+      const libre = nomLibre(etat, 'modeles_perso', 'Mon essai');
+      const pris = liste(etat, 'modeles_perso').some((x) => x.nom.trim().toLowerCase() === nom.toLowerCase());
+      if (!nom || vue.enSaisie('creation-nom') || pris) return a(3, 'creation-nom', (pris ? 'Ce nom est déjà pris. ' : '') + 'Écris un nom, par exemple « ' + libre + ' ».');
+      if (!vue.valeur('creation-sport')) return a(4, 'creation-sport', 'Choisis « Trail ».');
+      return a(5, 'creer-modele', 'Touche « Créer le modèle ».');
+    }
+    if (vue.route !== 'modeles') return a(1, 'nav-modeles', 'Un modèle garde ta liste pour les prochaines fois. Touche « Modèles ».');
+    if (m) {
+      if (vue.trouver('modifier-modele')) return a(6, 'modifier-modele', 'Ton modèle n\'est pas fini. Touche « Modifier ».');
+      if (vue.trouver('ouvrir-perso-' + m.id)) return a(6, 'ouvrir-perso-' + m.id, 'Ouvre « ' + m.nom + ' ».');
+    }
+    if (vue.trouver('nouveau-modele')) return a(2, 'nouveau-modele', 'Touche « Nouveau modèle ».');
+    if (vue.trouver('retour-modeles')) return a(1, 'retour-modeles', 'Reviens à la liste des modèles.');
+    if (vue.trouver('onglet-perso')) return a(2, 'onglet-perso', 'Touche « Mes modèles ».');
+    return a(1, 'nav-modeles', 'Touche « Modèles ».');
+  }
+  return avecLeModele(etat, g, vue, m, a);
+}
+
+function dansLEditeur(etat, vue, E, a) {
+  if (vue.trouver('confirmation-abandon')) return a(19, 'continuer-edition', 'Touche « Continuer à modifier ».');
+  const groupes = E.b.groupes;
+  const lignes = groupes.flatMap((x) => x.lignes.map((l) => ({ ...l, groupe: x })));
+  const articles = lignes.filter((l) => !estContenant(etat, l.ref));
+  const contenant = lignes.length > articles.length;
+  if (vue.trouver('recherche-article')) {
+    return deuxArticles(vue, a, { nArticles: articles.length, refs: lignes.map((l) => l.ref), contenant, champ: 'recherche-article', prefixe: 'ajouter-', n: [7, 9], fin: 11, boutonFin: 'terminer-ajout' });
+  }
+  if (articles.length < 2) {
+    if (vue.trouver('depl-annuler')) return a(6, 'modele-deplacer', 'Touche « Terminer le déplacement ».');
+    return a(6, 'ajouter-article-libre', (contenant ? CONTENANT : '') + 'Touche « Ajouter un article ».');
+  }
+  const nom = (l) => (etat.article(l.ref) || {}).nom || '';
+  const groupe = lignes.some((l) => !l.groupe.hors_groupe);
+  const D = E.depl;
+  // Une quantité d'abord (la gourde), puis un classement dans un groupe.
+  if (!groupe && !D && !articles.some((l) => l.quantite >= 2)) {
+    const l = articles.find((x) => nom(x) === 'Gourde') || articles[0];
+    if (vue.trouver('qte-plus-' + l.id)) return a(13, 'qte-plus-' + l.id, 'Il t\'en faut deux. Touche « + ».');
+    if (vue.trouver('ligne-nom-' + l.id)) return a(12, 'ligne-nom-' + l.id, 'Touche « ' + nom(l) + ' » pour la modifier.');
+    return a(12, 'groupe-titre-' + l.groupe.id, 'Ouvre « ' + l.groupe.nom + ' ».');
+  }
+  if (!groupe) {
+    if (!D) return a(14, 'modele-deplacer', 'On va classer. Touche « Déplacer des lignes ».');
+    const l = articles.find((x) => nom(x) === 'Bonnet') || articles[articles.length - 1];
+    if (!D.sel.size) return a(15, 'depl-case-' + l.id, 'Coche « ' + nom(l) + ' ».');
+    if (D.destination !== '__nouveau') return a(16, 'depl-destination', 'Choisis « Nouveau groupe… ».');
+    if (!D.nom.trim() || vue.enSaisie('depl-nom')) return a(17, 'depl-nom', 'Écris « Vêtements ».');
+    return a(18, 'depl-valider', 'Touche « Déplacer ».');
+  }
+  return a(19, 'valider-modele', 'Ton modèle est prêt. Touche « Valider ».');
+}
+
+function avecLeModele(etat, g, vue, m, a) {
+  const sport = vue.nomSport(m.sport_id) || 'Trail';
+  const ev = evenementEssai(etat, g);
+  if (!ev) return avantEvenement(vue, a, { base: 19, nom: nomLibre(etat, 'evenements', 'Essai 2'), sport: 'Coche « ' + sport + ' ».', apres: 'Touche « Valider ».' });
+  const cl = liste(etat, 'checklists').find((c) => c.evenement_id === ev.id);
+  if (cl && liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id).length >= 2) return { n: NB_GESTES_2, cible: null, texte: FIN_PARCOURS_2, fini: true };
+  if (vue.route !== 'evenements') return a(26, 'nav-evenements', 'Reviens à ton événement : touche « Événements ».');
+  if (vue.detail !== ev.id) {
+    if (vue.trouver('ouvrir-evenement-' + ev.id)) return a(26, 'ouvrir-evenement-' + ev.id, 'Ouvre « ' + ev.nom + ' ».');
+    return a(26, vue.trouver('retour-evenements') ? 'retour-evenements' : 'nav-evenements', 'Reviens à la liste des événements.');
+  }
+  if (vue.trouver('confirmation-abandon-evenement')) return a(26, 'confirmer-abandon-evenement', 'Tu n\'as rien à modifier ici : touche « Oui, abandonner ».');
+  if (vue.trouver('evt-nom')) return a(26, 'annuler-formulaire-evenement', 'Rien à modifier ici : touche « Annuler ».');
+  if (vue.trouver('doublons-ajouter')) return a(29, 'doublons-ajouter', 'Touche « Ajouter ».');
+  if (vue.trouver('modele-ajouter')) {
+    if (vue.modeleChoisi === m.id) return a(29, 'modele-ajouter', 'Touche « Ajouter à la check-list ».');
+    return a(28, 'modele-retour-choix', 'Ce n\'est pas ton modèle : touche « Choisir un autre modèle ».');
+  }
+  if (vue.trouver('modele-choisir-perso-' + m.id)) return a(28, 'modele-choisir-perso-' + m.id, 'Touche ton modèle.');
+  if (vue.trouver('modele-onglet-perso')) return a(28, 'modele-onglet-perso', 'Touche « Mes modèles ».');
+  if (vue.trouver('article-termine')) return a(27, 'article-termine', 'Touche « Terminé ».');
+  if (vue.trouver('cl-ajouter-modele')) return a(27, 'cl-ajouter-modele', 'Touche « Ajouter un modèle ».');
+  if (vue.trouver('cl-vue-groupe')) return a(27, 'cl-vue-groupe', 'Touche « Par groupe ».');
+  if (vue.trouver('onglet-evt-checklists')) return a(26, 'onglet-evt-checklists', 'Touche « Check-lists ».');
+  return a(26, 'nav-evenements', 'Reviens à ton événement : touche « Événements ».');
 }
