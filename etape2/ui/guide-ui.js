@@ -111,18 +111,19 @@ export function creerGuide(ctx) {
   function invitation() {
     const { el, S } = ctx();
     if (g || S.etat.stores.evenements.size) return null;
-    return el('section', { class: 'carte', 'data-id': 'guide-invitation' }, el('h2', {}, 'Apprends en le faisant'),
-      el('p', { class: 'note' }, 'Ton premier événement, un appui à la fois. Tu peux arrêter à tout moment.'),
+    return el('section', { class: 'carte guide-phare', 'data-id': 'guide-invitation' }, el('h2', {}, 'Guide pas à pas'),
+      el('p', { class: 'note' }, 'Crée ton premier événement, un appui à la fois. Tu retrouveras ce guide à tout moment avec le bouton « ? », en haut de l\'écran.'),
       el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-commencer', onclick: lancer }, 'Commencer'),
         el('button', { class: 'sec', 'data-id': 'guide-plus-tard', onclick: plusTard }, 'Plus tard')));
   }
   // Aide : toujours relançable, même après une première fois.
-  function carteAide() {
+  // « passer » : depuis le volet d'aide, referme et revient à l'Accueil avant d'agir.
+  function carteAide(passer = null) {
     const { el } = ctx();
     const enCours = !!(g && g.actif && !g.fini);
     return el('section', { class: 'carte', 'data-id': 'guide-aide' }, el('h2', {}, 'Guide pas à pas'),
       el('p', { class: 'note' }, 'Parcours 1 : mon premier événement. C\'est toi qui fais tous les appuis.'),
-      el('button', { 'data-id': 'guide-lancer', onclick: enCours ? () => { ctx().aller('accueil'); } : lancer }, enCours ? 'Reprendre le guide' : g && g.fini ? 'Recommencer' : 'Commencer'));
+      el('button', { 'data-id': 'guide-lancer', onclick: passer ? () => passer(enCours ? () => {} : lancer) : enCours ? () => { ctx().aller('accueil'); } : lancer }, enCours ? 'Reprendre le guide' : g && g.fini ? 'Recommencer' : 'Commencer'));
   }
   return { charger, suivre, brancher, invitation, carteAide };
 }

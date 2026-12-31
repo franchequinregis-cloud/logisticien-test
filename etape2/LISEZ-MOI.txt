@@ -1,13 +1,14 @@
-LOGISTICIEN 4g-0.79 (31/12/2026) : deux retours du testeur sur le guide
+LOGISTICIEN 4g-0.80 (31/12/2026) : bouton d'aide « ? » et invitation au guide
 
 CE QUI CHANGE
-- Accueil d'un profil neuf : « Commencer » est en haut ; « Créer un événement » passe dessous, en clair.
-- Guide, étape du sport : toute la rubrique « Sports » est entourée ; on coche le ou les sports voulus.
+- Un bouton « ? » à gauche du profil ouvre l'Aide par-dessus l'écran. « ‹ » ou le retour du téléphone ramène au même endroit, saisie conservée.
+- Accueil d'un profil neuf : la carte s'appelle « Guide pas à pas », elle est entourée en doré et dit où le retrouver.
+- Sur un écran étroit avec une flèche de retour, le logo disparaît pour laisser la place au titre.
 Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.79 se pose PAR-DESSUS la 0.78.
+Le zip « envoi » 0.80 se pose PAR-DESSUS la 0.79.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -16,6 +17,9 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.79)
-vp. Profil neuf : « Commencer » est le premier bouton, le seul en bleu foncé.
-vq. Étape 5 : la rubrique « Sports » est entourée ; coche deux sports, puis « Valider ».
+TEST SUR LE REALME (la version affichée doit être 4g-0.80)
+vr. Profil neuf : la carte « Guide pas à pas » est entourée en doré.
+vs. Nouvel événement : écris un nom, touche « ? », reviens avec « ‹ » : le nom est toujours là.
+vt. Même essai avec le bouton retour du téléphone.
+vu. Depuis « ? », lance le guide.
+vv. Regarde l'en-tête d'un événement et d'un modèle : rien ne se chevauche.

@@ -123,13 +123,13 @@ export const SUJETS_AIDE = [
     `« Imprimer la check-list » permet aussi d'enregistrer un PDF. Marges « Par défaut », « En-têtes et pieds de page » décoché.`,
     `Menu > « Écran » : il reste allumé pendant la préparation et le chargement, jusqu'à 5 minutes sans toucher.`] }];
 
-export function pageAide(ctx) {
+export function pageAide(ctx, { retour = null, libelleRetour = 'Retour au menu', surGuide = null } = {}) {
   const { el, S } = ctx;
   const riche = (t) => t.split('**').map((m, i) => (i % 2 ? el('strong', {}, m) : m));
   const liste = (tag, titre, textes) => (textes ? [el('h3', {}, titre), el(tag, {}, textes.map((t) => el('li', {}, riche(t))))] : []);
   return el('div', { class: 'page-aide' }, el('h1', {}, 'Aide'),
-    el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-aide', 'aria-label': 'Retour au menu', onclick: () => { S.menuVue = 'principal'; ctx.rendre(); } }, '‹'),
-    ctx.guide.carteAide(),
+    el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-aide', 'aria-label': libelleRetour, onclick: retour || (() => { S.menuVue = 'principal'; ctx.rendre(); }) }, '‹'),
+    ctx.guide.carteAide(surGuide),
     SUJETS_AIDE.map((s) => el('details', { class: 'aide-sujet', 'data-id': 'aide-sujet-' + s.id },
       el('summary', {}, s.titre),
       s.intro ? el('p', {}, s.intro) : null,

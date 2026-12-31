@@ -107,3 +107,24 @@ test('guide : un appui ailleurs ne bloque rien, le halo ramène ; « Quitter » 
   await c.clic('guide-quitter');
   egal(num(c), null); egal(marques(c.racine), []);
 });
+
+test('aide « ? » : s’ouvre par-dessus l’écran sans toucher à la saisie, puis se ferme', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-evenements'); await c.clic('nouvel-evenement');
+  const nom = chercher(c.racine, 'evt-nom'); nom.value = 'Saisie en cours';
+  await c.clic('aide-rapide');
+  vrai(chercher(c.racine, 'aide-volet')); vrai(chercher(c.racine, 'aide-sujet-profils'));
+  await c.clic('retour-aide');
+  egal(chercher(c.racine, 'aide-volet'), null);
+  vrai(chercher(c.racine, 'evt-nom') === nom, 'le formulaire n’est pas redessiné');
+  egal(nom.value, 'Saisie en cours');
+});
+test('aide « ? » : le guide se lance depuis le volet ; pas de bouton sur la page Aide', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-inventaire'); await c.clic('aide-rapide'); await c.clic('guide-lancer');
+  egal(chercher(c.racine, 'aide-volet'), null);
+  egal(c.ui.S.route, 'accueil');
+  await geste(c, 1, 'nav-evenements');
+  await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  egal(chercher(c.racine, 'aide-rapide'), null);
+});

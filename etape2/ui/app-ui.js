@@ -17,6 +17,7 @@ import { chercherMeteo } from '../src/meteo.js';
 import { creerEcranAllume } from './ecran-allume.js';
 import { pageSuppression, etatSuppressionInitial } from './suppression-ui.js';
 import { pageAide } from './aide-ui.js';
+import { creerAideRapide } from './aide-rapide.js';
 import { creerGuide } from './guide-ui.js';
 import { reduirePhoto, ouvrirCadrage, ouvrirCadrageEvenement, libererPhotos } from './photos-ui.js';
 
@@ -63,6 +64,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   const hoteGuide = el('div', { class: 'guide-hote' });
   const guide = creerGuide(() => ctx());
   guide.brancher(racine, doc);
+  const aideRapide = creerAideRapide(() => ctx());
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
   const echec = (e) => { S.erreur = (e && e.message) ? e.message : String(e); rendre(); };
@@ -257,8 +259,10 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     const page = S.route === 'accueil' ? pageAccueil() : S.route === 'menu' ? pageMenu() : S.route === 'inventaire' ? pageInventaire({ el, S, db, ecrire, rendre, outils: out, aller }) : S.route === 'modeles' ? pageModeles(ctx()) : S.route === 'evenements' ? pageEvenements(ctx()) : pageAttente(S.route);
     // En-tête photo (4g-0.51) : partout sauf sur la feuille à imprimer ; l'Accueil a le sien, plus grand (4g-0.70). Rien n'est collé : il disparaît au défilement.
     const sansEntete = S.route === 'evenements' && S.evt.impression;
+    // Pas de « ? » sur la page Aide elle-même.
+    const surAide = S.route === 'menu' && S.menuVue === 'aide';
     dessiner(sansEntete ? el('main', {}, enteteProfil(), bandeau(), page)
-      : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), enteteProfil(), bandeau(), page), hoteGuide, barre());
+      : el('main', { class: 'avec-entete r-' + S.route }, marqueEntete(), el('div', { class: 'entete-droite' }, surAide ? null : aideRapide.bouton(), enteteProfil()), bandeau(), page), hoteGuide, aideRapide.element(), barre());
     guide.suivre().catch(echec);
     majEcran();
   }
