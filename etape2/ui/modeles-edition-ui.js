@@ -51,9 +51,10 @@ export function pageEdition(ctx) {
   const erreur = (cle, m) => { if (m) E.erreurs.set(cle, m); else E.erreurs.delete(cle); };
   const noeudErreur = (cle) => el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-edition-' + cle }, E.erreurs.get(cle) || '');
 
-  // ---------- Boutons du haut et du bas ; bannière FIXE pour la confirmation d'abandon et l'erreur de Valider ----------
+  // ---------- Bannière FIXE : « Valider » / « Annuler » (4g-0.77, une seule paire), confirmation d'abandon et erreur de Valider ----------
   // La bannière est collée au-dessus des onglets : elle reste visible où qu'on soit dans un long modèle (haut ou bas de page).
   const bandeau = el('div', { 'data-id': 'bandeau-edition' });
+  let boutons = null; let cochees = 0; // pendant un déplacement, la barre « Déplacer » prend la place de la nôtre
   const effacerGlobal = () => { if (E.global) { E.global = null; majBarre(); } };
   async function valider() {
     if (E.photo && E.photo.enCours) { E.global = 'Patiente : la photo est en cours de préparation.'; return majBarre(); }
@@ -68,7 +69,8 @@ export function pageEdition(ctx) {
   }
   function majBarre() {
     const confirme = E.abandon || E.quitter;
-    bandeau.setAttribute('class', E.global || confirme ? 'bandeau-fixe' : '');
+    const avecBoutons = boutons && !confirme && !cochees;
+    bandeau.setAttribute('class', avecBoutons ? 'bandeau-fixe barre-formulaire' : E.global || confirme ? 'bandeau-fixe' : '');
     bandeau.replaceChildren(...[
       E.global ? el('div', { class: 'erreur-champ', role: 'alert', 'data-id': 'erreur-edition-globale' }, E.global,
         el('button', { class: 'lien', 'data-id': 'fermer-erreur-edition', onclick: () => { E.global = null; majBarre(); } }, 'OK')) : null,
@@ -76,7 +78,8 @@ export function pageEdition(ctx) {
         ? el('div', { class: 'confirm', 'data-id': 'confirmation-abandon', role: 'alert' }, 'Abandonner les changements non enregistrés ? ',
             el('button', { class: 'danger', 'data-id': 'confirmer-abandon', onclick: () => { const vers = E.quitter; fermerEdition(V, ctx.outils); if (vers) ctx.aller(vers); else ctx.rendre(); } }, 'Oui, abandonner'),
             el('button', { class: 'sec', 'data-id': 'continuer-edition', onclick: () => { E.abandon = false; E.quitter = null; majBarre(); } }, 'Continuer à modifier'))
-        : null].filter(Boolean)); // replaceChildren n'accepte pas null (un navigateur écrirait « null »)
+        : null,
+      avecBoutons ? boutons : null].filter(Boolean)); // replaceChildren n'accepte pas null (un navigateur écrirait « null »)
   }
 
   const photo = champPhoto(ctx, E, { suffixe: 'mod', bouton: 'photo-modele', rapport: RAPPORT_MODELE, alt: 'Photo du modèle', question: 'Retirer la photo de ce modèle ?', aideRepliee: true,
@@ -99,6 +102,7 @@ export function pageEdition(ctx) {
   const majGroupes = () => { cartes.clear(); blocGroupes.replaceChildren(...b.groupes.map(carteGroupe)); };
   function majZone() {
     cartes.clear(); E.repereNoeuds = [];
+    cochees = 0; majBarre();
     const nbLignes = b.groupes.reduce((n, g) => n + g.lignes.length, 0);
     const basculer = nbLignes ? el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'modele-deplacer', 'aria-pressed': E.depl ? 'true' : 'false',
       onclick: () => { E.depl = E.depl ? null : etatDeplacement(); E.ajout = null; E.ligne = null; E.confirmSuppr = null; majZone(); } }, E.depl ? 'Terminer le déplacement' : 'Déplacer des lignes')) : null;
@@ -106,6 +110,7 @@ export function pageEdition(ctx) {
     if (E.depl) return remplir(zone, basculer, zoneDeplacement(el, E.depl, {
       groupes: b.groupes.map((g) => ({ id: g.hors_groupe ? null : g.id, nom: g.nom, lignes: g.lignes.map((l) => ({ id: l.id, nom: nomArticle(l), detail: quantiteTexte(l) })) })),
       surAnnuler: () => { E.depl = null; majZone(); },
+      surSelection: (n) => { cochees = n; majBarre(); },
       surDeplacer: ({ ids, groupe_id, nouveau_nom }) => {
         const r = M.deplacerLignes(b, { ligne_ids: ids, vers_groupe_id: groupe_id === undefined ? null : groupe_id, nouveau_nom: nouveau_nom === undefined ? null : nouveau_nom });
         if (!r.ok) return r.message;
@@ -257,12 +262,9 @@ export function pageEdition(ctx) {
       el('button', { class: 'terminer', 'data-id': 'terminer-ajout', onclick: () => { E.cibleLignes = new Set(A.ajouts || []); E.ajout = null; majZone(); } }, 'Terminé'));
   }
 
-  const barreHaut = el('div', { class: 'actions deux', 'data-id': 'barre-edition' },
+  boutons = el('div', { class: 'actions deux', 'data-id': 'barre-edition' },
     el('button', { 'data-id': 'valider-modele', onclick: valider }, 'Valider'),
     el('button', { class: 'sec', 'data-id': 'annuler-modele', onclick: annuler }, 'Annuler'));
-  const barreBas = el('div', { class: 'actions deux', 'data-id': 'barre-edition-bas' },
-    el('button', { 'data-id': 'valider-modele-bas', onclick: valider }, 'Valider'),
-    el('button', { class: 'sec', 'data-id': 'annuler-modele-bas', onclick: annuler }, 'Annuler'));
   majBarre(); majZone();
   const optionsSport = sports.map((s) => ({ v: s.id, l: s.nom }));
   return el('div', {}, el('h1', {}, 'Modifier le modèle'),
@@ -270,5 +272,5 @@ export function pageEdition(ctx) {
       champTexte(el, b, 'nom', { libelle: 'Nom du modèle', id: 'edit-nom', maxlength: 200, surChangement: effacerGlobal }),
       champSelect(el, b, 'sport_id', optionsSport, { libelle: 'Sport', id: 'edit-sport', surChangement: effacerGlobal }),
       champTexte(el, b, 'description', { libelle: 'Description (facultative)', id: 'edit-description', maxlength: 2000, multiligne: true, surChangement: effacerGlobal })),
-    photo.carte(), barreHaut, zone, barreBas, bandeau);
+    photo.carte(), zone, el('div', { class: 'espace-barre', 'aria-hidden': 'true' }), bandeau);
 }

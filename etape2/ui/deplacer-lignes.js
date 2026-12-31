@@ -5,7 +5,7 @@ const HORS = '__hors'; const NOUVEAU = '__nouveau';
 
 // groupes : [{ id (null = hors groupe), nom, lignes: [{ id, nom, detail }] }].
 // surDeplacer({ ids, groupe_id } ou { ids, nouveau_nom }) renvoie un message d'erreur, ou rien si c'est fait.
-export function zoneDeplacement(el, D, { groupes, surDeplacer, surAnnuler }) {
+export function zoneDeplacement(el, D, { groupes, surDeplacer, surAnnuler, surSelection = () => {} }) {
   const presentes = new Set(groupes.flatMap((g) => g.lignes.map((l) => l.id)));
   for (const id of D.sel) if (!presentes.has(id)) D.sel.delete(id);
   const compte = el('p', { class: 'depl-compte', 'data-id': 'depl-compte' });
@@ -35,6 +35,7 @@ export function zoneDeplacement(el, D, { groupes, surDeplacer, surAnnuler }) {
     const n = D.sel.size;
     compte.textContent = n + ' ligne' + (n > 1 ? 's' : '') + ' sélectionnée' + (n > 1 ? 's' : '');
     barre.setAttribute('class', n ? 'bandeau-fixe' : ''); barre.hidden = !n; espace.hidden = !n;
+    surSelection(n);
   };
   const rangee = (l) => {
     const c = el('input', { type: 'checkbox', checked: D.sel.has(l.id), 'data-id': 'depl-case-' + l.id });

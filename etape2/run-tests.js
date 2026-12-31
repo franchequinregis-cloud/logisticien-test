@@ -11,6 +11,7 @@ import './tests/habillage-h1.test.js';
 import './tests/guide-aide.test.js';
 import './tests/modeles-sans-groupe.test.js';
 import './tests/deplacer-groupes.test.js';
+import './tests/barre-modele-unique.test.js';
 import './tests/barres.test.js';
 import './tests/pictos.test.js';
 import './tests/etape2b.test.js';

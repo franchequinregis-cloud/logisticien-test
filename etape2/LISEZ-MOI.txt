@@ -1,17 +1,14 @@
-LOGISTICIEN 4g-0.76 (30/12/2026) : « Déplacer des lignes » entre groupes
+LOGISTICIEN 4g-0.77 (31/12/2026) : un seul « Valider » / « Annuler » sur « Modifier le modèle »
 
 CE QUI CHANGE
-- Modèles > « Modifier » et Check-lists > « Par groupe » : bouton « Déplacer des lignes ».
-- Coche les articles, puis choisis un groupe, « Hors groupe de matériel » ou « Nouveau groupe… ».
-- Un nom de groupe déjà pris : les lignes vont dans ce groupe, sans doublon.
-- Quantités, coches et rangement dans les sacs ne changent pas. Un groupe vidé reste.
-- Dans un modèle, « Annuler » défait tout tant que tu n'as pas touché « Valider ».
-  Dans « Par groupe », le déplacement est enregistré tout de suite.
+- Les deux boutons sont dans une barre fixe au-dessus du menu, comme sur « Nouvel événement ».
+- La paire du haut et celle de fin de page sont supprimées.
+- Pendant un déplacement, dès qu'une ligne est cochée, la barre « Déplacer » prend leur place.
 Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.76 se pose PAR-DESSUS la 0.75 : mets d'abord la 0.75 si ce n'est pas fait.
+Le zip « envoi » 0.77 se pose PAR-DESSUS la 0.76.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -20,10 +17,8 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.76)
-vb. Modèle avec trois articles : « Déplacer des lignes », coche-en deux, « Nouveau groupe… », « Déplacer ».
-vc. Recommence puis « Annuler » le modèle : rien n'a changé.
-vd. Événement > Check-lists > « Par groupe » : range un article coché et placé dans un sac dans un autre groupe.
-    Il reste coché et dans son sac.
-ve. « Nouveau groupe… » avec le nom d'un groupe existant : pas de deuxième groupe.
-vf. Saisis le nom au clavier : « Déplacer » reste-t-il visible ?
+TEST SUR LE REALME (la version affichée doit être 4g-0.77)
+vg. Modèles > « Modifier » : « Valider » / « Annuler » une seule fois, toujours visibles en défilant.
+vh. « Ajouter un article », clavier ouvert : la recherche et les résultats restent-ils utilisables ?
+vi. « Déplacer des lignes », coche un article : la barre « Déplacer » remplace les deux boutons.
+vj. Change le nom, « Annuler » : la question « Abandonner » s'affiche à leur place.
