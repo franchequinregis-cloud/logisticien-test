@@ -37,8 +37,10 @@ export function creerGuide(ctx) {
         const art = donnees.bib.articles.find((x) => !x.retire && x.nom.toLowerCase() === nom);
         const exact = art && trouver('article-ajouter-bibliotheque:' + art.id) ? 'article-ajouter-bibliotheque:' + art.id : null;
         if (exact) return exact;
-        const premier = tous('article-ajouter-')[0];
-        return premier ? (premier.getAttribute ? premier.getAttribute('data-id') : premier.attrs['data-id']) : null;
+        // Jamais un contenant : il ne se coche pas.
+        const id = (n) => (n.getAttribute ? n.getAttribute('data-id') : n.attrs['data-id']);
+        const article = (x) => { const [source, ref] = x.slice('article-ajouter-'.length).split(':'); return !(S.etat.article({ source, id: ref }) || {}).peut_etre_contenant; };
+        return tous('article-ajouter-').map(id).find(article) || null;
       },
     };
   }

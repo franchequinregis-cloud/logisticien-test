@@ -1,14 +1,13 @@
-LOGISTICIEN 4g-0.81 (31/12/2026) : le bouton « ? » passe sous le profil
+LOGISTICIEN 4g-0.82 (31/12/2026) : le guide ne se bloque plus sur un contenant
 
 CE QUI CHANGE
-- Le bouton « ? » est sous le nom du profil, aligné à droite.
-- L'en-tête retrouve sa place d'avant : logo visible partout, titre de l'Accueil remonté.
-- Un nom long d'événement ou de modèle va à la ligne un peu plus tôt pour laisser la place au bouton.
+- Un contenant ajouté pendant le guide ne compte plus comme article. Le guide dit qu'il ne se coche pas et demande un autre article. Rien à supprimer.
+- Le guide n'entoure plus jamais un contenant dans les résultats de recherche.
 Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.81 se pose PAR-DESSUS la 0.80.
+Le zip « envoi » 0.82 se pose PAR-DESSUS la 0.81.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -17,6 +16,6 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.81)
-vw. Le « ? » est sous le profil, à droite, et ouvre l'Aide.
-vx. Accueil, fiche d'un événement, fiche d'un modèle : le « ? » ne recouvre rien.
+TEST SUR LE REALME (la version affichée doit être 4g-0.82)
+vy. Relance le guide ; à la place du 2e article, ajoute un sac : le guide demande un autre article.
+vz. Termine le parcours jusqu'à « Terminé », sans rien supprimer.

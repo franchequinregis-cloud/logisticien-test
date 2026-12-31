@@ -23,7 +23,10 @@ export function prochainGeste(etat, g, vue) {
   if (!ev) return avantEvenement(vue, a);
 
   const cl = liste(etat, 'checklists').find((c) => c.evenement_id === ev.id);
-  const besoins = cl ? liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id) : [];
+  const lignes = cl ? liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id) : [];
+  // Un contenant ne se coche pas : il ne compte pas parmi les deux articles d'essai (4g-0.82).
+  const besoins = lignes.filter((b) => !(etat.article(b.ref) || {}).peut_etre_contenant);
+  const avis = lignes.length > besoins.length ? 'Un contenant ne se coche pas. ' : '';
   const ids = new Set(besoins.map((b) => b.id));
   const places = liste(etat, 'checklist_placements').filter((p) => ids.has(p.besoin_id));
   const coches = places.filter((p) => p.quantite_cochee >= p.quantite).length;
@@ -45,9 +48,9 @@ export function prochainGeste(etat, g, vue) {
     const nom = besoins.length ? 'bonnet' : 'gourde';
     const bouton = vue.suggestion(nom);
     const q = vue.valeur('article-recherche').trim();
-    const dejaLa = bouton && besoins.some((b) => bouton.endsWith(':' + b.ref.id));
+    const dejaLa = bouton && lignes.some((b) => bouton.endsWith(':' + b.ref.id));
     if (q.length >= 3 && bouton && !dejaLa) return a(besoins.length ? 12 : 10, bouton, 'Touche « Ajouter ».');
-    return a(besoins.length ? 11 : 9, 'article-recherche', (besoins.length ? 'Efface, puis écris' : 'Écris') + ' « ' + nom + ' ».');
+    return a(besoins.length ? 11 : 9, 'article-recherche', avis + (lignes.length ? 'Efface, puis écris' : 'Écris') + ' « ' + nom + ' ».');
   }
   if (!vue.trouver('cl-vue-groupe')) {
     if (vue.trouver('modele-retour-liste')) return a(8, 'modele-retour-liste', 'Reviens à la check-list.');
@@ -56,7 +59,7 @@ export function prochainGeste(etat, g, vue) {
   }
   if (besoins.length < 2) {
     const n = nAjout[besoins.length];
-    if (vue.trouver('cl-ajouter-article')) return a(n, 'cl-ajouter-article', besoins.length ? 'Ajoute un deuxième article : touche « Ajouter un article ».' : 'Touche « Ajouter un article ».');
+    if (vue.trouver('cl-ajouter-article')) return a(n, 'cl-ajouter-article', avis + (besoins.length ? 'Ajoute un deuxième article : touche « Ajouter un article ».' : 'Touche « Ajouter un article ».'));
     if (vue.trouver('cl-deplacer') || vue.trouver('depl-annuler')) return a(n, 'cl-deplacer', 'Touche « Terminer le déplacement ».');
     return a(n, 'cl-vue-groupe', 'Touche « Par groupe ».');
   }

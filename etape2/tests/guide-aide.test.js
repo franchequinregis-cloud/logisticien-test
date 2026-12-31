@@ -128,3 +128,25 @@ test('aide « ? » : le guide se lance depuis le volet ; pas de bouton sur la pa
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
   egal(chercher(c.racine, 'aide-rapide'), null);
 });
+
+test('guide : un contenant ajouté ne compte pas comme article et ne bloque pas le parcours', async () => {
+  const c = await ouvrir();
+  await c.clic('guide-commencer'); await c.clic('nav-evenements'); await c.clic('nouvel-evenement');
+  await ecrire(c, 'evt-nom', 'Essai 1'); await ecrire(c, 'evt-date-debut', '2027-01-09', 'change');
+  const sport = chercher(c.racine, 'evt-sport-trail'); sport.checked = true; await sport.declencher('change'); await attendre();
+  await c.clic('valider-evenement'); await c.clic('onglet-evt-checklists'); await c.clic('cl-ajouter-article');
+  const premier = async (mot) => {
+    await ecrire(c, 'article-recherche', mot);
+    const ids = []; (function lire(n) { if (n.attrs && String(n.attrs['data-id'] || '').startsWith('article-ajouter-')) ids.push(n.attrs['data-id']); for (const e of n.enfants || []) if (e.attrs) lire(e); })(c.racine);
+    await c.clic(ids[0]); await c.ui.actualiserGuide();
+  };
+  await premier('gourde'); await premier('sac de voyage');
+  egal(num(c), 'Parcours 1 · 11 sur 17');
+  vrai(chercher(c.racine, 'guide-texte').textContent.startsWith('Un contenant ne se coche pas.'));
+  await premier('bonnet');
+  await geste(c, 13, 'article-termine'); await c.clic('article-termine');
+  await c.clic('cl-vue-preparation'); await c.clic('hors-plier');
+  await c.clic(await geste(c, 16)); await c.clic(await geste(c, 17));
+  await c.ui.actualiserGuide();
+  egal(num(c), 'Parcours 1 terminé');
+});
