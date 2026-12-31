@@ -1,4 +1,4 @@
-// Bouton « ? » de l'en-tête (4g-0.80) : l'Aide s'ouvre par-dessus l'écran en cours, sans le redessiner.
+// Bouton « ? » de l'en-tête (4g-0.80, sous le profil depuis la 4g-0.81) : l'Aide s'ouvre par-dessus l'écran en cours, sans le redessiner.
 // Rien de ce qui est en train d'être saisi n'est touché ; « ‹ » ou le retour du téléphone ramène au même endroit.
 import { pageAide } from './aide-ui.js';
 

@@ -6,3 +6,7 @@
 - Carte d'invitation : titre « Guide pas à pas », halo doré, mention du bouton « ? ».
 - En-tête : le titre de l'Accueil descend sous les boutons ; logo masqué à 380 px et moins quand il y a une flèche de retour.
 - Non vérifié : realme, Windows/Edge, hors ligne.
+
+## 4g-0.81
+- Bouton placé sous le profil, aligné à droite ; marges de l'en-tête et masquage du logo de la 4g-0.80 retirés.
+- Les titres des fiches gardent une marge à droite : un nom long ne passe plus sous le bouton.
