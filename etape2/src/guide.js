@@ -4,6 +4,7 @@
 export const NB_GESTES = 17;
 export const NB_GESTES_2 = 29;
 export const NB_GESTES_3 = 23;
+export const PRELUDE_3 = 10; // 4g-0.86 : gestes en plus quand il faut refaire un événement neuf
 export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Au parcours 2, tu verras comment ne plus avoir à le faire.';
 export const FIN_PARCOURS_2 = 'Ta liste est prête en quelques appuis. Il te reste à cocher, ranger et charger. Tu peux aussi créer un modèle avec « Enregistrer comme modèle » au bas d\'une liste, ou avec « Copier dans Mes modèles » sur un modèle de référence.';
 export const FIN_PARCOURS_3 = 'Tout est chargé. Un modèle contient des articles et des groupes, pas de sacs : tu choisis tes sacs à chaque événement.';
@@ -18,8 +19,9 @@ export function essaisDe(etat, g) {
   for (const [table, champ] of Object.entries(TABLES_ESSAI)) {
     const ids = new Set((g && g.essais && g.essais[table]) || []);
     const dernier = g && g[champ] ? etat.lire(table, g[champ]) : null;
+    if (table === 'evenements' && g && g.nouvel) ids.add(g.nouvel);
     // Au parcours 3, l'événement est repris du parcours 2 : on ne l'ajoute que s'il porte un nom d'essai.
-    if (dernier && (table !== 'evenements' || g.parcours !== 3 || /^essai/i.test(String(dernier.nom).trim()))) ids.add(dernier.id);
+    if (dernier && (table !== 'evenements' || g.parcours !== 3 || g.prelude || /^essai/i.test(String(dernier.nom).trim()))) ids.add(dernier.id);
     r[table] = [...ids].filter((id) => etat.lire(table, id));
   }
   return r;
@@ -29,10 +31,20 @@ export function listeEssais(etat, g) {
   return Object.entries(essaisDe(etat, g)).flatMap(([table, ids]) => ids.map((id) => ({ table, id, type: types[table], nom: etat.lire(table, id).nom })));
 }
 
-export const demarrerGuide = (etat, parcours = 1, precedent = null) => ({ v: 2, essais: essaisDe(etat, precedent), parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id),
-  ev: parcours === 3 ? evenementPourLeSac(etat, precedent) : null,
-  departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: null, departContenants: liste(etat, 'contenants').map((c) => c.id), sac: null });
-export const nbGestes = (g) => (g.parcours === 3 ? NB_GESTES_3 : g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
+export function demarrerGuide(etat, parcours = 1, precedent = null) {
+  const ev = parcours === 3 ? evenementPourLeSac(etat, precedent) : null;
+  // Sans événement neuf, le parcours 3 en fait créer un avec le modèle d'essai, s'il existe encore.
+  const modele = parcours === 3 && !ev ? modeleDisponible(etat, precedent) : null;
+  return { v: 2, essais: essaisDe(etat, precedent), parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id), ev,
+    departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: modele ? modele.id : null, prelude: !!modele, nouvel: null,
+    departContenants: liste(etat, 'contenants').map((c) => c.id), sac: null };
+}
+export const nbGestes = (g) => (g.parcours === 3 ? NB_GESTES_3 + (g.prelude ? PRELUDE_3 : 0) : g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
+function modeleDisponible(etat, precedent) {
+  const siens = new Set(essaisDe(etat, precedent).modeles_perso);
+  const bon = (m) => m.groupes.flatMap((x) => x.lignes).filter((l) => !estContenant(etat, l.ref || { source: 'bibliotheque', id: l.article_id })).length >= 2;
+  return liste(etat, 'modeles_perso').reverse().find((m) => (siens.has(m.id) || /^mon essai/i.test(String(m.nom).trim())) && bon(m)) || null;
+}
 // Le parcours 3 se fait sur l'événement du parcours 2, encore neuf : une liste, aucun contenant, rien de coché.
 function neuf(etat, ev) {
   if (!ev || ev.statut !== 'actif') return false;
@@ -44,7 +56,7 @@ function neuf(etat, ev) {
 function evenementPourLeSac(etat, precedent) {
   const dernier = precedent && precedent.parcours === 2 && precedent.ev ? etat.lire('evenements', precedent.ev) : null;
   if (neuf(etat, dernier)) return dernier.id;
-  const autre = liste(etat, 'evenements').reverse().find((e) => /^essai 2/i.test(String(e.nom).trim()) && neuf(etat, e));
+  const autre = liste(etat, 'evenements').reverse().find((e) => /^essai [23]/i.test(String(e.nom).trim()) && neuf(etat, e));
   return autre ? autre.id : null;
 }
 // Le sac d'essai du parcours 3 : le premier contenant créé depuis le lancement.
@@ -160,9 +172,9 @@ function avantEvenement(vue, a, t) {
     if (!vue.coche('evt-sport-')) return a(n(5), 'evt-sports-rubrique', t.sport);
     return a(n(6), 'valider-evenement', t.apres);
   }
-  if (vue.route === 'evenements' && vue.trouver('nouvel-evenement')) return a(n(2), 'nouvel-evenement', 'Touche « Créer un événement ».');
+  if (vue.route === 'evenements' && vue.trouver('nouvel-evenement')) return a(n(2), 'nouvel-evenement', (t.neuf || '') + 'Touche « Créer un événement ».');
   if (vue.route === 'evenements' && vue.trouver('retour-evenements')) return a(n(1), 'retour-evenements', 'Reviens à la liste des événements.');
-  return a(n(1), 'nav-evenements', t.base ? 'Voyons ce qu\'il t\'apporte. Touche « Événements ».' : 'Touche « Événements ».');
+  return a(n(1), 'nav-evenements', t.neuf ? t.neuf + 'Touche « Événements ».' : t.base ? 'Voyons ce qu\'il t\'apporte. Touche « Événements ».' : 'Touche « Événements ».');
 }
 
 // ---------- Parcours 2 : mon modèle ----------
@@ -229,10 +241,10 @@ function dansLEditeur(etat, vue, E, a) {
   return a(19, 'valider-modele', 'Ton modèle est prêt. Touche « Valider ».');
 }
 
-function avecLeModele(etat, g, vue, m, a) {
+function avecLeModele(etat, g, vue, m, a, neufTexte = '') {
   const sport = vue.nomSport(m.sport_id) || 'Trail';
   const ev = evenementEssai(etat, g);
-  if (!ev) return avantEvenement(vue, a, { base: 19, nom: nomLibre(etat, 'evenements', 'Essai 2'), sport: 'Coche « ' + sport + ' ».', apres: 'Touche « Valider ».' });
+  if (!ev) return avantEvenement(vue, a, { base: 19, nom: nomLibre(etat, 'evenements', neufTexte ? 'Essai 3' : 'Essai 2'), neuf: neufTexte, sport: 'Coche « ' + sport + ' ».', apres: 'Touche « Valider ».' });
   const cl = liste(etat, 'checklists').find((c) => c.evenement_id === ev.id);
   if (cl && liste(etat, 'checklist_besoins').filter((b) => b.checklist_id === cl.id).length >= 2) return { n: NB_GESTES_2, cible: null, texte: FIN_PARCOURS_2, fini: true };
   if (vue.route !== 'evenements') return a(26, 'nav-evenements', 'Reviens à ton événement : touche « Événements ».');
@@ -259,6 +271,11 @@ function avecLeModele(etat, g, vue, m, a) {
 // ---------- Parcours 3 : mon sac et le chargement ----------
 // 4g-0.85 : l'appui long ne se lit pas dans les données seules. On retient que tout a été coché, puis qu'un article a été ressorti.
 export function majSac(etat, g) {
+  if (g.prelude && !g.ev) {
+    const e = evenementEssai(etat, { ...g, ev: g.nouvel });
+    if (e && neuf(etat, e)) return { ...g, nouvel: e.id, ev: e.id };
+    return e && g.nouvel !== e.id ? { ...g, nouvel: e.id } : g;
+  }
   const sac = sacEssai(etat, g);
   const cc = sac && liste(etat, 'checklist_contenants').find((c) => c.contenant_id === sac.id);
   if (!cc) return g;
@@ -269,7 +286,17 @@ export function majSac(etat, g) {
   if (!tout && g.coches && !g.ressorti) return { ...g, ressorti: true };
   return g;
 }
+// Avec le prélude, les gestes du sac viennent après les dix de l'événement neuf.
 function parcours3(etat, g, vue) {
+  const m = g.prelude && !g.ev && g.modele ? etat.lire('modeles_perso', g.modele) : null;
+  if (m) {
+    const r = avecLeModele(etat, { ...g, ev: g.nouvel }, vue, m, (n, cible, texte) => ({ n: n - 19, cible, texte, fini: false }), 'Il te faut un événement neuf. ');
+    if (!r.fini) return r;
+  }
+  const r = gestesDuSac(etat, g, vue);
+  return g.prelude && !r.manque ? { ...r, n: r.n + PRELUDE_3 } : r;
+}
+function gestesDuSac(etat, g, vue) {
   const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
   const ev = g.ev ? etat.lire('evenements', g.ev) : null;
   const cl = ev && ev.statut === 'actif' ? liste(etat, 'checklists').find((c) => c.evenement_id === ev.id) : null;

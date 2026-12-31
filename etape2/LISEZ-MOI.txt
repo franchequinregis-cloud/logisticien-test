@@ -1,17 +1,16 @@
-LOGISTICIEN 4g-0.85 (31/12/2026) : « Effacer l'essai », l'appui long, et le bouton « ? »
+LOGISTICIEN 4g-0.86 (31/12/2026) : cases de « Effacer l'essai » et parcours 3 relançable
 
 CE QUI CHANGE
-- « Effacer l'essai » : dans la carte du guide (Aide) et à la fin du parcours 3. La liste de ce que le guide a fait créer s'affiche, cochée ; tu décoches ce que tu gardes, puis « Supprimer ». C'est définitif.
-- Parcours 3 : deux gestes en plus (23 au total) pour ressortir une gourde par appui long puis la remettre.
-- Correction : sur la fiche d'un événement, le bouton « ? » était recouvert par le bloc du titre et ne répondait pas.
+- Bulle de fin du parcours 3 : les cases de « Effacer l'essai » répondent au doigt (l'appui passait au travers).
+- Parcours 3 sans événement neuf : il fait créer « Essai 3 » avec ton modèle d'essai, puis continue avec un nouveau sac (33 gestes au lieu de 23). Sans modèle d'essai, il renvoie au parcours 2.
 Base (3) et sauvegarde (6) inchangées.
 
 À SAVOIR
-Les essais faits avec une version précédente ne sont pas tous reconnus : supprime le reste à la main.
+À la relance, le compteur peut sauter de 11 à 13 : l'Inventaire se rouvre déjà sur « Contenants ».
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.85 se pose PAR-DESSUS la 0.84.
+Le zip « envoi » 0.86 se pose PAR-DESSUS la 0.85.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -20,10 +19,8 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.85), sur un profil de test
-wl. Fiche d'un événement : le « ? » ouvre l'Aide.
-wm. Parcours 3, geste 20 : le sac s'est replié, le guide le fait rouvrir puis demande l'appui long. Le testeur y arrive.
-wn. Geste 21 : la gourde est recochée, puis chargement.
-wo. Fin du parcours 3 : « Effacer l'essai » montre les événements, le modèle et le sac. « Annuler » ne supprime rien.
-wp. Décoche le modèle, puis « Supprimer » : le modèle reste, le reste disparaît.
-wq. Crée un vrai événement, puis Aide : il n'est pas proposé à l'effacement.
+TEST SUR LE REALME (la version affichée doit être 4g-0.86), sur un profil de test
+wr. Fin du parcours 3 > « Effacer l'essai » : les cases se cochent et se décochent.
+ws. Décoche le modèle, « Supprimer » : le modèle reste.
+wt. Relance le parcours 3 après l'avoir terminé : il fait créer « Essai 3 » et va jusqu'au bout.
+wu. Sans modèle d'essai (tout effacé) : le parcours 3 renvoie au parcours 2.
