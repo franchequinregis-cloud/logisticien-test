@@ -62,6 +62,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
   const el = (tag, attrs, ...e) => h(doc, tag, attrs, ...e);
   const hoteGuide = el('div', { class: 'guide-hote' });
   const guide = creerGuide(() => ctx());
+  guide.brancher(racine, doc);
   const dessiner = (...noeuds) => { racine.replaceChildren(...noeuds.flat()); };
   const bandeau = () => S.erreur ? el('div', { class: 'erreur', role: 'alert', 'data-id': 'erreur' }, S.erreur) : null;
   const echec = (e) => { S.erreur = (e && e.message) ? e.message : String(e); rendre(); };
@@ -281,5 +282,5 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     });
   }
   rendre();
-  return { demarrer, S, aller };
+  return { demarrer, S, aller, actualiserGuide: () => guide.suivre() };
 }
