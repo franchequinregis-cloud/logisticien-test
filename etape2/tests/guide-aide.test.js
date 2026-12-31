@@ -13,7 +13,7 @@ const donnees = { bib: bibliotheque, references: modelesReference.modeles, sport
 async function ouvrir() {
   reinitialiserIds();
   const c = { racine: nouvelleRacine(), db: new DbMemoire() };
-  c.ui = monter(c.racine, fauxDocument(), { db: c.db, donnees, version: 't', nomBase: 'b', outils: { aujourdhui: () => '2026-12-31' } });
+  c.ui = monter(c.racine, fauxDocument(), { db: c.db, donnees, version: 't', nomBase: 'b', outils: { aujourdhui: () => '2026-12-31', dureeAppuiLong: 15 } });
   await c.ui.demarrer(); await attendre();
   c.clic = async (id) => { const n = chercher(c.racine, id); vrai(n, 'introuvable : ' + id); await n.cliquer(); await attendre(); };
   chercher(c.racine, 'nom-profil').value = 'Régis'; await c.clic('creer-profil');
@@ -200,7 +200,7 @@ test('guide, parcours 2 : les vingt-neuf gestes, puis relançable avec des noms 
 
 async function geste3(c, n, cible) {
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 3 · ' + n + ' sur 21');
+  egal(num(c), 'Parcours 3 · ' + n + ' sur 23');
   const l = marques(c.racine); egal(l.length, 1, 'un seul halo au geste ' + n + ' : ' + l);
   if (cible) egal(l[0].startsWith(cible) ? cible : l[0], cible, 'geste ' + n);
   return l[0];
@@ -213,7 +213,7 @@ test('guide, parcours 3 : sans événement d’essai, il renvoie au parcours 2',
   vrai(chercher(c.racine, 'guide-texte').textContent.includes('parcours 2'));
   await c.clic('guide-suite'); egal(num(c), 'Parcours 2 · 1 sur 29');
 });
-test('guide, parcours 3 : les vingt et un gestes après le parcours 2', async () => {
+test('guide, parcours 3 : les vingt-trois gestes après le parcours 2', async () => {
   const c = await ouvrir();
   await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer-2');
   await parcours2(c);
@@ -233,7 +233,33 @@ test('guide, parcours 3 : les vingt et un gestes après le parcours 2', async ()
   const sacId = seul(c, 'checklist_contenants')[0].id;
   await saisir(16, 'sel-destination', sacId, 'change'); await toucher(17, 'sel-deplacer');
   await toucher(18, 'coche-'); await toucher(18, 'coche-'); await toucher(19, 'coche-');
-  await toucher(20, 'cl-vue-chargement'); await toucher(21, 'charge-contenant-');
+  const gourdes = chercher(c.racine, await geste3(c, 20, 'coche-'));
+  await gourdes.declencher('pointerdown'); await new Promise((r) => setTimeout(r, 60)); await attendre();
+  await toucher(21, 'coche-');
+  await toucher(22, 'cl-vue-chargement'); await toucher(23, 'charge-contenant-');
   await c.ui.actualiserGuide(); egal(num(c), 'Parcours 3 terminé');
   vrai(seul(c, 'checklist_contenants')[0].charge);
+  await c.clic('essai-effacer'); await c.ui.actualiserGuide();
+  vrai(chercher(c.racine, 'essai-confirm').textContent.includes('Sac : Sac essai'));
+  await c.clic('essai-confirmer'); await attendre(); await c.ui.actualiserGuide();
+  for (const t of ['evenements', 'modeles_perso', 'contenants', 'checklist_placements']) egal(seul(c, t).length, 0);
+  egal(chercher(c.racine, 'guide-texte').textContent, '3 éléments d\'essai supprimés.');
+});
+
+test('guide : « Effacer l’essai » supprime ce que le guide a fait créer, sauf ce qu’on décoche', async () => {
+  const c = await ouvrir();
+  await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  vrai(!chercher(c.racine, 'essai-effacer'), 'rien à effacer sur un profil neuf');
+  await c.clic('guide-lancer-2'); await parcours2(c);
+  await c.clic('guide-terminer'); await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  await c.clic('essai-effacer');
+  const lignes = () => chercher(c.racine, 'essai-confirm').textContent;
+  vrai(lignes().includes('Événement : Essai 2') && lignes().includes('Modèle : Mon essai'), lignes());
+  await c.clic('essai-annuler'); egal(seul(c, 'evenements').length, 1);
+  await c.clic('essai-effacer');
+  const garde = chercher(c.racine, 'essai-choix-' + seul(c, 'modeles_perso')[0].id);
+  garde.checked = false; await garde.declencher('change');
+  await c.clic('essai-confirmer'); await attendre(); await c.ui.actualiserGuide();
+  egal(seul(c, 'evenements').length, 0); egal(seul(c, 'checklists').length, 0); egal(seul(c, 'modeles_perso').length, 1);
+  egal(chercher(c.racine, 'guide-texte').textContent, '1 élément d’essai supprimé.'.replace('’', '\''));
 });

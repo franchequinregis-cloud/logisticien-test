@@ -1,18 +1,22 @@
 // Guide pas à pas (4g-0.78) : halo sur l'élément à toucher, bulle avec une seule consigne, « Quitter » toujours visible.
 // La bulle se place à l'opposé de l'élément visé. Son état est rangé par profil dans « meta » (hors sauvegarde).
-import { demarrerGuide, evenementEssai, modeleEssai, nbGestes, prochainGeste, sacEssai } from '../src/guide.js';
+import { demarrerGuide, essaisDe, evenementEssai, listeEssais, majSac, modeleEssai, nbGestes, prochainGeste, sacEssai } from '../src/guide.js';
+
+import * as Ops from '../src/operations.js';
+import { supprimerModele } from '../src/modeles.js';
 
 const cleMeta = (profilId) => 'guide_' + profilId;
 const PAUSE_SAISIE = 1500; // un nom est considéré écrit quand on quitte le champ, ou après cette pause (fermer le clavier ne quitte pas le champ)
 
 export function creerGuide(ctx) {
   let g = null; let profil = null; let cible = null; let signature = ''; let racine = null; let doc = null;
+  let demande = false; // confirmation d'effacement ouverte dans la bulle de fin
   let derniereSaisie = 0; let champSaisi = null; let attente = null; let prevu = null;
   const hote = () => ctx().hoteGuide;
   const enregistrer = () => ctx().db.ecrireMeta(cleMeta(profil), g);
 
   async function charger(profilId) {
-    profil = profilId; signature = ''; eteindre();
+    profil = profilId; signature = ''; demande = false; eteindre();
     const lu = await ctx().db.lireMeta(cleMeta(profilId));
     // Un état de l'ancien guide est gardé comme « déjà vu » : on ne repropose pas l'invitation.
     g = !lu ? null : lu.v === 2 ? lu : { v: 2, actif: false, fini: false, depart: [], ev: null };
@@ -72,20 +76,23 @@ export function creerGuide(ctx) {
   // Recalcule la consigne ; appelé après chaque écriture, chaque dessin, chaque saisie et chaque défilement.
   async function suivre() {
     const { S, el } = ctx();
-    if (!g || !g.actif || !S.etat || S.etat.profilId !== profil || !racine || (S.route === 'evenements' && S.evt.impression)) return effacer();
+    if (!g || (!g.actif && !g.bilan) || !S.etat || S.etat.profilId !== profil || !racine || (S.route === 'evenements' && S.evt.impression)) return effacer();
+    if (g.bilan) return montrerBilan();
     let changer = false;
-    const ev = g.parcours === 3 ? null : evenementEssai(S.etat, g);
+    const ev = g.parcours === 3 || g.fini ? null : evenementEssai(S.etat, g);
     if (ev && g.ev !== ev.id) { g = { ...g, ev: ev.id }; changer = true; }
-    const modele = g.parcours === 2 ? modeleEssai(S.etat, g) : null;
+    const modele = g.parcours === 2 && !g.fini ? modeleEssai(S.etat, g) : null;
     if (modele && g.modele !== modele.id) { g = { ...g, modele: modele.id }; changer = true; }
-    const sac = g.parcours === 3 ? sacEssai(S.etat, g) : null;
+    const sac = g.parcours === 3 && !g.fini ? sacEssai(S.etat, g) : null;
     if (sac && g.sac !== sac.id) { g = { ...g, sac: sac.id }; changer = true; }
+    if (g.parcours === 3) { const suite = majSac(S.etat, g); if (suite !== g) { g = suite; changer = true; } }
     const p = g.parcours || 1;
     const geste = g.fini ? { n: nbGestes(g), cible: null, texte: prochainGeste(S.etat, g, vueEcran()).texte, fini: true } : prochainGeste(S.etat, g, vueEcran());
     if (geste.fini && !g.fini) { g = { ...g, fini: true }; changer = true; }
     const n = eclairer(geste.cible);
     const { pos, fleche } = placement(n);
-    const cle = [p, geste.n, geste.texte, geste.fini, pos, fleche].join('|');
+    const effacable = geste.fini && p === 3 && listeEssais(S.etat, g).length > 0;
+    const cle = [p, geste.n, geste.texte, geste.fini, pos, fleche, demande].join('|');
     if (cle !== signature) {
       signature = cle;
       hote().replaceChildren(el('div', { class: 'guide-bandeau' + (geste.fini ? ' faite' : ''), role: 'status', 'data-id': 'guide-bandeau', 'data-pos': pos },
@@ -96,9 +103,58 @@ export function creerGuide(ctx) {
         fleche ? el('p', { class: 'guide-fleche', 'data-id': 'guide-fleche' }, fleche) : null,
         geste.manque ? el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(2) }, 'Parcours 2')) : null,
         geste.fini ? el('div', { class: 'actions' }, p < 3 ? el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(p + 1) }, 'Parcours ' + (p + 1)) : null,
-          el('button', { class: p < 3 ? 'sec' : '', 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer')) : null));
+          el('button', { class: p < 3 ? 'sec' : '', 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer')) : null,
+        !effacable ? null : demande ? confirmation(null, () => { demande = false; signature = ''; suivre(); })
+          : el('div', { class: 'actions' }, el('button', { class: 'sec rouge', 'data-id': 'essai-effacer', onclick: () => { demande = true; suivre(); } }, 'Effacer l\'essai'))));
     }
     if (changer) await enregistrer();
+  }
+  // ---------- « Effacer l'essai » (4g-0.85) ----------
+  // Rien n'est supprimé sans cette liste, cochée, et le bouton rouge.
+  function confirmation(passer, annuler) {
+    const { el, S } = ctx();
+    const liste = listeEssais(S.etat, g);
+    const coches = new Set(liste.map((x) => x.id));
+    const agir = () => effacerEssai(liste.filter((x) => coches.has(x.id)));
+    return el('div', { class: 'essai-confirm', 'data-id': 'essai-confirm' },
+      el('p', {}, 'Ces éléments créés pendant le guide seront supprimés définitivement. Décoche ce que tu veux garder.'),
+      liste.map((x) => el('label', { class: 'essai-ligne' },
+        el('input', { type: 'checkbox', checked: true, 'data-id': 'essai-choix-' + x.id, onchange: (ev) => { if (ev.target.checked) coches.add(x.id); else coches.delete(x.id); } }),
+        el('span', {}, x.type + ' : ' + x.nom))),
+      el('div', { class: 'actions' },
+        el('button', { class: 'danger', 'data-id': 'essai-confirmer', onclick: () => (passer ? passer(agir) : agir()) }, 'Supprimer'),
+        el('button', { class: 'sec', 'data-id': 'essai-annuler', onclick: annuler }, 'Annuler')));
+  }
+  async function effacerEssai(choix) {
+    const { S, ecrire } = ctx();
+    if (!choix.length || ctx().aller('accueil') === false) return;
+    const ids = (table) => choix.filter((x) => x.table === table).map((x) => x.id);
+    const essais = essaisDe(S.etat, g);
+    const restes = [];
+    const faire = async (op, nom) => { const r = await ecrire(op); if (!r.ok) restes.push('« ' + nom + ' » est conservé. ' + r.message); return r.ok; };
+    const evs = [];
+    for (const x of choix.filter((c) => c.table === 'evenements')) {
+      if (S.etat.lire('evenements', x.id).statut !== 'actif' || await faire((e) => Ops.annulerEvenement(e, { evenement_id: x.id }), x.nom)) evs.push(x.id);
+    }
+    if (evs.length) await faire((e) => Ops.supprimerEvenements(e, { evenement_ids: evs }), 'Événements d\'essai');
+    for (const x of choix.filter((c) => c.table === 'modeles_perso')) await faire((e) => supprimerModele(e, { id: x.id }), x.nom);
+    for (const id of ids('contenants')) await faire((e) => Ops.supprimerContenant(e, { id }), choix.find((x) => x.id === id).nom);
+    for (const table of Object.keys(essais)) essais[table] = essais[table].filter((id) => S.etat.lire(table, id));
+    const n = choix.filter((x) => !S.etat.lire(x.table, x.id)).length;
+    g = { v: 2, actif: false, fini: false, depart: [], ev: null, essais,
+      bilan: [(n > 1 ? n + ' éléments d\'essai supprimés.' : n + ' élément d\'essai supprimé.'), ...restes].join(' ') };
+    demande = false; signature = ''; S.evt.detail = null;
+    await enregistrer(); ctx().rendre(); await suivre();
+  }
+  function montrerBilan() {
+    const { el } = ctx();
+    eteindre();
+    if (signature === g.bilan) return undefined;
+    signature = g.bilan;
+    hote().replaceChildren(el('div', { class: 'guide-bandeau faite', role: 'status', 'data-id': 'guide-bandeau', 'data-pos': 'bas' },
+      el('p', { class: 'guide-texte', 'data-id': 'guide-texte' }, g.bilan),
+      el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer'))));
+    return undefined;
   }
   // Une seule mise à jour à la fois, juste après que l'écran a bougé.
   function bientot() { if (prevu) return; prevu = setTimeout(() => { prevu = null; suivre().catch(() => {}); }, 30); }
@@ -118,7 +174,7 @@ export function creerGuide(ctx) {
   }
   // Enchaîner depuis la bulle de fin : « aller » demande confirmation si une saisie est en cours.
   async function versGuide(parcours) { if (ctx().aller('accueil') !== false) await lancer(parcours); }
-  async function quitter() { g = { ...g, actif: false }; effacer(); await enregistrer(); ctx().rendre(); }
+  async function quitter() { g = { ...g, actif: false, bilan: null }; demande = false; effacer(); await enregistrer(); ctx().rendre(); }
   async function plusTard() { g = { v: 2, actif: false, fini: false, depart: [], ev: null }; await enregistrer(); ctx().rendre(); }
 
   // Accueil : proposé tant qu'aucun événement n'existe et que le guide n'a jamais été lancé ni repoussé.
@@ -142,9 +198,16 @@ export function creerGuide(ctx) {
         onclick: passer ? () => passer(agir) : enCours ? () => { ctx().aller('accueil'); } : agir },
       (enCours ? 'Reprendre : ' : sien && g.fini ? 'Recommencer : ' : '') + titre);
     };
+    const zone = el('div', { 'data-id': 'essai-zone' });
+    const proposer = () => {
+      const { S } = ctx();
+      zone.replaceChildren(...(listeEssais(S.etat, g).length ? [el('div', { class: 'actions' },
+        el('button', { class: 'sec rouge', 'data-id': 'essai-effacer', onclick: () => zone.replaceChildren(confirmation(passer, proposer)) }, 'Effacer l\'essai'))] : []));
+    };
+    proposer();
     return el('section', { class: 'carte', 'data-id': 'guide-aide' }, el('h2', {}, 'Guide pas à pas'),
       el('p', { class: 'note' }, 'C\'est toi qui fais tous les appuis. Commence par le parcours 1.'),
-      el('div', { class: 'actions empile' }, bouton(1, 'Mon premier événement'), bouton(2, 'Mon modèle'), bouton(3, 'Mon sac et le chargement')));
+      el('div', { class: 'actions empile' }, bouton(1, 'Mon premier événement'), bouton(2, 'Mon modèle'), bouton(3, 'Mon sac et le chargement')), zone);
   }
   return { charger, suivre, brancher, invitation, carteAide };
 }

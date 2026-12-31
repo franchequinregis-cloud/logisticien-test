@@ -1,18 +1,17 @@
-LOGISTICIEN 4g-0.84 (31/12/2026) : parcours 3 du guide, « Mon sac et le chargement »
+LOGISTICIEN 4g-0.85 (31/12/2026) : « Effacer l'essai », l'appui long, et le bouton « ? »
 
 CE QUI CHANGE
-- Guide, parcours 3 : 21 gestes. Créer un sac, l'ajouter à « Essai 2 », y ranger les articles, cocher, charger.
-- On le lance depuis le bouton « ? » ou Menu > Aide, ou avec « Parcours 3 » à la fin du parcours 2.
-- Il utilise l'événement du parcours 2 encore neuf (rien de coché, aucun sac). Sinon il renvoie au parcours 2.
-- Parcours 2, geste 16 : « Touche « Choisir la destination », puis sélectionne « Nouveau groupe… ». »
+- « Effacer l'essai » : dans la carte du guide (Aide) et à la fin du parcours 3. La liste de ce que le guide a fait créer s'affiche, cochée ; tu décoches ce que tu gardes, puis « Supprimer ». C'est définitif.
+- Parcours 3 : deux gestes en plus (23 au total) pour ressortir une gourde par appui long puis la remettre.
+- Correction : sur la fiche d'un événement, le bouton « ? » était recouvert par le bloc du titre et ne répondait pas.
 Base (3) et sauvegarde (6) inchangées.
 
 À SAVOIR
-Les essais du guide créent de vrais contenants, modèles et événements dans le profil. « Effacer l'essai » n'existe pas encore : fais tes essais sur un profil de test.
+Les essais faits avec une version précédente ne sont pas tous reconnus : supprime le reste à la main.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.84 se pose PAR-DESSUS la 0.83.
+Le zip « envoi » 0.85 se pose PAR-DESSUS la 0.84.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -21,10 +20,10 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.84)
-wf. Parcours 2, geste 16 : le testeur trouve « Nouveau groupe… » sans chercher.
-wg. Fin du parcours 2 : « Parcours 3 » le lance.
-wh. Parcours 3, gestes 1 à 12 (créer le sac, l'ajouter à l'événement) : note où il hésite.
-wi. Gestes 13 à 17 : ranger la gourde et le bonnet dans le sac.
-wj. Gestes 18 à 21 : la case des gourdes se touche deux fois, puis le chargement.
-wk. Profil sans « Essai 2 » : le parcours 3 renvoie vers le parcours 2.
+TEST SUR LE REALME (la version affichée doit être 4g-0.85), sur un profil de test
+wl. Fiche d'un événement : le « ? » ouvre l'Aide.
+wm. Parcours 3, geste 20 : le sac s'est replié, le guide le fait rouvrir puis demande l'appui long. Le testeur y arrive.
+wn. Geste 21 : la gourde est recochée, puis chargement.
+wo. Fin du parcours 3 : « Effacer l'essai » montre les événements, le modèle et le sac. « Annuler » ne supprime rien.
+wp. Décoche le modèle, puis « Supprimer » : le modèle reste, le reste disparaît.
+wq. Crée un vrai événement, puis Aide : il n'est pas proposé à l'effacement.

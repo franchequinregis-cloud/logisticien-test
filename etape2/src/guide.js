@@ -3,14 +3,33 @@
 // Rien ici n'écrit ni ne supprime de donnée. Parcours 1 : mon premier événement. Parcours 2 (4g-0.83) : mon modèle. Parcours 3 (4g-0.84) : mon sac et le chargement.
 export const NB_GESTES = 17;
 export const NB_GESTES_2 = 29;
-export const NB_GESTES_3 = 21;
+export const NB_GESTES_3 = 23;
 export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Au parcours 2, tu verras comment ne plus avoir à le faire.';
 export const FIN_PARCOURS_2 = 'Ta liste est prête en quelques appuis. Il te reste à cocher, ranger et charger. Tu peux aussi créer un modèle avec « Enregistrer comme modèle » au bas d\'une liste, ou avec « Copier dans Mes modèles » sur un modèle de référence.';
 export const FIN_PARCOURS_3 = 'Tout est chargé. Un modèle contient des articles et des groupes, pas de sacs : tu choisis tes sacs à chaque événement.';
 const CONTENANT = 'C\'est un contenant : il sert à ranger des articles, et l\'application le gère à part. Il ne se coche pas. ';
 const liste = (etat, table) => [...etat.stores[table].values()];
 
-export const demarrerGuide = (etat, parcours = 1, precedent = null) => ({ v: 2, parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id),
+// ---------- « Effacer l'essai » (4g-0.85) ----------
+// Le guide tient la liste de ce qu'il a fait créer, d'un parcours à l'autre.
+const TABLES_ESSAI = { evenements: 'ev', modeles_perso: 'modele', contenants: 'sac' };
+export function essaisDe(etat, g) {
+  const r = {};
+  for (const [table, champ] of Object.entries(TABLES_ESSAI)) {
+    const ids = new Set((g && g.essais && g.essais[table]) || []);
+    const dernier = g && g[champ] ? etat.lire(table, g[champ]) : null;
+    // Au parcours 3, l'événement est repris du parcours 2 : on ne l'ajoute que s'il porte un nom d'essai.
+    if (dernier && (table !== 'evenements' || g.parcours !== 3 || /^essai/i.test(String(dernier.nom).trim()))) ids.add(dernier.id);
+    r[table] = [...ids].filter((id) => etat.lire(table, id));
+  }
+  return r;
+}
+export function listeEssais(etat, g) {
+  const types = { evenements: 'Événement', modeles_perso: 'Modèle', contenants: 'Sac' };
+  return Object.entries(essaisDe(etat, g)).flatMap(([table, ids]) => ids.map((id) => ({ table, id, type: types[table], nom: etat.lire(table, id).nom })));
+}
+
+export const demarrerGuide = (etat, parcours = 1, precedent = null) => ({ v: 2, essais: essaisDe(etat, precedent), parcours, actif: true, fini: false, depart: liste(etat, 'evenements').map((e) => e.id),
   ev: parcours === 3 ? evenementPourLeSac(etat, precedent) : null,
   departModeles: liste(etat, 'modeles_perso').map((m) => m.id), modele: null, departContenants: liste(etat, 'contenants').map((c) => c.id), sac: null });
 export const nbGestes = (g) => (g.parcours === 3 ? NB_GESTES_3 : g.parcours === 2 ? NB_GESTES_2 : NB_GESTES);
@@ -238,6 +257,18 @@ function avecLeModele(etat, g, vue, m, a) {
 }
 
 // ---------- Parcours 3 : mon sac et le chargement ----------
+// 4g-0.85 : l'appui long ne se lit pas dans les données seules. On retient que tout a été coché, puis qu'un article a été ressorti.
+export function majSac(etat, g) {
+  const sac = sacEssai(etat, g);
+  const cc = sac && liste(etat, 'checklist_contenants').find((c) => c.contenant_id === sac.id);
+  if (!cc) return g;
+  const places = liste(etat, 'checklist_placements').filter((p) => p.checklist_contenant_id === cc.id);
+  if (!places.length) return g;
+  const tout = places.every((p) => p.quantite_cochee >= p.quantite);
+  if (tout && !g.coches) return { ...g, coches: true };
+  if (!tout && g.coches && !g.ressorti) return { ...g, ressorti: true };
+  return g;
+}
 function parcours3(etat, g, vue) {
   const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
   const ev = g.ev ? etat.lire('evenements', g.ev) : null;
@@ -298,16 +329,26 @@ function parcours3(etat, g, vue) {
     if (vue.valeur('sel-destination') !== cc.id) return a(16, 'sel-destination', 'Touche « Choisir la destination », puis sélectionne « ' + sac.nom + ' ».');
     return a(17, 'sel-deplacer', 'Touche « Déplacer ».');
   }
+  if (!aCocher.length && !g.ressorti && places.length) {
+    if (!enPreparation) return a(20, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
+    const p = places[0]; // la gourde
+    if (!vue.trouver('coche-' + p.id)) return a(20, 'cc-plier-' + cc.id, 'Ton sac s\'est replié. Ouvre « ' + sac.nom + ' ».');
+    const quoi = nom(p) === 'Gourde' ? 'une gourde' : '« ' + nom(p) + ' »';
+    return a(20, 'coche-' + p.id, 'Tu ressors ' + quoi + ' du sac ? Garde le doigt appuyé sur sa case.');
+  }
   if (aCocher.length) {
-    if (vue.trouver('sel-annuler')) return a(18, 'sel-annuler', 'Touche « Annuler ».');
-    if (!enPreparation) return a(18, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
+    if (vue.trouver('sel-annuler')) return a(g.ressorti ? 21 : 18, 'sel-annuler', 'Touche « Annuler ».');
+    if (!enPreparation) return a(g.ressorti ? 21 : 18, 'cl-vue-preparation', 'Touche « Préparation par contenant ».');
     const p = aCocher.find((x) => vue.trouver('coche-' + x.id));
-    if (!p) return a(18, 'cc-plier-' + cc.id, 'Ouvre « ' + sac.nom + ' ».');
+    if (!p) return a(g.ressorti ? 21 : 18, 'cc-plier-' + cc.id, 'Ouvre « ' + sac.nom + ' ».');
+    if (g.ressorti) {
+      return a(21, 'coche-' + p.id, 'Tu la remets ? Touche la case.');
+    }
     const n = p === places[0] ? 18 : 19;
     if (p.quantite === 1) return a(n, 'coche-' + p.id, 'Coche « ' + nom(p) + ' ».');
     if (p.quantite_cochee) return a(n, 'coche-' + p.id, 'Encore une : touche la même case.');
     return a(n, 'coche-' + p.id, p.quantite === 2 ? 'Deux « ' + nom(p) + ' » : touche la case deux fois, une fois par exemplaire.' : 'Touche la case une fois par exemplaire.');
   }
-  if (vue.trouver('charge-contenant-' + cc.id)) return a(21, 'charge-contenant-' + cc.id, 'Le sac est dans la voiture ? Coche-le.');
-  return a(20, 'cl-vue-chargement', 'Le sac est prêt. Touche « Chargement ».');
+  if (vue.trouver('charge-contenant-' + cc.id)) return a(23, 'charge-contenant-' + cc.id, 'Le sac est dans la voiture ? Coche-le.');
+  return a(22, 'cl-vue-chargement', 'Le sac est prêt. Touche « Chargement ».');
 }
