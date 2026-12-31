@@ -49,6 +49,7 @@ export const SUJETS_AIDE = [
   { id: 'modeles', titre: `Les modèles`, comment: [
     `Pour partir d'un modèle fourni : « Voir les modèles de référence », ouvre-le, puis « Copier dans Mes modèles ».`,
     `Pour partir de zéro : « Nouveau modèle », un nom, un sport, puis « Ajouter un article ». Les groupes sont facultatifs.`,
+    `Pour classer : « Déplacer des lignes », coche les articles, choisis un groupe ou « Nouveau groupe… ».`,
     `Pour en envoyer un : « Partager ce modèle ». Pour en recevoir un : « Importer un modèle reçu ».`], bon: [
     `Les modèles de référence ne se modifient pas. Ta copie est indépendante.`,
     `« Indispensable » ou « Facultatif » aide à choisir. Une fois dans la check-list, tout article gardé est à préparer.`,
@@ -68,6 +69,7 @@ export const SUJETS_AIDE = [
   { id: 'checklist', titre: `La check-list (vue « Par groupe »)`, comment: [
     `« Ajouter un modèle », un ou plusieurs.`,
     `Complète avec « Ajouter un article » ou « Ajouter un groupe ».`,
+    `« Déplacer des lignes » change plusieurs articles de groupe d'un coup.`,
     `Ouvre une ligne pour changer la quantité ou la retirer.`], bon: [
     `Un article déjà présent n'est pas fusionné sans ton accord : l'application te demande « Ajouter » ou « Annuler ».`,
     `Si la ligne est entièrement dans un sac, le supplément y va aussi, à cocher.`,

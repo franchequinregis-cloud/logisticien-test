@@ -2,6 +2,7 @@
 // groupes, quantité, note, déplacement, retrait, association d'un contenant, « Enregistrer comme modèle ».
 // Chaque action s'enregistre aussitôt (maître §8.4) : pas de brouillon ici. Seule la zone de la check-list est redessinée.
 // Les coches, le rangement et le chargement arrivent en 4c et 4d.
+import { etatDeplacement, zoneDeplacement } from './deplacer-lignes.js';
 import * as Ops from '../src/operations.js';
 import * as K from '../src/checklist.js';
 import * as V from '../src/evenements.js';
@@ -30,6 +31,7 @@ export const etatChecklistInitial = () => ({
   deplies: new Set(), // 4g-0.29 : groupes dépliés dans « Par groupe » ; repliés à l'ouverture, sans mémoire
   ligne: { retirer: null, erreur: null, associer: null },
   enreg: null, choisir: null,
+  depl: null, // 4g-0.76 : « Déplacer des lignes » dans « Par groupe »
   recherche: '', // 4g-0.34 : recherche d'un article de la check-list dans « Par groupe »
   charg: { erreur: null, signal: null, signalEl: null, aide: false }, // 4d-2 : vue « Chargement »
   manques: { ouvert: false, prio: null }, // 4c-4 : panneau des manques prévisionnels replié par défaut ; `prio` : article dont on choisit la priorité
@@ -324,6 +326,20 @@ export function pageChecklist(ctx, e) {
     const vue = K.checklistAffichable(S.etat, idChecklist());
     if (!vue.nb_lignes) CL.recherche = '';
     const zone = el('div', { 'data-id': 'cl-zone-groupes' });
+    if (CL.depl && (!actif || !vue.nb_lignes)) CL.depl = null;
+    const boutonDeplacer = actif && vue.nb_lignes ? el('button', { class: 'sec', 'data-id': 'cl-deplacer', 'aria-pressed': CL.depl ? 'true' : 'false',
+      onclick: () => { CL.depl = CL.depl ? null : etatDeplacement(); CL.recherche = ''; CL.ouvert = null; CL.message = null; CL.erreur = null; CL.enreg = null; CL.groupe.nouveau = false; CL.groupe.renommer = null; dessiner(); } },
+      CL.depl ? 'Terminer le déplacement' : 'Déplacer des lignes') : null;
+    if (CL.depl) return [el('div', { class: 'actions empile' }, boutonDeplacer), zoneDeplacement(el, CL.depl, {
+      groupes: vue.groupes.map((g) => ({ id: g.id || null, nom: g.nom, lignes: g.lignes.map((l) => ({ id: l.besoin_id, nom: l.nom, detail: texteQuantite(l) })) })),
+      surAnnuler: () => { CL.depl = null; dessiner(); },
+      surDeplacer: async ({ ids, groupe_id, nouveau_nom }) => {
+        const r = await ctx.ecrire((etat) => K.deplacerBesoinsDansGroupe(etat, { checklist_id: idChecklist(), besoin_ids: ids, groupe_id: groupe_id === undefined ? null : groupe_id, nouveau_nom: nouveau_nom === undefined ? null : nouveau_nom }));
+        if (!r.ok) return r.message;
+        CL.depl = null; CL.deplies.add(r.groupe_id || 'hors'); for (const id of ids) CL.cibles.besoins.add(id);
+        CL.message = r.deplaces ? pluriel(r.deplaces, 'ligne') + ' déplacée' + (r.deplaces > 1 ? 's' : '') + ' vers « ' + r.nom + ' ».' : 'Ces lignes sont déjà dans « ' + r.nom + ' ».';
+        dessiner(); return null;
+      } })];
     let boutons = null; // masqués pendant la recherche : les résultats arrivent juste sous le champ
     const remplir = () => { if (boutons) boutons.hidden = chercheActive(); zone.replaceChildren(...zoneGroupes(vue).flat(Infinity).filter(Boolean)); };
     // Pendant la frappe, seule la liste est redessinée : le clavier reste ouvert.
@@ -341,6 +357,7 @@ export function pageChecklist(ctx, e) {
         el('button', { class: 'sec', 'data-id': 'cl-ajouter-groupe', onclick: () => { CL.groupe.nouveau = true; CL.groupe.erreur = null; dessiner(); } }, 'Ajouter un groupe')))
         : el('p', { class: 'note', 'data-id': 'checklist-lecture-seule' }, 'Événement ' + (e.statut === 'annule' ? 'annulé' : 'terminé') + ' : la check-list est en lecture seule.'),
       actif && CL.groupe.nouveau ? panneauGroupeNouveau() : null,
+      boutonDeplacer ? el('div', { class: 'actions empile' }, boutonDeplacer) : null,
       zone,
       vue.nb_lignes ? el('div', { class: 'ligne-actions' }, CL.enreg ? null : el('button', { class: 'lien', 'data-id': 'cl-enregistrer-modele', onclick: () => { CL.enreg = { nom: e.nom }; CL.message = null; CL.erreur = null; dessiner(); } }, 'Enregistrer comme modèle')) : null,
       CL.enreg ? panneauEnregistrer() : null,
@@ -485,7 +502,7 @@ export function pageChecklist(ctx, e) {
   // Deux vues de la même check-list : « Par groupe » (composer la liste) et « Préparation par contenant » (cocher, ranger).
   function selecteurVue() {
     const bouton = (id, libelle, cle) => el('button', { class: 'seg' + (CL.vue === cle ? ' actif' : ''), 'data-id': id, 'aria-pressed': CL.vue === cle ? 'true' : 'false',
-      onclick: () => { CL.vue = cle; CL.recherche = ''; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; dessiner(); } }, libelle);
+      onclick: () => { CL.vue = cle; CL.recherche = ''; CL.message = null; CL.erreur = null; CL.ouvert = null; CL.enreg = null; CL.prep.selection = null; CL.prep.ajout = null; CL.prep.options = null; CL.depl = null; dessiner(); } }, libelle);
     const segment = el('div', { class: 'segment', 'data-id': 'cl-selecteur-vue' }, bouton('cl-vue-groupe', 'Par groupe', 'groupe'), bouton('cl-vue-preparation', 'Préparation par contenant', 'preparation'), bouton('cl-vue-chargement', 'Chargement', 'chargement'));
     // 4f : la feuille imprimable de la check-list (quelle que soit la vue et l'état de l'événement)
     return el('div', {}, segment, el('div', { class: 'actions' }, el('button', { class: 'pastille-imprimer', 'data-id': 'imprimer-checklist', onclick: () => { ctx.S.evt.impression = true; ctx.rendre(); } }, el('span', {}, 'Imprimer la check-list'))));

@@ -215,6 +215,27 @@ export function dupliquerLigne(m, { ligne_id }) {
   return { ok: true, ligne_id: copie.id };
 }
 // Une seule opération pour réordonner ET réaffecter : vers_groupe_id (null = hors groupe), vers = position finale dans ce groupe.
+// Plusieurs lignes d'un coup (4g-0.76), à la fin du groupe choisi ; un nom de groupe déjà pris désigne ce groupe.
+export function deplacerLignes(m, { ligne_ids, vers_groupe_id = null, nouveau_nom = null }) {
+  if (!ligne_ids.length || ligne_ids.some((id) => !trouverLigne(m, id))) return refus('LIGNE_INCONNUE', 'Ligne introuvable.');
+  let cibleId = vers_groupe_id;
+  if (nouveau_nom !== null) {
+    const existant = m.groupes.find((g) => !g.hors_groupe && norm(g.nom) === norm(nouveau_nom));
+    if (existant) cibleId = existant.id;
+    else { const r = ajouterGroupe(m, { nom: nouveau_nom }); if (!r.ok) return r; cibleId = r.groupe_id; }
+  }
+  let deplaces = 0;
+  for (const id of ligne_ids) {
+    const source = trouverLigne(m, id).g;
+    if (cibleId === null ? source.hors_groupe : source.id === cibleId) continue;
+    const cible = m.groupes.find((g) => (cibleId === null ? g.hors_groupe : g.id === cibleId));
+    const r = deplacerLigne(m, { ligne_id: id, vers_groupe_id: cibleId, vers: cible ? cible.lignes.length : 0 });
+    if (!r.ok) return r;
+    deplaces++;
+  }
+  const g = cibleId === null ? m.groupes.find((x) => x.hors_groupe) : m.groupes.find((x) => x.id === cibleId);
+  return { ok: true, groupe_id: g ? g.id : null, deplaces };
+}
 export function deplacerLigne(m, { ligne_id, vers_groupe_id, vers }) {
   const t = trouverLigne(m, ligne_id);
   if (!t) return refus('LIGNE_INCONNUE', 'Ligne introuvable.');

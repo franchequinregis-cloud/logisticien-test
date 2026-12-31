@@ -1,15 +1,17 @@
-LOGISTICIEN 4g-0.75 (30/12/2026) : ajouter un article à un modèle sans créer de groupe
+LOGISTICIEN 4g-0.76 (30/12/2026) : « Déplacer des lignes » entre groupes
 
 CE QUI CHANGE
-- Modèles > « Modifier » : bouton « Ajouter un article », sans groupe à créer avant.
-- Les articles vont dans « Hors groupe de matériel ». Les groupes sont facultatifs.
-- Textes adaptés : création d'un modèle, étape 3 du guide, Aide.
-Contient aussi le guide de la 4g-0.74. Base (3) et sauvegarde (6) inchangées.
+- Modèles > « Modifier » et Check-lists > « Par groupe » : bouton « Déplacer des lignes ».
+- Coche les articles, puis choisis un groupe, « Hors groupe de matériel » ou « Nouveau groupe… ».
+- Un nom de groupe déjà pris : les lignes vont dans ce groupe, sans doublon.
+- Quantités, coches et rangement dans les sacs ne changent pas. Un groupe vidé reste.
+- Dans un modèle, « Annuler » défait tout tant que tu n'as pas touché « Valider ».
+  Dans « Par groupe », le déplacement est enregistré tout de suite.
+Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Si tu n'as pas encore mis la 0.74 en ligne : mets d'abord la 0.74 et fais au moins uq et ur.
-Le zip « envoi » 0.75 se pose PAR-DESSUS la 0.74 : il ne la remplace pas.
+Le zip « envoi » 0.76 se pose PAR-DESSUS la 0.75 : mets d'abord la 0.75 si ce n'est pas fait.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -18,8 +20,10 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.75)
-ux. Nouveau modèle vide : « Ajouter un article » est là sans avoir créé de groupe.
-uy. Ajoute deux articles, « Terminé », « Valider » : ils sont sous « Hors groupe de matériel ».
-uz. Crée ensuite un groupe, déplace un des deux articles dedans, « Valider ».
-va. Fais essayer à une personne qui ne connaît pas l'application : bloque-t-elle encore ?
+TEST SUR LE REALME (la version affichée doit être 4g-0.76)
+vb. Modèle avec trois articles : « Déplacer des lignes », coche-en deux, « Nouveau groupe… », « Déplacer ».
+vc. Recommence puis « Annuler » le modèle : rien n'a changé.
+vd. Événement > Check-lists > « Par groupe » : range un article coché et placé dans un sac dans un autre groupe.
+    Il reste coché et dans son sac.
+ve. « Nouveau groupe… » avec le nom d'un groupe existant : pas de deuxième groupe.
+vf. Saisis le nom au clavier : « Déplacer » reste-t-il visible ?

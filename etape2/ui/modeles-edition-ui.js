@@ -2,6 +2,7 @@
 // Quitter avec des changements non validés demande confirmation (bouton Annuler, onglets du bas, retour arrière du téléphone).
 // Réordonner : glisser-déposer par poignée ⠿ (groupes repliés ou ouverts, lignes d'un groupe ouvert) ; les autres blocs s'écartent pour ouvrir la place.
 // Il n'y a plus de boutons ↑ ↓ (retirés à la demande de Régis : trop lourds visuellement).
+import { etatDeplacement, zoneDeplacement } from './deplacer-lignes.js';
 import * as M from '../src/modeles.js';
 import { cleRef } from '../src/ids.js';
 import { champRecherche, champTexte, champSelect } from './champs.js';
@@ -98,8 +99,21 @@ export function pageEdition(ctx) {
   const majGroupes = () => { cartes.clear(); blocGroupes.replaceChildren(...b.groupes.map(carteGroupe)); };
   function majZone() {
     cartes.clear(); E.repereNoeuds = [];
+    const nbLignes = b.groupes.reduce((n, g) => n + g.lignes.length, 0);
+    const basculer = nbLignes ? el('div', { class: 'actions empile' }, el('button', { class: 'sec', 'data-id': 'modele-deplacer', 'aria-pressed': E.depl ? 'true' : 'false',
+      onclick: () => { E.depl = E.depl ? null : etatDeplacement(); E.ajout = null; E.ligne = null; E.confirmSuppr = null; majZone(); } }, E.depl ? 'Terminer le déplacement' : 'Déplacer des lignes')) : null;
+    if (E.depl && !nbLignes) E.depl = null;
+    if (E.depl) return remplir(zone, basculer, zoneDeplacement(el, E.depl, {
+      groupes: b.groupes.map((g) => ({ id: g.hors_groupe ? null : g.id, nom: g.nom, lignes: g.lignes.map((l) => ({ id: l.id, nom: nomArticle(l), detail: quantiteTexte(l) })) })),
+      surAnnuler: () => { E.depl = null; majZone(); },
+      surDeplacer: ({ ids, groupe_id, nouveau_nom }) => {
+        const r = M.deplacerLignes(b, { ligne_ids: ids, vers_groupe_id: groupe_id === undefined ? null : groupe_id, nouveau_nom: nouveau_nom === undefined ? null : nouveau_nom });
+        if (!r.ok) return r.message;
+        if (r.groupe_id) E.ouvertes.add(r.groupe_id);
+        E.cibleLignes = new Set(ids); E.depl = null; majZone(); return null;
+      } }));
     blocGroupes = el('div', {}, b.groupes.map(carteGroupe));
-    zone.replaceChildren(el('div', {}, blocGroupes, ajoutLibre(),
+    zone.replaceChildren(el('div', {}, basculer, blocGroupes, ajoutLibre(),
       el('section', { class: 'carte' }, el('h2', {}, 'Nouveau groupe'),
         el('input', { type: 'text', maxlength: 200, value: E.nomGroupe, placeholder: 'Nom du groupe (ex. Vêtements, Nutrition)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'nouveau-groupe-nom',
           oninput: (e) => { E.nomGroupe = e.target.value; erreur('nouveau-groupe'); } }),

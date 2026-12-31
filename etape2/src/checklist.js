@@ -130,6 +130,34 @@ export function deplacerBesoinDansGroupe(etat, { besoin_id, groupe_id }) {
   tx.put('checklist_besoins', { ...b, groupe_id });
   return termine(tx);
 }
+// Plusieurs lignes d'un coup (4g-0.76), vers un groupe existant, hors groupe, ou un nouveau groupe nommé sur place : tout ou rien.
+// Un nom déjà pris désigne le groupe existant : jamais de doublon. Quantités, coches et rangement ne changent pas.
+export function deplacerBesoinsDansGroupe(etat, { checklist_id, besoin_ids, groupe_id = null, nouveau_nom = null }) {
+  const tx = new Tx(etat);
+  const inactif = checklistActive(tx, checklist_id); if (inactif) return inactif;
+  const lignes = besoin_ids.map((id) => tx.lire('checklist_besoins', id));
+  if (!lignes.length || lignes.some((b) => !b || b.checklist_id !== checklist_id)) return refus('INTROUVABLE', 'Ligne introuvable.');
+  let cible = groupe_id; let nom = null;
+  if (nouveau_nom !== null) {
+    const groupes = tx.lister('checklist_groupes', (g) => g.checklist_id === checklist_id);
+    const existant = groupes.find((g) => norm(g.nom) === norm(nouveau_nom));
+    if (existant) cible = existant.id;
+    else {
+      const e = verifNomGroupe(tx, checklist_id, nouveau_nom); if (e) return e;
+      if (groupes.length >= LIMITES.groupes) return refus('TROP_DE_GROUPES', 'Trop de groupes dans cette check-list.');
+      cible = tx.put('checklist_groupes', { id: nouvelId(), checklist_id, nom: nouveau_nom.trim(), ordre: groupes.reduce((m, x) => Math.max(m, x.ordre), 0) + 1 }).id;
+    }
+  }
+  if (cible !== null) {
+    const g = tx.lire('checklist_groupes', cible);
+    if (!g || g.checklist_id !== checklist_id) return refus('GROUPE_INVALIDE', 'Groupe introuvable dans cette check-list.');
+    nom = g.nom;
+  }
+  const aDeplacer = lignes.filter((b) => (b.groupe_id ?? null) !== cible);
+  for (const b of aDeplacer) tx.put('checklist_besoins', { ...b, groupe_id: cible });
+  return termine(tx, { groupe_id: cible, nom: nom || NOM_HORS_GROUPE, deplaces: aDeplacer.length });
+}
+
 // Note facultative d'une ligne (vide = pas de note).
 export function modifierNote(etat, { besoin_id, note }) {
   const tx = new Tx(etat);
