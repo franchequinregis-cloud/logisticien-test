@@ -48,7 +48,7 @@ export const SUJETS_AIDE = [
     `La quantité achetée s'ajoute à ton stock. Un achat partiel est possible.`] },
   { id: 'modeles', titre: `Les modèles`, comment: [
     `Pour partir d'un modèle fourni : « Voir les modèles de référence », ouvre-le, puis « Copier dans Mes modèles ».`,
-    `Pour partir de zéro : « Nouveau modèle », un nom, un sport, puis des groupes et des articles.`,
+    `Pour partir de zéro : « Nouveau modèle », un nom, un sport, puis « Ajouter un article ». Les groupes sont facultatifs.`,
     `Pour en envoyer un : « Partager ce modèle ». Pour en recevoir un : « Importer un modèle reçu ».`], bon: [
     `Les modèles de référence ne se modifient pas. Ta copie est indépendante.`,
     `« Indispensable » ou « Facultatif » aide à choisir. Une fois dans la check-list, tout article gardé est à préparer.`,

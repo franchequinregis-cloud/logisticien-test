@@ -94,9 +94,12 @@ export function pageEdition(ctx) {
   const cartes = new Map(); // id de groupe -> son bloc affiché (en-tête + contenu), déplacé et mesuré pendant le glissement
   // replaceChildren n'accepte pas null (un navigateur écrirait « null ») : on filtre.
   const remplir = (n, ...fils) => { n.replaceChildren(...fils.flat().filter(Boolean)); return n; };
+  let blocGroupes = null; // redessiné seul pendant un ajout sans groupe : le panneau de recherche garde le clavier
+  const majGroupes = () => { cartes.clear(); blocGroupes.replaceChildren(...b.groupes.map(carteGroupe)); };
   function majZone() {
     cartes.clear(); E.repereNoeuds = [];
-    zone.replaceChildren(el('div', {}, b.groupes.map(carteGroupe),
+    blocGroupes = el('div', {}, b.groupes.map(carteGroupe));
+    zone.replaceChildren(el('div', {}, blocGroupes, ajoutLibre(),
       el('section', { class: 'carte' }, el('h2', {}, 'Nouveau groupe'),
         el('input', { type: 'text', maxlength: 200, value: E.nomGroupe, placeholder: 'Nom du groupe (ex. Vêtements, Nutrition)', 'aria-label': 'Nom du nouveau groupe', 'data-id': 'nouveau-groupe-nom',
           oninput: (e) => { E.nomGroupe = e.target.value; erreur('nouveau-groupe'); } }),
@@ -134,7 +137,7 @@ export function pageEdition(ctx) {
     const majLignes = () => { rangees.clear(); titre.textContent = texteTitre(); corpsLignes.replaceChildren(...(g.lignes.length ? g.lignes.map((l, i) => carteLigne(g, l, i, majLignes, rangees)) : [el('p', { class: 'note' }, 'Ce groupe est vide.')])); };
     majLignes();
 
-    const outils = g.hors_groupe ? el('p', { class: 'note' }, 'Articles sans groupe. Déplace-les dans un groupe ou retire-les.') : el('div', {},
+    const outils = g.hors_groupe ? el('p', { class: 'note' }, 'Articles sans groupe.') : el('div', {},
       el('input', { type: 'text', maxlength: 200, value: g.nom, 'aria-label': 'Nom du groupe', 'data-id': 'groupe-nom-' + g.id,
         onchange: (e) => { const r = M.renommerGroupe(b, { groupe_id: g.id, nom: e.target.value }); apres(r, g.id); } }),
       el('div', { class: 'actions deux' },
@@ -158,7 +161,7 @@ export function pageEdition(ctx) {
     })() : null;
 
     return remplir(carte, entete,
-      el('div', { class: 'groupe-corps' }, outils, noeudErreur(g.id), panneauSuppr, corpsLignes, g.hors_groupe ? null : panneauAjout(g, majLignes)));
+      el('div', { class: 'groupe-corps' }, outils, noeudErreur(g.id), panneauSuppr, corpsLignes, g.hors_groupe ? null : panneauAjout(g.id, majLignes)));
   }
 
   // Une ligne : résumé compact (nom, quantité, pastilles à droite) ; toucher le nom ouvre ses réglages.
@@ -207,8 +210,13 @@ export function pageEdition(ctx) {
   }
 
   // Ajout d'articles dans un groupe : recherche (bibliothèque + articles perso), un bouton Ajouter par résultat ; le panneau reste ouvert pour en ajouter plusieurs.
-  function panneauAjout(g, majLignes) {
-    if (!E.ajout || E.ajout.groupe_id !== g.id) return el('button', { class: 'ajouter-article', 'data-id': 'ajouter-article-' + g.id, onclick: () => { E.ajout = { groupe_id: g.id, q: '', dernier: null }; majZone(); } }, 'Ajouter un article');
+  // Sans groupe (4g-0.75) : aucun groupe à créer d'abord, l'article va dans « Hors groupe de matériel ».
+  function ajoutLibre() {
+    return panneauAjout(null, () => { const h = b.groupes.find((x) => x.hors_groupe); if (h) E.ouvertes.add(h.id); majGroupes(); });
+  }
+  function panneauAjout(groupeId, majLignes) {
+    const cle = groupeId || 'libre';
+    if (!E.ajout || E.ajout.groupe_id !== groupeId) return el('button', { class: 'ajouter-article', 'data-id': 'ajouter-article-' + cle, onclick: () => { E.ajout = { groupe_id: groupeId, q: '', dernier: null }; majZone(); } }, 'Ajouter un article');
     const A = E.ajout;
     const info = el('p', { class: 'ok', 'data-id': 'ajout-confirmation', role: 'status' }, A.dernier || '');
     if (!A.dernier) info.textContent = '';
@@ -222,14 +230,14 @@ export function pageEdition(ctx) {
         el('div', { class: 'ajout-texte' }, el('div', { class: 'article-nom' }, r.nom, r.perso ? el('span', { class: 'badge' }, 'Personnel') : null, r.contenant ? el('span', { class: 'badge mobilise' }, 'Contenant') : null),
           el('div', { class: 'note' }, r.categorie)),
         el('button', { class: 'sec', 'data-id': 'ajouter-' + cleRef(r.ref), onclick: () => {
-          const res = M.ajouterLigne(S.etat, b, { groupe_id: g.id, ref: r.ref });
+          const res = M.ajouterLigne(S.etat, b, { groupe_id: groupeId, ref: r.ref });
           if (!res.ok) { info.className = 'erreur-champ'; info.textContent = res.message; return; }
           (A.ajouts || (A.ajouts = [])).push(res.ligne_id);
           info.className = 'ok'; A.dernier = 'Ajouté : ' + r.nom; info.textContent = A.dernier; majLignes(); } }, 'Ajouter'))),
         total > l.length ? el('p', { class: 'note' }, total + ' résultats : affine ta recherche pour voir les autres.') : null));
     };
     majResultats();
-    return el('div', { class: 'carte', 'data-id': 'panneau-ajout-' + g.id }, el('h2', {}, 'Ajouter un article'),
+    return el('div', { class: 'carte', 'data-id': 'panneau-ajout-' + cle }, el('h2', {}, 'Ajouter un article'),
       champRecherche(el, { value: A.q, placeholder: 'Rechercher un article', 'aria-label': 'Rechercher un article à ajouter', 'data-id': 'recherche-article' }, (t) => { A.q = t; majResultats(); }).bloc,
       info, resultats,
       el('button', { class: 'terminer', 'data-id': 'terminer-ajout', onclick: () => { E.cibleLignes = new Set(A.ajouts || []); E.ajout = null; majZone(); } }, 'Terminé'));

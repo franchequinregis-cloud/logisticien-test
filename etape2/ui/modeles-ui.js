@@ -226,7 +226,7 @@ export function pageModeles(ctx) {
       el('section', { class: 'carte' },
         champSelect(el, f, 'depart', departs, { libelle: 'Partir de', id: 'creation-depart', surChangement: () => changerDepart(f) }),
         el('p', { class: 'note', 'data-id': 'creation-vers-references' }, 'Pour partir d\'un modèle de référence : ouvre-le dans « Modèles de référence », puis « Copier dans Mes modèles ».'),
-        f.depart ? null : el('p', { class: 'note', 'data-id': 'creation-aide' }, 'Après la création, ajoute d\'abord un groupe (ex. Vêtements, Nutrition) : les articles se rangent dedans.'),
+        f.depart ? null : el('p', { class: 'note', 'data-id': 'creation-aide' }, 'Après la création, ajoute tes articles. Les groupes (ex. Vêtements, Nutrition) sont facultatifs.'),
         champTexte(el, f, 'nom', { libelle: 'Nom du modèle', id: 'creation-nom', maxlength: 200, surChangement: () => montrer(null) }),
         champSelect(el, f, 'sport_id', [{ v: '', l: 'Choisir…' }, ...sports.map((s) => ({ v: s.id, l: s.nom }))], { libelle: 'Sport', id: 'creation-sport', surChangement: () => montrer(null) }),
         champTexte(el, f, 'description', { libelle: 'Description (facultative)', id: 'creation-description', maxlength: 2000, multiligne: true }),

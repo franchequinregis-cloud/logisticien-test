@@ -1,17 +1,15 @@
-LOGISTICIEN 4g-0.74 (30/12/2026) : guide pas à pas (premier envoi)
+LOGISTICIEN 4g-0.75 (30/12/2026) : ajouter un article à un modèle sans créer de groupe
 
 CE QUI CHANGE
-- Guide en 9 étapes : bandeau au-dessus de la barre du bas, qui avance seul quand l'action est faite.
-- Accueil : « Essaie avec un faux événement » (Commencer / Plus tard) tant qu'aucun événement n'existe.
-- Menu > Aide : carte « Guide pas à pas » en haut (Commencer, Reprendre, Recommencer).
-- La carte « Premiers pas » disparaît. La page Aide s'ouvre maintenant en haut.
-- PAS ENCORE : le bouton « Effacer l'essai » (envoi suivant).
-Aucune modification de la base (3) ni du format de sauvegarde (6). Le guide ne supprime rien.
-L'avancement du guide reste sur ce téléphone, il n'est pas dans la sauvegarde.
+- Modèles > « Modifier » : bouton « Ajouter un article », sans groupe à créer avant.
+- Les articles vont dans « Hors groupe de matériel ». Les groupes sont facultatifs.
+- Textes adaptés : création d'un modèle, étape 3 du guide, Aide.
+Contient aussi le guide de la 4g-0.74. Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
-Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip 0.73.
-Pour les tests, ne supprime pas tes vrais profils et n'efface pas les données du navigateur.
+Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
+Si tu n'as pas encore mis la 0.74 en ligne : mets d'abord la 0.74 et fais au moins uq et ur.
+Le zip « envoi » 0.75 se pose PAR-DESSUS la 0.74 : il ne la remplace pas.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -20,12 +18,8 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.74)
-Teste sur un NOUVEAU profil « Essai guide » : tes vraies données restent propres.
-uq. Accueil du nouveau profil : carte « Essaie avec un faux événement ». « Commencer » : bandeau « Étape 1 sur 9 ».
-ur. Fais les étapes 1 à 3. Après chaque action, « Étape faite » s'affiche puis la suivante arrive.
-us. Étape 4 : avec le clavier ouvert et les boutons Valider, le bandeau passe en haut. Te gêne-t-il ?
-ut. Fais les étapes 5 à 8. « M'y emmener » ouvre le bon écran à chaque fois ?
-uu. En cours de route : « Masquer le guide », puis Menu > Aide > « Reprendre le guide » : même étape.
-uv. Ferme complètement l'application et rouvre-la : l'étape est conservée.
-uw. Étape 9 : « Terminer ». Le bandeau disparaît et l'Aide dit comment refaire le guide.
+TEST SUR LE REALME (la version affichée doit être 4g-0.75)
+ux. Nouveau modèle vide : « Ajouter un article » est là sans avoir créé de groupe.
+uy. Ajoute deux articles, « Terminé », « Valider » : ils sont sous « Hors groupe de matériel ».
+uz. Crée ensuite un groupe, déplace un des deux articles dedans, « Valider ».
+va. Fais essayer à une personne qui ne connaît pas l'application : bloque-t-elle encore ?

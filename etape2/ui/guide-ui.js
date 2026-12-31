@@ -7,7 +7,7 @@ import { etatChecklistInitial } from './checklist-ui.js';
 export const ETAPES = [
   ['Ton matériel d\'essai', 'Inventaire > « Créer un article perso » : « Essai gourde ». Puis « Contenants » > « Ajouter un contenant » : « Essai sac ».'],
   ['Ton modèle d\'essai', 'Copie un modèle de référence avec « Copier dans Mes modèles », ou touche « Nouveau modèle ».'],
-  ['Ajoute ta gourde', 'Ouvre ton modèle, « Modifier ». S\'il est vide, ajoute d\'abord un groupe. Puis « Ajouter un article » : « Essai gourde », et « Valider ».'],
+  ['Ajoute ta gourde', 'Ouvre ton modèle, « Modifier ». Touche « Ajouter un article » : « Essai gourde », et « Valider ».'],
   ['Ton événement d\'essai', '« Créer un événement » : « Essai », une date, un sport, puis « Valider ».'],
   ['Ta check-list', 'Vue « Par groupe » : « Ajouter un modèle », choisis le tien. Puis change la quantité d\'une ligne.'],
   ['Range', '« Préparation par contenant » : « Ajouter un contenant » : « Essai sac ». Puis « Déplacer des lignes » et mets la gourde dedans.'],
