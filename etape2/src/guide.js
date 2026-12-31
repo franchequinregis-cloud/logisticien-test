@@ -5,7 +5,9 @@ export const NB_GESTES = 17;
 export const NB_GESTES_2 = 29;
 export const NB_GESTES_3 = 23;
 export const PRELUDE_3 = 10; // 4g-0.86 : gestes en plus quand il faut refaire un événement neuf
-export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Au parcours 2, tu verras comment ne plus avoir à le faire.';
+// 4g-0.87 : à l'écran, un parcours se nomme, il ne se numérote plus (sauf pour l'ordre, dans l'Aide).
+export const NOMS = { 1: 'Mon premier événement', 2: 'Mon modèle', 3: 'Mon sac et le chargement' };
+export const FIN_PARCOURS_1 = 'Bravo. Tu as composé cette liste à la main. Avec « Mon modèle », tu verras comment ne plus avoir à le faire.';
 export const FIN_PARCOURS_2 = 'Ta liste est prête en quelques appuis. Il te reste à cocher, ranger et charger. Tu peux aussi créer un modèle avec « Enregistrer comme modèle » au bas d\'une liste, ou avec « Copier dans Mes modèles » sur un modèle de référence.';
 export const FIN_PARCOURS_3 = 'Tout est chargé. Un modèle contient des articles et des groupes, pas de sacs : tu choisis tes sacs à chaque événement.';
 const CONTENANT = 'C\'est un contenant : il sert à ranger des articles, et l\'application le gère à part. Il ne se coche pas. ';
@@ -300,7 +302,7 @@ function gestesDuSac(etat, g, vue) {
   const a = (n, cible, texte) => ({ n, cible, texte, fini: false });
   const ev = g.ev ? etat.lire('evenements', g.ev) : null;
   const cl = ev && ev.statut === 'actif' ? liste(etat, 'checklists').find((c) => c.evenement_id === ev.id) : null;
-  if (!cl) return { n: 1, cible: null, texte: 'Ce parcours utilise l\'événement d\'essai du parcours 2, encore neuf. Fais d\'abord le parcours 2.', fini: false, manque: true };
+  if (!cl) return { n: 1, cible: null, texte: 'Ce parcours utilise l\'événement d\'essai de « Mon modèle », encore neuf. Fais d\'abord « Mon modèle ».', fini: false, manque: true };
   const sac = sacEssai(etat, g);
   if (!sac) {
     if (vue.trouver('nom-nouveau-contenant')) {

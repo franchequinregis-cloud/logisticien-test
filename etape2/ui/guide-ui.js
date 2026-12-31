@@ -1,6 +1,6 @@
 // Guide pas à pas (4g-0.78) : halo sur l'élément à toucher, bulle avec une seule consigne, « Quitter » toujours visible.
 // La bulle se place à l'opposé de l'élément visé. Son état est rangé par profil dans « meta » (hors sauvegarde).
-import { demarrerGuide, essaisDe, evenementEssai, listeEssais, majSac, modeleEssai, nbGestes, prochainGeste, sacEssai } from '../src/guide.js';
+import { NOMS, demarrerGuide, essaisDe, evenementEssai, listeEssais, majSac, modeleEssai, nbGestes, prochainGeste, sacEssai } from '../src/guide.js';
 
 import * as Ops from '../src/operations.js';
 import { supprimerModele } from '../src/modeles.js';
@@ -97,12 +97,12 @@ export function creerGuide(ctx) {
       signature = cle;
       hote().replaceChildren(el('div', { class: 'guide-bandeau' + (geste.fini ? ' faite' : ''), role: 'status', 'data-id': 'guide-bandeau', 'data-pos': pos },
         el('div', { class: 'guide-tete' },
-          el('p', { class: 'guide-num', 'data-id': 'guide-num' }, geste.fini ? 'Parcours ' + p + ' terminé' : geste.manque ? 'Parcours ' + p : 'Parcours ' + p + ' · ' + geste.n + ' sur ' + nbGestes(g)),
+          el('p', { class: 'guide-num', 'data-id': 'guide-num' }, geste.fini ? NOMS[p] + '\u00a0: terminé' : geste.manque ? NOMS[p] : NOMS[p] + ' · ' + geste.n + ' sur ' + nbGestes(g)),
           geste.fini ? null : el('button', { class: 'lien', 'data-id': 'guide-quitter', onclick: quitter }, 'Quitter')),
         el('p', { class: 'guide-texte', 'data-id': 'guide-texte' }, geste.texte),
         fleche ? el('p', { class: 'guide-fleche', 'data-id': 'guide-fleche' }, fleche) : null,
-        geste.manque ? el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(2) }, 'Parcours 2')) : null,
-        geste.fini ? el('div', { class: 'actions' }, p < 3 ? el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(p + 1) }, 'Parcours ' + (p + 1)) : null,
+        geste.manque ? el('div', { class: 'actions' }, el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(2) }, NOMS[2])) : null,
+        geste.fini ? el('div', { class: 'actions' }, p < 3 ? el('button', { 'data-id': 'guide-suite', onclick: () => versGuide(p + 1) }, 'Continuer\u00a0: ' + NOMS[p + 1]) : null,
           el('button', { class: p < 3 ? 'sec' : '', 'data-id': 'guide-terminer', onclick: quitter }, 'Terminer')) : null,
         !effacable ? null : demande ? confirmation(null, () => { demande = false; signature = ''; suivre(); })
           : el('div', { class: 'actions' }, el('button', { class: 'sec rouge', 'data-id': 'essai-effacer', onclick: () => { demande = true; suivre(); } }, 'Effacer l\'essai'))));
@@ -196,7 +196,7 @@ export function creerGuide(ctx) {
       const agir = () => (enCours ? undefined : lancer(p));
       return el('button', { class: p === 1 ? '' : 'sec', 'data-id': p === 1 ? 'guide-lancer' : 'guide-lancer-' + p,
         onclick: passer ? () => passer(agir) : enCours ? () => { ctx().aller('accueil'); } : agir },
-      (enCours ? 'Reprendre : ' : sien && g.fini ? 'Recommencer : ' : '') + titre);
+      p + '. ' + (enCours ? 'Reprendre : ' : sien && g.fini ? 'Recommencer : ' : '') + titre);
     };
     const zone = el('div', { 'data-id': 'essai-zone' });
     const proposer = () => {
@@ -206,8 +206,8 @@ export function creerGuide(ctx) {
     };
     proposer();
     return el('section', { class: 'carte', 'data-id': 'guide-aide' }, el('h2', {}, 'Guide pas à pas'),
-      el('p', { class: 'note' }, 'C\'est toi qui fais tous les appuis. Commence par le parcours 1.'),
-      el('div', { class: 'actions empile' }, bouton(1, 'Mon premier événement'), bouton(2, 'Mon modèle'), bouton(3, 'Mon sac et le chargement')), zone);
+      el('p', { class: 'note' }, 'C\'est toi qui fais tous les appuis. Commence par « Mon premier événement ».'),
+      el('div', { class: 'actions empile' }, bouton(1, NOMS[1]), bouton(2, NOMS[2]), bouton(3, NOMS[3])), zone);
   }
   return { charger, suivre, brancher, invitation, carteAide };
 }

@@ -41,7 +41,7 @@ const marques = (n, l = []) => { if (n.attrs && 'data-guide' in n.attrs) l.push(
 // Le geste demandé : numéro attendu, un seul élément surligné ; c'est toujours l'utilisateur qui le fait.
 async function geste(c, n, cible) {
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 1 · ' + n + ' sur 17');
+  egal(num(c), 'Mon premier événement · ' + n + ' sur 17');
   const l = marques(c.racine); egal(l.length, 1, 'un seul halo : ' + l);
   if (cible) egal(l[0], cible);
   return l[0];
@@ -87,12 +87,12 @@ test('guide : les dix-sept gestes, en touchant à chaque fois l’élément surl
   await c.clic(await geste(c, 16));
   await c.clic(await geste(c, 17));
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 1 terminé'); egal(marques(c.racine), []);
+  egal(num(c), 'Mon premier événement\u00a0: terminé'); egal(marques(c.racine), []);
   const noms = seul(c, 'checklist_besoins').map((b) => bibliotheque.articles.find((a) => a.id === b.ref.id).nom).sort();
   egal(noms, ['Bonnet', 'Gourde']);
   await c.clic('guide-terminer'); egal(num(c), null);
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
-  egal(chercher(c.racine, 'guide-lancer').textContent, 'Recommencer : Mon premier événement', 'toujours relançable');
+  egal(chercher(c.racine, 'guide-lancer').textContent, '1. Recommencer : Mon premier événement', 'toujours relançable');
   await c.clic('guide-lancer'); await geste(c, 1, 'nav-evenements');
 });
 test('guide : un appui ailleurs ne bloque rien, le halo ramène ; « Quitter » éteint tout', async () => {
@@ -141,20 +141,20 @@ test('guide : un contenant ajouté ne compte pas comme article et ne bloque pas 
     await c.clic(ids[0]); await c.ui.actualiserGuide();
   };
   await premier('gourde'); await premier('sac de voyage');
-  egal(num(c), 'Parcours 1 · 11 sur 17');
+  egal(num(c), 'Mon premier événement · 11 sur 17');
   vrai(chercher(c.racine, 'guide-texte').textContent.startsWith('C\'est un contenant : il sert à ranger des articles'));
   await premier('bonnet');
   await geste(c, 13, 'article-termine'); await c.clic('article-termine');
   await c.clic('cl-vue-preparation'); await c.clic('hors-plier');
   await c.clic(await geste(c, 16)); await c.clic(await geste(c, 17));
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 1 terminé');
+  egal(num(c), 'Mon premier événement\u00a0: terminé');
 });
 
 // Parcours 2 : on n'agit que sur l'élément surligné.
 async function geste2(c, n, cible) {
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 2 · ' + n + ' sur 29');
+  egal(num(c), 'Mon modèle · ' + n + ' sur 29');
   const l = marques(c.racine); egal(l.length, 1, 'un seul halo au geste ' + n + ' : ' + l);
   if (cible) egal(l[0].startsWith(cible) ? cible : l[0], cible, 'geste ' + n);
   return l[0];
@@ -178,7 +178,7 @@ async function parcours2(c, nomModele = 'Mon essai', nomEvt = 'Essai 2') {
   const sport = chercher(c.racine, 'evt-sport-trail'); sport.checked = true; await sport.declencher('change'); await attendre();
   await toucher(25, 'valider-evenement'); await toucher(26, 'onglet-evt-checklists'); await toucher(27, 'cl-ajouter-modele');
   await toucher(28, 'modele-choisir-perso-'); await toucher(29, 'modele-ajouter');
-  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 2 terminé');
+  await c.ui.actualiserGuide(); egal(num(c), 'Mon modèle\u00a0: terminé');
 }
 test('guide, parcours 2 : les vingt-neuf gestes, puis relançable avec des noms libres', async () => {
   const c = await ouvrir();
@@ -222,18 +222,18 @@ async function gestesSac(c, K) {
 }
 async function geste3(c, n, cible, total = 23) {
   await c.ui.actualiserGuide();
-  egal(num(c), 'Parcours 3 · ' + n + ' sur ' + total);
+  egal(num(c), 'Mon sac et le chargement · ' + n + ' sur ' + total);
   const l = marques(c.racine); egal(l.length, 1, 'un seul halo au geste ' + n + ' : ' + l);
   if (cible) egal(l[0].startsWith(cible) ? cible : l[0], cible, 'geste ' + n);
   return l[0];
 }
 const cocher = async (c, id) => { const n = chercher(c.racine, id); n.checked = true; await n.declencher('change'); await attendre(); };
-test('guide, parcours 3 : sans événement d’essai, il renvoie au parcours 2', async () => {
+test('guide, parcours 3 : sans événement d’essai, il renvoie à « Mon modèle »', async () => {
   const c = await ouvrir();
   await c.clic('guide-plus-tard'); await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer-3');
   await c.ui.actualiserGuide();
-  vrai(chercher(c.racine, 'guide-texte').textContent.includes('parcours 2'));
-  await c.clic('guide-suite'); egal(num(c), 'Parcours 2 · 1 sur 29');
+  vrai(chercher(c.racine, 'guide-texte').textContent.includes('Mon modèle'));
+  await c.clic('guide-suite'); egal(num(c), 'Mon modèle · 1 sur 29');
 });
 test('guide, parcours 3 : les vingt-trois gestes après le parcours 2', async () => {
   const c = await ouvrir();
@@ -241,7 +241,7 @@ test('guide, parcours 3 : les vingt-trois gestes après le parcours 2', async ()
   await parcours2(c);
   await c.clic('guide-suite');
   await gestesSac(c, 0);
-  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 3 terminé');
+  await c.ui.actualiserGuide(); egal(num(c), 'Mon sac et le chargement\u00a0: terminé');
   vrai(seul(c, 'checklist_contenants')[0].charge);
   await c.clic('essai-effacer'); await c.ui.actualiserGuide();
   vrai(chercher(c.racine, 'essai-confirm').textContent.includes('Sac : Sac essai'));
@@ -286,9 +286,9 @@ test('guide, parcours 3 relancé : sans événement neuf, il en fait créer un a
   await g(5);
   const sport = chercher(c.racine, 'evt-sport-trail'); sport.checked = true; await sport.declencher('change'); await attendre();
   await toucher(6); await toucher(7); await toucher(8); await toucher(9); await toucher(10);
-  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 3 · 11 sur 33');
+  await c.ui.actualiserGuide(); egal(num(c), 'Mon sac et le chargement · 11 sur 33');
   await gestesSac(c, 10);
-  await c.ui.actualiserGuide(); egal(num(c), 'Parcours 3 terminé');
+  await c.ui.actualiserGuide(); egal(num(c), 'Mon sac et le chargement\u00a0: terminé');
   egal(seul(c, 'evenements').length, 2); egal(seul(c, 'contenants').length, 2);
   await c.clic('essai-effacer'); await c.clic('essai-confirmer'); await attendre(); await c.ui.actualiserGuide();
   for (const table of ['evenements', 'modeles_perso', 'contenants']) egal(seul(c, table).length, 0);
