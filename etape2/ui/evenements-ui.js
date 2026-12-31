@@ -562,7 +562,7 @@ function pageFormulaire(ctx) {
     el('section', { class: 'carte' }, titreCarte('evenement', 'Événement'), texte('nom', 'Nom de l\'événement', 'evt-nom', 200),
       dateOuHeure('date_debut', 'Date de début', 'evt-date-debut', 'date'), heureEnListes('heure_debut', 'Heure de début (facultative)', 'evt-heure-debut'),
       dateOuHeure('date_fin', 'Date de fin (facultative, vide = même jour)', 'evt-date-fin', 'date'), heureEnListes('heure_fin', 'Heure de fin (facultative)', 'evt-heure-fin')),
-    el('section', { class: 'carte' }, titreCarte('sports', 'Sports'),
+    el('section', { class: 'carte', 'data-id': 'evt-sports-rubrique' }, titreCarte('sports', 'Sports'),
       el('div', { class: 'sports-grille' }, sports.map((s) => el('label', { class: 'case-sport' },
         el('input', { type: 'checkbox', checked: b.sport_ids.includes(s.id), 'data-id': 'evt-sport-' + s.id, onchange: (ev) => basculerSport(s.id, ev.target.checked) }),
         el('img', { src: imageSport(s.id), alt: '' }), el('span', {}, s.nom))))),
@@ -602,7 +602,7 @@ export function blocAccueilEvenements(ctx, rappel = null, invitation = null) {
     image(e, id + '-photo'),
     el('span', { class: 'evt-texte' }, el('span', { class: 'article-nom' }, e.nom), el('span', { class: 'note' }, texteDateAccueil(e, aujourdhui))),
     statut, el('span', { class: 'acc-chevron', 'aria-hidden': 'true' }, '›'));
-  const creer = el('button', { class: 'creer-evt', 'data-id': 'creer-evenement', onclick: () => ctx.versNouvelEvenement() }, el('span', { class: 'plus', 'aria-hidden': 'true' }, '+ '), 'Créer un événement');
+  const creer = el('button', { class: invitation ? 'creer-evt sec' : 'creer-evt', 'data-id': 'creer-evenement', onclick: () => ctx.versNouvelEvenement() }, el('span', { class: 'plus', 'aria-hidden': 'true' }, '+ '), 'Créer un événement');
   const principal = () => {
     const e = a.principal;
     const p = V.progressionEvenement(S.etat, e.id); const st = statutEvenement(S.etat, e.id);
@@ -623,10 +623,10 @@ export function blocAccueilEvenements(ctx, rappel = null, invitation = null) {
   };
   // Le rappel de sauvegarde suit les lignes, avant le lien : il doit rester visible sans défiler (planche 1).
   return [
+    invitation, // 4g-0.79 : sur un profil neuf, « Commencer » passe devant « Créer un événement »
     a.principal ? principal()
       : el('section', { class: 'carte', 'data-id': 'accueil-aucun' }, el('h2', {}, 'Aucun événement programmé'),
         el('p', { class: 'note' }, 'Crée ton premier événement pour préparer ton matériel.'), creer),
-    invitation,
     a.suivants.length ? el('section', { class: 'acc-liste', 'data-id': 'accueil-suivants' }, el('h2', { class: 'titre-icone ic-suivants' }, 'Événements suivants'),
       a.suivants.slice(0, 3).map((e) => ligne(e, 'accueil-suivant-' + e.id, badgeStatut(el, statutEvenement(S.etat, e.id).statut, 'accueil-statut-' + e.id))),
       rappel,

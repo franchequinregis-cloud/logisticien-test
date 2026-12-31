@@ -51,6 +51,9 @@ const ecrire = async (c, id, v, ev = 'input') => { const n = chercher(c.racine, 
 test('guide : proposé sans événement, « Plus tard » le retire, il reste dans l’Aide', async () => {
   const c = await ouvrir();
   vrai(chercher(c.racine, 'guide-invitation'));
+  const ordre = []; (function lire(n) { if (n.attrs && ['guide-invitation', 'accueil-aucun'].includes(n.attrs['data-id'])) ordre.push(n.attrs['data-id']); for (const e of n.enfants || []) if (e.attrs) lire(e); })(c.racine);
+  egal(ordre, ['guide-invitation', 'accueil-aucun']);
+  egal(chercher(c.racine, 'creer-evenement').attrs.class, 'creer-evt sec');
   await c.clic('guide-plus-tard');
   egal(chercher(c.racine, 'guide-invitation'), null); egal(num(c), null);
   await c.clic('nav-menu'); await c.clic('ouvrir-aide'); await c.clic('guide-lancer');
@@ -69,7 +72,7 @@ test('guide : les dix-sept gestes, en touchant à chaque fois l’élément surl
   await c.clic(await geste(c, 2, 'nouvel-evenement'));
   await geste(c, 3, 'evt-nom'); await ecrire(c, 'evt-nom', 'Essai 1');
   await geste(c, 4, 'evt-date-debut'); await ecrire(c, 'evt-date-debut', '2027-01-09', 'change');
-  await geste(c, 5, 'evt-sport-trail');
+  await geste(c, 5, 'evt-sports-rubrique');
   const s = chercher(c.racine, 'evt-sport-trail'); s.checked = true; await s.declencher('change'); await attendre();
   await c.clic(await geste(c, 6, 'valider-evenement'));
   await c.clic(await geste(c, 7, 'onglet-evt-checklists'));

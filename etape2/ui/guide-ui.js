@@ -47,7 +47,6 @@ export function creerGuide(ctx) {
   function eteindre() { if (cible) cible.removeAttribute('data-guide'); cible = null; }
   function eclairer(id) {
     let n = id ? trouver(id) : null;
-    if (n && n.closest && /^(checkbox|radio)$/.test(n.type || '')) n = n.closest('label') || n; // le halo entoure toute la ligne, pas la petite case
     if (n !== cible) { eteindre(); cible = n; }
     if (cible && !cible.hasAttribute('data-guide')) cible.setAttribute('data-guide', '');
     return cible;
@@ -61,7 +60,7 @@ export function creerGuide(ctx) {
     if (n.closest('nav.barre')) return { pos: 'haut', fleche: '' };
     if (r.top >= bas - 8) return { pos: 'haut', fleche: '↓ Fais défiler vers le bas' };
     if (r.bottom <= 8) return { pos: 'bas', fleche: '↑ Fais défiler vers le haut' };
-    return { pos: (r.top + r.bottom) / 2 > h / 2 ? 'haut' : 'bas', fleche: '' };
+    return { pos: r.top > bas - r.bottom ? 'haut' : 'bas', fleche: '' };
   }
   function effacer() { eteindre(); const h = hote(); if (h && signature !== '') h.replaceChildren(); signature = ''; }
 

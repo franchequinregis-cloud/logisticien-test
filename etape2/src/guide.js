@@ -76,8 +76,8 @@ function avantEvenement(vue, a) {
   if (vue.trouver('evt-nom')) {
     if (!vue.valeur('evt-nom').trim() || vue.enSaisie('evt-nom')) return a(3, 'evt-nom', 'Écris un nom, par exemple « Essai 1 ».');
     if (!vue.valeur('evt-date-debut')) return a(4, 'evt-date-debut', 'Choisis une date.');
-    if (!vue.coche('evt-sport-')) return a(5, 'evt-sport-trail', 'Coche le sport « Trail ».');
-    return a(6, 'valider-evenement', 'Touche « Valider ».');
+    if (!vue.coche('evt-sport-')) return a(5, 'evt-sports-rubrique', 'Coche ton ou tes sports.');
+    return a(6, 'valider-evenement', 'D\'autres sports ? Coche-les. Puis touche «\u00a0Valider\u00a0».');
   }
   if (vue.route === 'evenements' && vue.trouver('nouvel-evenement')) return a(2, 'nouvel-evenement', 'Touche « Créer un événement ».');
   if (vue.route === 'evenements' && vue.trouver('retour-evenements')) return a(1, 'retour-evenements', 'Reviens à la liste des événements.');

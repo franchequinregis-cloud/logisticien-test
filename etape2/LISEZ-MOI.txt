@@ -1,16 +1,13 @@
-LOGISTICIEN 4g-0.78 (31/12/2026) : nouveau guide, parcours 1 « mon premier événement »
+LOGISTICIEN 4g-0.79 (31/12/2026) : deux retours du testeur sur le guide
 
 CE QUI CHANGE
-- Tu fais tous les appuis : l'élément à toucher a un halo orange, la bulle donne une seule consigne.
-- Plus de « M'y emmener ». « Quitter » reste toujours visible.
-- 17 gestes. Relançable à tout moment : Menu > Aide.
-- L'ancien guide (9 étapes, modèles et sacs) est retiré ; les parcours 2 et 3 viendront ensuite.
-- Il n'y a pas encore « Effacer l'essai » : chaque essai laisse un événement, à annuler puis supprimer.
+- Accueil d'un profil neuf : « Commencer » est en haut ; « Créer un événement » passe dessous, en clair.
+- Guide, étape du sport : toute la rubrique « Sports » est entourée ; on coche le ou les sports voulus.
 Base (3) et sauvegarde (6) inchangées.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.78 se pose PAR-DESSUS la 0.77.
+Le zip « envoi » 0.79 se pose PAR-DESSUS la 0.78.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -19,10 +16,6 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.78)
-Fais d'abord les essais sur un profil neuf « Essai guide ».
-vk. Menu > Aide > « Commencer » : va au bout en ne touchant que ce qui est entouré.
-vl. Nom et recherche : avec le clavier ouvert, vois-tu la consigne et le bouton entouré ?
-vm. En cours de route, touche autre chose : le guide te ramène-t-il ?
-vn. « Quitter » : le halo et la bulle disparaissent. L'Aide permet de recommencer.
-vo. Fais faire le parcours à ton testeur, sans l'aider : note où il hésite.
+TEST SUR LE REALME (la version affichée doit être 4g-0.79)
+vp. Profil neuf : « Commencer » est le premier bouton, le seul en bleu foncé.
+vq. Étape 5 : la rubrique « Sports » est entourée ; coche deux sports, puis « Valider ».
