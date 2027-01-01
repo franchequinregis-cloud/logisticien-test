@@ -1,4 +1,4 @@
-// Page « Aide » (Menu et bouton « ? ») : guide pas à pas, recherche, grands principes, puis une fiche par bouton ou fonction.
+// Page « Aide » (Menu et bouton « ? ») : grands principes, guide replié, puis recherche et fiches rangées sous leur rubrique (4g-0.89).
 import { norm } from '../src/inventaire-vue.js';
 import { champRecherche } from './champs.js';
 
@@ -239,37 +239,67 @@ export const contenuFiche = (f) => [f.titre, ...f.texte, f.mots].join(' ');
 export const contenuPrincipes = () => [PRINCIPES.titre, ...PRINCIPES.points.flatMap((p) => [p.t, ...(p.sous || [])]), PRINCIPES.mots].join(' ');
 export const AUCUN_RESULTAT = 'Rien trouvé. Essaie un mot plus simple, par exemple « sac », « photo » ou « sauvegarde ».';
 
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
 export function pageAide(ctx, { retour = null, libelleRetour = 'Retour au menu', surGuide = null } = {}) {
   const { el, S } = ctx;
   const riche = (t) => t.split('**').map((m, i) => (i % 2 ? el('strong', {}, m) : m));
-  const depliant = (id, titre, corps) => el('details', { class: 'aide-sujet', 'data-id': id }, el('summary', {}, titre), corps);
+  const fermer = (n) => n.removeAttribute('open');
 
-  const principes = depliant('aide-principes', PRINCIPES.titre, el('ul', {}, PRINCIPES.points.map((p) =>
-    el('li', {}, riche(p.t), p.sous ? el('ul', {}, p.sous.map((s) => el('li', {}, riche(s)))) : null))));
+  const principes = el('details', { class: 'aide-principes', 'data-id': 'aide-principes' },
+    el('summary', {}, el('span', {}, el('strong', {}, PRINCIPES.titre), el('span', {}, 'Comment l\'application fonctionne'))),
+    el('ul', {}, PRINCIPES.points.map((p) => el('li', {}, riche(p.t), p.sous ? el('ul', {}, p.sous.map((s) => el('li', {}, riche(s)))) : null))));
+  const guide = el('details', { class: 'aide-guide', 'data-id': 'aide-guide' },
+    el('summary', {}, el('span', {}, el('strong', {}, 'Guide pas à pas'), ' · 3 parcours')), ctx.guide.carteAide(surGuide));
+
   const rubriques = RUBRIQUES.map((r) => {
-    const fiches = r.fiches.map((f) => ({ contenu: contenuFiche(f), noeud: depliant('aide-fiche-' + f.id, f.titre, f.texte.map((t) => el('p', {}, riche(t)))) }));
-    return { fiches, noeud: el('section', { class: 'aide-rubrique', 'data-id': 'aide-rubrique-' + r.id }, el('h2', {}, r.titre), fiches.map((f) => f.noeud)) };
+    const fiches = r.fiches.map((f) => ({ contenu: contenuFiche(f),
+      noeud: el('details', { class: 'aide-sujet', 'data-id': 'aide-fiche-' + f.id }, el('summary', {}, f.titre), f.texte.map((t) => el('p', {}, riche(t)))) }));
+    const nombre = el('span', { class: 'aide-nb' }, String(fiches.length));
+    return { fiches, nombre, noeud: el('details', { class: 'aide-rubrique', 'data-id': 'aide-rubrique-' + r.id },
+      el('summary', {}, el('span', {}, r.titre), nombre), el('div', { class: 'aide-liste' }, fiches.map((f) => f.noeud))) };
   });
+  const liste = el('div', { class: 'aide-rubriques' }, rubriques.map((r) => r.noeud));
+  const compte = el('p', { class: 'note', 'data-id': 'aide-compte', role: 'status' }, '');
+  const voirPrincipes = el('button', { class: 'lien', 'data-id': 'aide-voir-principes',
+    onclick: () => { principes.setAttribute('open', ''); if (principes.scrollIntoView) principes.scrollIntoView({ block: 'start' }); } },
+  'Voir aussi : ' + PRINCIPES.titre);
   const aucun = el('p', { class: 'note', 'data-id': 'aide-aucun', role: 'status' }, AUCUN_RESULTAT);
 
   // La liste se réduit pendant la frappe, sans redessiner la page : le clavier reste ouvert.
+  // Les rubriques avec un résultat s'ouvrent ; commencer ou effacer une recherche referme les fiches, et une fiche masquée est refermée.
+  let filtrait = false;
   const filtrer = (q) => {
     S.aideQ = q;
-    principes.hidden = !correspondAide(contenuPrincipes(), q);
-    let trouve = !principes.hidden;
+    const filtre = !correspondAide('', q);
+    let total = 0; let nbRubriques = 0;
     for (const r of rubriques) {
       let visibles = 0;
-      for (const f of r.fiches) { f.noeud.hidden = !correspondAide(f.contenu, q); if (!f.noeud.hidden) visibles += 1; }
+      for (const f of r.fiches) {
+        f.noeud.hidden = !correspondAide(f.contenu, q);
+        if (f.noeud.hidden || filtrait !== filtre) fermer(f.noeud);
+        if (!f.noeud.hidden) visibles += 1;
+      }
       r.noeud.hidden = !visibles;
-      if (visibles) trouve = true;
+      r.nombre.textContent = String(visibles);
+      if (filtre && visibles) r.noeud.setAttribute('open', '');
+      else if (filtre || filtrait) fermer(r.noeud);
+      total += visibles; if (visibles) nbRubriques += 1;
     }
-    aucun.hidden = trouve;
+    filtrait = filtre;
+    const dansPrincipes = filtre && correspondAide(contenuPrincipes(), q);
+    voirPrincipes.hidden = !dansPrincipes;
+    compte.hidden = !(filtre && total);
+    compte.textContent = pluriel(total, 'résultat') + ' dans ' + pluriel(nbRubriques, 'rubrique');
+    liste.hidden = !total;
+    aucun.hidden = !!total || dansPrincipes;
   };
   const recherche = champRecherche(el, { value: S.aideQ || '', placeholder: 'Chercher un bouton ou une fonction', 'aria-label': 'Chercher un bouton ou une fonction', 'data-id': 'aide-recherche' }, filtrer);
   filtrer(S.aideQ || '');
 
   return el('div', { class: 'page-aide' }, el('h1', {}, 'Aide'),
     el('button', { class: 'rond-retour retour-menu', 'data-id': 'retour-aide', 'aria-label': libelleRetour, onclick: retour || (() => { S.menuVue = 'principal'; ctx.rendre(); }) }, '‹'),
-    ctx.guide.carteAide(surGuide),
-    recherche.bloc, aucun, principes, rubriques.map((r) => r.noeud));
+    principes, guide,
+    el('h2', { class: 'aide-titre' }, 'Boutons et fonctions'),
+    recherche.bloc, voirPrincipes, compte, aucun, liste);
 }

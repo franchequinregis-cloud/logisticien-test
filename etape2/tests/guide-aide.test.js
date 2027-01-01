@@ -30,26 +30,46 @@ test('aide : des fiches complètes, identifiants distincts', () => {
   egal(new Set(TOUTES.map((f) => f.id)).size, TOUTES.length);
   for (const f of TOUTES) vrai(f.titre && f.mots && f.texte.length > 0, f.id);
 });
-test('aide : Menu > « Ouvrir l’aide » montre principes et fiches repliés, puis retour au Menu', async () => {
+const ouvertes = (c) => [...RUBRIQUES.map((r) => 'aide-rubrique-' + r.id), ...TOUTES.map((f) => 'aide-fiche-' + f.id)].filter((id) => chercher(c.racine, id).hasAttribute('open'));
+const deplier = (c, id) => chercher(c.racine, id).setAttribute('open', '');
+
+test('aide : Menu > « Ouvrir l’aide » montre principes, guide et rubriques repliés, puis retour au Menu', async () => {
   const c = await ouvrir();
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
-  for (const id of ['aide-principes', ...TOUTES.map((f) => 'aide-fiche-' + f.id)]) { const d = chercher(c.racine, id); vrai(d, id); vrai(!d.hasAttribute('open') && !d.hidden, id); }
-  vrai(chercher(c.racine, 'aide-aucun').hidden);
+  for (const id of ['aide-principes', 'aide-guide']) vrai(!chercher(c.racine, id).hasAttribute('open'), id);
+  vrai(chercher(chercher(c.racine, 'aide-guide'), 'guide-lancer'), 'le guide est dans le bloc replié');
+  egal(ouvertes(c), []);
+  for (const id of ['aide-aucun', 'aide-compte', 'aide-voir-principes']) vrai(chercher(c.racine, id).hidden, id);
   await c.clic('retour-aide');
   vrai(chercher(c.racine, 'carte-aide'));
   await c.clic('ouvrir-aide'); await c.clic('nav-accueil'); await c.clic('nav-menu');
   vrai(chercher(c.racine, 'carte-aide'), 'le Menu revient sur sa page principale');
 });
-test('aide : la recherche ignore accents et casse, exige tous les mots, cherche aussi les synonymes', async () => {
+test('aide : la recherche ignore accents et casse, exige tous les mots, ouvre les rubriques trouvées', async () => {
   const c = await ouvrir();
   await c.clic('nav-menu'); await c.clic('ouvrir-aide');
   await taper(c, 'CLOTURER evenement'); vrai(visibles(c).includes('cloturer-l-evenement'));
-  await taper(c, 'whatsapp'); egal(visibles(c), ['partager-ce-modele']); vrai(!vue(c, 'aide-principes'));
-  await taper(c, 'whatsapp gourde'); egal(visibles(c), []); vrai(vue(c, 'aide-aucun'));
-  await taper(c, 'confidentialité'); egal(visibles(c), []); vrai(vue(c, 'aide-principes')); vrai(!vue(c, 'aide-aucun'));
+  await taper(c, 'whatsapp'); egal(visibles(c), ['partager-ce-modele']); egal(ouvertes(c), ['aide-rubrique-r6']);
+  egal(chercher(c.racine, 'aide-compte').textContent, '1 résultat dans 1 rubrique');
+  await taper(c, 'sac'); egal(chercher(c.racine, 'aide-compte').textContent, '16 résultats dans 6 rubriques'); egal(ouvertes(c).length, 6);
+  await taper(c, 'whatsapp gourde'); egal(visibles(c), []); vrai(vue(c, 'aide-aucun')); egal(ouvertes(c), []);
   await taper(c, 'l’aide'); vrai(visibles(c).includes('ouvrir-l-aide'));
-  await taper(c, 'z'); egal(visibles(c).length, TOUTES.length);
-  await taper(c, 'whatsapp'); await c.clic('aide-recherche-effacer'); egal(visibles(c).length, TOUTES.length);
+  await taper(c, 'z'); egal(visibles(c).length, TOUTES.length); egal(ouvertes(c), []);
+});
+test('aide : un mot des grands principes propose « Voir aussi », qui les déplie', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  await taper(c, 'confidentialité'); egal(visibles(c), []); vrai(vue(c, 'aide-voir-principes')); vrai(!vue(c, 'aide-aucun')); vrai(!vue(c, 'aide-compte'));
+  await c.clic('aide-voir-principes'); vrai(chercher(c.racine, 'aide-principes').hasAttribute('open'));
+});
+test('aide : « × » referme tout, une fiche dépliée ne se rouvre pas (retour wz)', async () => {
+  const c = await ouvrir();
+  await c.clic('nav-menu'); await c.clic('ouvrir-aide');
+  await taper(c, 'sac'); deplier(c, 'aide-fiche-articles-contenants');
+  await c.clic('aide-recherche-effacer'); egal(ouvertes(c), []); egal(visibles(c).length, TOUTES.length);
+  await taper(c, 'sac'); vrai(!chercher(c.racine, 'aide-fiche-articles-contenants').hasAttribute('open'));
+  deplier(c, 'aide-fiche-articles-contenants'); await taper(c, ''); egal(ouvertes(c), []);
+  deplier(c, 'aide-rubrique-r1'); await taper(c, 'a'); egal(ouvertes(c), ['aide-rubrique-r1'], 'une seule lettre ne referme rien');
 });
 test('aide : la recherche repart vide à chaque ouverture (Menu et « ? »)', async () => {
   const c = await ouvrir();
