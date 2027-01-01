@@ -1,15 +1,12 @@
-LOGISTICIEN 4g-0.89 (01/01/2027) : nouvelle mise en page de l'Aide
+LOGISTICIEN 4g-0.90 (01/01/2027) : la fiche dépliée se détache
 
 CE QUI CHANGE
-- « Les grands principes » ont leur carte bleu foncé en haut.
-- Le guide pas à pas est replié sur une ligne.
-- Les fiches sont rangées sous 11 rubriques repliées ; une recherche ouvre les rubriques trouvées.
-- Effacer la recherche referme tout (retour wz).
-Les textes des fiches, la base (3) et la sauvegarde (6) sont inchangés.
+- Aide : une fiche ouverte devient un cadre blanc à bord bleu, son titre sur un bandeau bleu.
+Textes, base (3) et sauvegarde (6) inchangés.
 
 AVANT LA MISE EN LIGNE
 Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.89 se pose PAR-DESSUS la 0.88.
+Le zip « envoi » 0.90 se pose PAR-DESSUS la 0.89.
 
 MISE EN LIGNE
 1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
@@ -18,11 +15,7 @@ MISE EN LIGNE
 4. Glisse TOUT le contenu du dossier dézippé.
 5. Commit, puis attends une à deux minutes.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.89), sur un profil de test
-xe. Aide : grands principes, guide, champ de recherche, puis 11 rubriques, tout est replié.
-xf. Les grands principes et le guide se déplient et se replient. Un parcours se lance.
-xg. Ouvre une rubrique puis une fiche.
-xh. Tape « sac » : 16 résultats dans 6 rubriques ouvertes.
-xi. Ouvre une fiche, touche « × », retape « sac » : la fiche est refermée.
-xj. Tape « confidentialité » : « Voir aussi : Les grands principes » les déplie.
-xk. Depuis un formulaire à moitié rempli, « ? », puis « ‹ » : ta saisie est toujours là.
+TEST SUR LE REALME (la version affichée doit être 4g-0.90)
+xl. Aide : ouvre une fiche. On voit nettement où elle commence et où elle finit.
+xm. Ouvre la fiche suivante : les deux cadres restent bien séparés. Referme-les.
+xn. Tape « sac », ouvre une fiche : même présentation, puis « × » referme tout.
