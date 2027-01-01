@@ -151,10 +151,18 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
       formCreation('Nouveau profil')));
   }
 
+  // 4g-0.91 : affiché seulement quand une nouvelle version est entièrement téléchargée.
+  function bandeauVersion() {
+    const maj = out && out.miseAJour;
+    if (!maj || !maj.prete()) return null;
+    return el('section', { class: 'maj-prete', role: 'status', 'data-id': 'mise-a-jour' },
+      el('div', {}, el('strong', {}, 'Nouvelle version prête'), el('span', {}, 'Tes données ne changent pas.')),
+      el('button', { 'data-id': 'mettre-a-jour', onclick: () => maj.appliquer() }, 'Mettre à jour'));
+  }
   function pageAccueil() {
     const nom = S.etat.lire('profils', S.etat.profilId).nom;
     const msg = S.sauv.message; S.sauv.message = null;
-    return el('div', { class: 'page-accueil' }, el('h1', { class: 'pour-lecteur' }, 'Bonjour ' + nom), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
+    return el('div', { class: 'page-accueil' }, el('h1', { class: 'pour-lecteur' }, 'Bonjour ' + nom), bandeauVersion(), msg ? el('p', { class: 'ok', 'data-id': 'message-sauvegarde-accueil' }, msg) : null,
       blocAccueilEvenements(ctx(), bandeauRappel(ctx()), guide.invitation()),
       el('p', { class: 'note' }, el('button', { class: 'lien', 'data-id': 'vers-inventaire', onclick: () => aller('inventaire') }, 'Voir mon inventaire')));
   }
@@ -286,5 +294,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
     });
   }
   rendre();
-  return { demarrer, S, aller, actualiserGuide: () => guide.suivre() };
+  // La version arrive pendant qu'on est ailleurs : le bandeau attend le retour sur l'Accueil, rien n'est redessiné.
+  const signalerMiseAJour = () => { if (S.ecran === 'app' && S.route === 'accueil') rendre(); };
+  return { demarrer, S, aller, signalerMiseAJour, actualiserGuide: () => guide.suivre() };
 }

@@ -1,21 +1,25 @@
-LOGISTICIEN 4g-0.90 (01/01/2027) : la fiche dépliée se détache
+#LOGISTICIEN 4g-0.91 : sans réseau, installation, mise à jour
 
-CE QUI CHANGE
-- Aide : une fiche ouverte devient un cadre blanc à bord bleu, son titre sur un bandeau bleu.
-Textes, base (3) et sauvegarde (6) inchangés.
+AVANT : fais une sauvegarde .json de chaque profil et copie-la hors du téléphone.
 
-AVANT LA MISE EN LIGNE
-Fais une sauvegarde .json de chaque profil et copie-la hors du téléphone. Garde le zip précédent.
-Le zip « envoi » 0.90 se pose PAR-DESSUS la 0.89.
+ENVOI (dépôt logisticien-test, dossier etape2/)
+Dézippe LOGISTICIEN_envoi_v0_91.zip et dépose TOUT son contenu, dossiers compris
+(images/app, src, ui). Attends 2 à 3 minutes.
 
-MISE EN LIGNE
-1. Dézippe le zip « envoi » dans un NOUVEAU dossier.
-2. Ferme les onglets de l'application.
-3. GitHub > logisticien-test > etape2 > Add file > Upload files.
-4. Glisse TOUT le contenu du dossier dézippé.
-5. Commit, puis attends une à deux minutes.
+TESTS AVEC LA 4g-0.91 (realme)
+xo : ouvre en ligne : Menu indique 4g-0.91, profils et événements présents.
+     Puis laisse l'application ouverte 1 minute (copie des fichiers).
+xp : menu de Chrome > « Installer l'application » : nom et icône corrects, dessin non rogné.
+xq : ouvre depuis l'icône : les mêmes profils sont là.
+xr : mode avion, ferme complètement l'application, rouvre : elle s'ouvre, les images
+     s'affichent (y compris des écrans jamais visités), une coche est gardée après
+     fermeture. Aucun bandeau de mise à jour à ce stade, c'est normal.
+xv : toujours en mode avion, météo d'un événement : message de connexion, sans blocage.
 
-TEST SUR LE REALME (la version affichée doit être 4g-0.90)
-xl. Aide : ouvre une fiche. On voit nettement où elle commence et où elle finit.
-xm. Ouvre la fiche suivante : les deux cadres restent bien séparés. Referme-les.
-xn. Tape « sac », ouvre une fiche : même présentation, puis « × » referme tout.
+Si xr échoue : ne réinstalle rien, n'efface pas les données du site, dis-le-moi.
+
+Les tests xs à xu (bouton « Mettre à jour ») se feront avec la 4g-0.92.
+
+BON À SAVOIR
+Si tu ignores le bandeau et que tu fermes complètement l'application, la nouvelle
+version prend sa place à l'ouverture suivante.

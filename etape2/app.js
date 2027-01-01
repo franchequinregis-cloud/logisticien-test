@@ -1,8 +1,9 @@
 // Point d'entrée de l'application (étape 2b). Ouvre la base de TEST, charge les données livrées, monte l'écran.
 import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
+import { suivreMiseAJour } from './src/miseajour.js';
 
-const VERSION = '4g-0.90 (01/01/2027)';
+const VERSION = '4g-0.91 (01/01/2027)';
 const NOM_BASE = 'logisticien-v2-test';
 const racine = document.getElementById('racine');
 
@@ -35,13 +36,15 @@ async function lire(f) {
   if (!r.ok) throw new Error('Données introuvables : ' + f);
   return r.json();
 }
+const miseAJour = suivreMiseAJour({ nav: navigator, doc: document, recharger: () => location.reload() });
 try {
   const db = await new DbIndexedDB(NOM_BASE).ouvrir();
   const bib = await lire('bibliotheque.json');
   const references = (await lire('modeles_reference.json')).modeles;
   const sports = (await lire('sports.json')).sports;
-  const ui = monter(racine, document, { db, donnees: { bib, references, sports }, version: VERSION, nomBase: NOM_BASE, outils: { telecharger, partagerFichier } });
+  const ui = monter(racine, document, { db, donnees: { bib, references, sports }, version: VERSION, nomBase: NOM_BASE, outils: { telecharger, partagerFichier, miseAJour } });
   await ui.demarrer();
+  miseAJour.surPrete(ui.signalerMiseAJour);
 } catch (e) {
   racine.textContent = 'Impossible de démarrer : ' + ((e && e.message) || e);
   racine.className = 'erreur';
