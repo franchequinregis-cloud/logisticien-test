@@ -3,7 +3,7 @@ import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
 import { suivreMiseAJour } from './src/miseajour.js';
 
-const VERSION = '4g-0.91 (01/01/2027)';
+const VERSION = '4g-0.92 (01/01/2027)';
 const NOM_BASE = 'logisticien-v2-test';
 const racine = document.getElementById('racine');
 

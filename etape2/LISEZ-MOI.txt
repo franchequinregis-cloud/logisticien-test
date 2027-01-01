@@ -1,25 +1,16 @@
-#LOGISTICIEN 4g-0.91 : sans réseau, installation, mise à jour
+#LOGISTICIEN 4g-0.92 : icône en pleine image, test de la mise à jour
 
-AVANT : fais une sauvegarde .json de chaque profil et copie-la hors du téléphone.
+AVANT : sauvegarde .json de chaque profil, copiée hors du téléphone.
 
-ENVOI (dépôt logisticien-test, dossier etape2/)
-Dézippe LOGISTICIEN_envoi_v0_91.zip et dépose TOUT son contenu, dossiers compris
-(images/app, src, ui). Attends 2 à 3 minutes.
+ENVOI (dossier etape2/) : dézippe LOGISTICIEN_envoi_v0_92.zip et dépose tout son
+contenu, dossier images/app compris. Attends 2 à 3 minutes.
 
-TESTS AVEC LA 4g-0.91 (realme)
-xo : ouvre en ligne : Menu indique 4g-0.91, profils et événements présents.
-     Puis laisse l'application ouverte 1 minute (copie des fichiers).
-xp : menu de Chrome > « Installer l'application » : nom et icône corrects, dessin non rogné.
-xq : ouvre depuis l'icône : les mêmes profils sont là.
-xr : mode avion, ferme complètement l'application, rouvre : elle s'ouvre, les images
-     s'affichent (y compris des écrans jamais visités), une coche est gardée après
-     fermeture. Aucun bandeau de mise à jour à ce stade, c'est normal.
-xv : toujours en mode avion, météo d'un événement : message de connexion, sans blocage.
-
-Si xr échoue : ne réinstalle rien, n'efface pas les données du site, dis-le-moi.
-
-Les tests xs à xu (bouton « Mettre à jour ») se feront avec la 4g-0.92.
-
-BON À SAVOIR
-Si tu ignores le bandeau et que tu fermes complètement l'application, la nouvelle
-version prend sa place à l'ouverture suivante.
+TESTS (realme)
+xs : ouvre l'application en ligne, reste sur l'Accueil : le bandeau « Nouvelle version
+     prête » apparaît (jusqu'à 1 minute). S'il n'apparaît pas, quitte et reviens.
+     Ne ferme pas complètement l'application avant d'avoir appuyé.
+xt : « Mettre à jour » : le Menu indique 4g-0.92, profils intacts.
+xu : mode avion, ferme complètement, rouvre : la 4g-0.92 s'ouvre.
+xw : icône : l'image remplit toute l'icône, sans bande bleue. Dis ce qui est rogné.
+     Android peut mettre un jour ou plus à la changer : ne désinstalle rien, attends,
+     puis dis-le-moi.

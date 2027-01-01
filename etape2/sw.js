@@ -2,9 +2,9 @@
 // Ne touche jamais à la base (profils, photos) : seulement aux fichiers de l'application.
 // La partie entre les repères est écrite par construire-sw.js : ne pas la modifier à la main.
 // --- début ---
-const VERSION = '4g-0.91';
+const VERSION = '4g-0.92';
 const FICHIERS = {
-  "app.js": "1420cc9157de0580",
+  "app.js": "72308b233513d6cf",
   "data/bibliotheque.json": "a0e6ce8eed4fb5f8",
   "data/entete-impression.jpg": "0927d7976faa0596",
   "data/meta.json": "e4e37705bb2ac85d",
@@ -12,7 +12,7 @@ const FICHIERS = {
   "data/sports.json": "f83608dd302a45a5",
   "images/app/icone-192.png": "9481221fc463c59e",
   "images/app/icone-512.png": "2319a35991dd4450",
-  "images/app/icone-marge-512.png": "538cacb7ac364c93",
+  "images/app/icone-pleine-512.png": "44450f21f40ca651",
   "images/cat/accessoires.png": "9ac6cc2cdd6394fa",
   "images/cat/civil.png": "9cacc94f379969f0",
   "images/cat/contenants.png": "8181e3acb51e9c87",
@@ -106,8 +106,8 @@ const FICHIERS = {
   "images/sport/ski-roues-skate.png": "4d4f00cbe1c66e08",
   "images/sport/trail.png": "5ce7d78a90d0d1aa",
   "images/sport/velo-route.png": "a7c5687a2db447d0",
-  "index.html": "4b8709bf47669d2f",
-  "manifest.webmanifest": "6ad0b09f44717785",
+  "index.html": "b04e6f8156819b04",
+  "manifest.webmanifest": "5a0e1467abf5708d",
   "src/cadrage.js": "cbbf50b43cf97a5a",
   "src/calculs.js": "8aaf928e7c2cbd01",
   "src/caseunique.js": "93815a3d19666d09",
