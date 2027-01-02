@@ -2,9 +2,9 @@
 // Ne touche jamais à la base (profils, photos) : seulement aux fichiers de l'application.
 // La partie entre les repères est écrite par construire-sw.js : ne pas la modifier à la main.
 // --- début ---
-const VERSION = '4g-0.93';
+const VERSION = '4g-0.94';
 const FICHIERS = {
-  "app.js": "67f781464798e5e3",
+  "app.js": "82dba2c07bb354a3",
   "data/bibliotheque.json": "a0e6ce8eed4fb5f8",
   "data/entete-impression.jpg": "0927d7976faa0596",
   "data/meta.json": "e4e37705bb2ac85d",
@@ -106,7 +106,7 @@ const FICHIERS = {
   "images/sport/ski-roues-skate.png": "4d4f00cbe1c66e08",
   "images/sport/trail.png": "5ce7d78a90d0d1aa",
   "images/sport/velo-route.png": "a7c5687a2db447d0",
-  "index.html": "25e6b5546028f0e0",
+  "index.html": "9506f8d2dfb112fe",
   "manifest.webmanifest": "19655336d459a049",
   "src/cadrage.js": "cbbf50b43cf97a5a",
   "src/calculs.js": "8aaf928e7c2cbd01",
@@ -143,7 +143,7 @@ const FICHIERS = {
   "ui/achats-ui.js": "8a7395d1b3731b95",
   "ui/aide-rapide.js": "24b8be358d327378",
   "ui/aide-ui.js": "9257e5b0a925d6c0",
-  "ui/app-ui.js": "e7882bf8e4fb28e0",
+  "ui/app-ui.js": "3202fd6eeab88de7",
   "ui/aquarelles.js": "d975031612c0b2b7",
   "ui/barres.js": "3f85cc1ad4fd84af",
   "ui/cartes-categories.js": "6d7f05bb444fd5cc",

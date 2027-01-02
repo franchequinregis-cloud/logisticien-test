@@ -254,7 +254,7 @@ export function monter(racine, doc, { db, donnees, version, nomBase, outils = {}
         el('button', { 'data-id': 'ouvrir-aide', onclick: () => { S.menuVue = 'aide'; S.aideQ = ''; S.confirmProfil = null; S.renommage = null; S.sauv.apercu = null; S.sauv.erreur = null; rendre(); enHaut(); } }, 'Ouvrir l\'aide')),
       el('section', { class: 'carte note', 'data-id': 'infos' }, el('h2', {}, 'Informations'),
         el('div', {}, 'Version ' + version),
-        el('div', {}, 'Base : ' + nomBase + ' (données de test)'),
+        el('div', {}, 'Base : ' + nomBase),
         el('div', {}, 'Bibliothèque : ' + donnees.bib.articles.length + ' articles, version ' + donnees.bib.version),
         el('div', {}, 'Modèles de référence : ' + (donnees.references || []).length)));
   }

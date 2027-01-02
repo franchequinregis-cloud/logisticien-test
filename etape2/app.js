@@ -1,10 +1,10 @@
-// Point d'entrée de l'application (étape 2b). Ouvre la base de TEST, charge les données livrées, monte l'écran.
+// Point d'entrée de l'application (étape 2b). Ouvre la base réelle, charge les données livrées, monte l'écran.
 import { DbIndexedDB } from './src/db.js';
 import { monter } from './ui/app-ui.js';
 import { suivreMiseAJour } from './src/miseajour.js';
 
-const VERSION = '4g-0.93 (01/01/2027)';
-const NOM_BASE = 'logisticien-v2-test';
+const VERSION = '4g-0.94 (02/01/2027)';
+const NOM_BASE = 'logisticien-v1';   // base réelle depuis la 4g-0.94 ; l'ancienne « logisticien-v2-test » n'est ni lue ni effacée
 const racine = document.getElementById('racine');
 
 // Téléchargement d'un fichier (même méthode que la page de test 1c, validée sur le realme).

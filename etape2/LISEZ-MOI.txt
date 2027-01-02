@@ -1,17 +1,28 @@
-#LOGISTICIEN 4g-0.93 : image entière sur l'icône, nom « #Logisticien »
+#LOGISTICIEN 4g-0.94 : passage à la vraie base de données
 
-AVANT : sauvegarde .json de chaque profil, copiée hors du téléphone.
+ATTENTION : après la mise à jour, l'application s'ouvre VIDE. C'est normal.
+Tes anciennes données ne sont pas effacées, elles restent dans la base de test.
+La mise à jour s'applique aussi toute seule si l'application est fermée puis
+rouverte : fais les étapes AVANT d'envoyer sur GitHub.
 
-ENVOI (dossier etape2/) : dézippe LOGISTICIEN_envoi_v0_93.zip et dépose tout son
-contenu, dossier images/app compris. Attends 2 à 3 minutes.
+AVANT L'ENVOI (encore en 4g-0.93)
+1. Pour CHAQUE profil à garder : passe dessus, Menu, sauvegarde.
+2. Copie les fichiers .json hors du téléphone (courriel ou ordinateur).
+3. Note pour chaque profil : nombre d'articles, de contenants, de modèles,
+   d'événements.
+4. Préviens les personnes qui utilisent déjà l'application : mêmes étapes.
 
-RÉINSTALLATION (pour ne pas attendre Android)
-1. Ouvre l'application, bandeau « Mettre à jour » : le Menu indique 4g-0.93.
-2. Appui long sur l'icône > Désinstaller. REFUSE tout effacement de données.
-3. Ouvre le lien dans Chrome : tes profils sont là.
-4. Menu de Chrome > « Installer l'application ».
+ENVOI (dossier etape2/)
+Dézippe LOGISTICIEN_envoi_v0_94.zip et dépose tout son contenu, dossier ui
+compris. Attends 5 à 10 minutes.
+
+APRÈS
+5. Ouvre l'application, « Mettre à jour » : écran de bienvenue.
+6. « Restaurer une sauvegarde » : un fichier après l'autre.
+7. N'efface JAMAIS les données du site dans Chrome.
 
 TESTS (realme)
-xx : le nom sous l'icône est « #Logisticien ».
-xy : icône : sapins, randonneur et liste cochée entiers ; dis si le raccord des bords
-     se voit ou te gêne.
+xz : écran de bienvenue vide après la mise à jour ; le Menu affiche 4g-0.94.
+ya : chaque profil restauré correspond à tes repères.
+yb : les photos et les documents s'ouvrent.
+yc : après fermeture complète, puis en mode avion, tout est toujours là.
