@@ -1,16 +1,17 @@
-#LOGISTICIEN 4g-0.92 : icône en pleine image, test de la mise à jour
+#LOGISTICIEN 4g-0.93 : image entière sur l'icône, nom « #Logisticien »
 
 AVANT : sauvegarde .json de chaque profil, copiée hors du téléphone.
 
-ENVOI (dossier etape2/) : dézippe LOGISTICIEN_envoi_v0_92.zip et dépose tout son
+ENVOI (dossier etape2/) : dézippe LOGISTICIEN_envoi_v0_93.zip et dépose tout son
 contenu, dossier images/app compris. Attends 2 à 3 minutes.
 
+RÉINSTALLATION (pour ne pas attendre Android)
+1. Ouvre l'application, bandeau « Mettre à jour » : le Menu indique 4g-0.93.
+2. Appui long sur l'icône > Désinstaller. REFUSE tout effacement de données.
+3. Ouvre le lien dans Chrome : tes profils sont là.
+4. Menu de Chrome > « Installer l'application ».
+
 TESTS (realme)
-xs : ouvre l'application en ligne, reste sur l'Accueil : le bandeau « Nouvelle version
-     prête » apparaît (jusqu'à 1 minute). S'il n'apparaît pas, quitte et reviens.
-     Ne ferme pas complètement l'application avant d'avoir appuyé.
-xt : « Mettre à jour » : le Menu indique 4g-0.92, profils intacts.
-xu : mode avion, ferme complètement, rouvre : la 4g-0.92 s'ouvre.
-xw : icône : l'image remplit toute l'icône, sans bande bleue. Dis ce qui est rogné.
-     Android peut mettre un jour ou plus à la changer : ne désinstalle rien, attends,
-     puis dis-le-moi.
+xx : le nom sous l'icône est « #Logisticien ».
+xy : icône : sapins, randonneur et liste cochée entiers ; dis si le raccord des bords
+     se voit ou te gêne.

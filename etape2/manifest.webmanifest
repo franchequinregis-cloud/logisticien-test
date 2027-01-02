@@ -1,6 +1,6 @@
 {
   "name": "#LOGISTICIEN",
-  "short_name": "#LOGISTICIEN",
+  "short_name": "#Logisticien",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -10,6 +10,6 @@
   "icons": [
     { "src": "images/app/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "images/app/icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "images/app/icone-pleine-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "images/app/icone-entiere-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
